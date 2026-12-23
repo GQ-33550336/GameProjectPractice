@@ -15,6 +15,7 @@ Shader "RainPost/EnemyStrike"
             #include "UnityCG.cginc"
             struct Vertex { float4 pos:POSITION; float2 uv:TEXCOORD0; };
             struct Pixel { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
+            float4 _Eyes;
             float4 _Strike; // seconds, style, shield strength, HP loss
             Pixel vert(Vertex v)
             {
@@ -58,10 +59,11 @@ Shader "RainPost/EnemyStrike"
                 float2 lines=abs(q);
                 lock+=glow(min(lines.x,lines.y),1)*step(54,r)*step(r,133);
                 float3 rgb=float3(1,.08,.045)*lock;
-                float h=saturate((p.y-343)/329);
-                float s=abs(abs(p.x-800)-47*(1-h));
+                float2 eye=p.x<800?_Eyes.xy:_Eyes.zw;
+                float h=saturate((p.y-eye.y)/(672-eye.y));
+                float s=abs(p.x-lerp(eye.x,800,h));
                 float beam=smoothstep(.48,.58,t);
-                float lengthGate=step(343,p.y)*step(p.y,672);
+                float lengthGate=step(eye.y,p.y)*step(p.y,672);
                 float flicker=.82+.18*cos(t*104);
                 rgb+=lengthGate*flicker*(float3(1,.025,.014)*(glow(s,1+6*beam)+beam*.53*glow(s,23))
                     +float3(.9,.88,1)*glow(s,2)*beam);

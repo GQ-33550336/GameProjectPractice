@@ -22,7 +22,7 @@ namespace RainPost
             return new Vector2(x+jolt*11*Mathf.Sin(age*137),y+jolt*7*Mathf.Cos(age*109));
         }
 
-        public static void Draw(Combat f,EnemyStrike strike,float t)
+        public static void Draw(Combat f,EnemyStrike strike,float t,Vector4 eyes)
         {
             int style=f.Enemy==2&&f.Phase?3:f.Enemy;
             float age=t-EnemyStrike.Impact;
@@ -36,11 +36,12 @@ namespace RainPost
                 if(style>=2) Letters(launch,t,style==3?10:6,tint,fade);
                 if(style==1)
                 {
-                    for(int i=-1;i<=1;i+=2)
-                        Star(800+i*47,343,12+Mathf.Sin(t*32)*5+launch*13,Fade(Red,fade));
+                    float glare=12+Mathf.Sin(t*32)*5+launch*13;
+                    Star(eyes.x,eyes.y,glare,Fade(Red,fade));
+                    Star(eyes.z,eyes.w,glare,Fade(Red,fade));
                 }
             }
-            StrikeLight(t,style,strike);
+            StrikeLight(t,style,strike,eyes);
             if(age>=0) Impact(strike,age,fade);
             else
             {

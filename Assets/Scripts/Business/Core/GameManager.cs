@@ -49,7 +49,7 @@ namespace RainPost {
             Home();
         }
 
-        public void DelayResult() => clock.DelayResult();
+        public void DelayResult(float extra=0) => clock.DelayResult(extra);
         public event Action<bool> MuteChanged;
         public void Sfx(string id)=>sound.Play(id);
         public void ToggleMute(){muted=!muted;sound.SetMuted(muted);MuteChanged?.Invoke(muted);}

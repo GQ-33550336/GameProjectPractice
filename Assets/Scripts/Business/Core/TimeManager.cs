@@ -8,7 +8,7 @@ namespace RainPost
         float? resultAt;
         public bool Finishing => resultAt.HasValue;
         public bool ResultDue => Now >= resultAt;
-        public void DelayResult() => resultAt = Now + .85f;
+        public void DelayResult(float extra=0) => resultAt = Now + .85f + extra;
         public void ClearResult() => resultAt = null;
         public void ShowToast(float duration) => ToastEnd = Now + duration;
         public void HideToast() => ToastEnd = -1;

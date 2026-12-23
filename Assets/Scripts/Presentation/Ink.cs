@@ -74,6 +74,8 @@ namespace RainPost {
             burnMaterial=null;
             if(strikeMaterial!=null)UnityEngine.Object.Destroy(strikeMaterial);
             strikeMaterial=null;
+            if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
+            flashMaterial=null;
             shapes.Clear();
             pool.Clear();
             order.Clear();
@@ -253,10 +255,26 @@ namespace RainPost {
             }
             return false;
         }
+        static Material flashMaterial;
+        public static void Opponent(Texture2D texture, Rect rect, float angle,Color flash)
+        {
+            if(!texture)return;
+            if(flash.a<=0){
+                ImageUV(rect,texture,new Rect(0,0,1,1),Color.white,angle);
+                return;
+            }
+            if(!flashMaterial)flashMaterial=new Material(Resources.Load<Shader>("HitFlash"));
+            var image=Node<RawImage>(rect,flash,angle);
+            image.texture=texture;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=flashMaterial;
+        }
+
         static Material strikeMaterial;
-        public static void StrikeLight(float time, int style, EnemyStrike attack)
+        public static void StrikeLight(float time, int style, EnemyStrike attack,Vector4 eyes)
         {
             if(!strikeMaterial)strikeMaterial=new Material(Resources.Load<Shader>("EnemyStrike"));
+            strikeMaterial.SetVector("_Eyes",eyes);
             strikeMaterial.SetVector("_Strike",new Vector4(time,style,attack.ShieldBefore,attack.Damage));
             var image=Node<RawImage>(new Rect(0,0,1600,900),Color.white);
             image.texture=Texture2D.whiteTexture;

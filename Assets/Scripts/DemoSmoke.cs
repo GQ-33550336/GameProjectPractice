@@ -33,7 +33,7 @@ namespace RainPost {
     }
     bool captureStrike;
     int previewFrame;
-    readonly float[] previewAudio = new float[220*800];
+    readonly float[] previewAudio = new float[320*800];
     void MixCue(AudioClip clip){
         // Match the 30 fps test timeline to the 24 kHz mono cue stream.
         int start=previewFrame*800;
@@ -50,6 +50,7 @@ namespace RainPost {
         r.hp=50;
         r.relic=r.ap=r.draw=0;
         r.shield=shield;
+        if(step==3)r.deck=new System.Collections.Generic.List<int>{7,1,1,2,2};
         if(second)r.deck=new System.Collections.Generic.List<int>{6,13,1,1};
         game.Resume(r);
         var f=game.fight;
@@ -63,16 +64,26 @@ namespace RainPost {
             f.EndTurn();
             if(!f.Phase)throw new Exception("second phase");
         }
-        f.Sign(step==0?1:0,false);
+        if(second)f.Sign(0,false);
         string style=second?"Final":step==0?"Rain":step==3?"Rail":"Seal";
         bool record=Environment.GetEnvironmentVariable("RAINPOST_PREVIEW")=="1";
         string path=Path.Combine(Application.dataPath,"..","Preview");
         if(record){Directory.CreateDirectory(path);sound.PreviewCue=MixCue;}
         captureStrike=true;
-        for(int frame=0;frame<55;frame++){
+        int lead=second?0:step==3?40:30;
+        for(int frame=-lead;frame<55;frame++){
+            if(frame==-lead && !second){
+                if(step==4){
+                    game.battle.PickParcel(0);
+                    game.battle.Sign(false);
+                }else game.battle.PickCard(f.Hand.IndexOf(step==3?7:1));
+            }
+            if(frame==0&&!f.Signed)f.Sign(step==0?1:0,false);
             if(frame==3)game.battle.EndTurn();
             yield return new WaitForEndOfFrame();
             string tag=frame==14?"Charge":frame==20?"Attack":frame==29?"Impact":null;
+            if(!second && frame==-lead+(step==4?3:21))tag="Hurt";
+            if(step==3 && frame==-lead+26)tag="Combo";
             if(tag!=null||record){
                 var tex=ScreenCapture.CaptureScreenshotAsTexture();
                 if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",style+tag+".png"),tex.EncodeToPNG());

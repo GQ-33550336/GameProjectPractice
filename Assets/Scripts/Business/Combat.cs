@@ -276,11 +276,16 @@ namespace RainPost
         internal void Protect(int amount) { Guard(amount); Protected = true; }
         internal void Heal(int amount) => Hp = Math.Min(MaxHp, Hp + amount);
 
+        // Emit one result per hit, including each part of a multi-hit card.
+        internal event Action<int,int,bool> EnemyHit;
         internal void HitEnemy(int amount)
         {
+            int before=EnemyHp;
             int absorbed = Math.Min(EnemyShield, amount);
             EnemyShield -= absorbed;
             EnemyHp = Math.Max(0, EnemyHp - (amount - absorbed));
+            if(before>EnemyHp || absorbed>0)
+                EnemyHit?.Invoke(before-EnemyHp,absorbed,absorbed>0 && EnemyShield==0);
             // Latch the first crossing even if a postcard heals her this turn.
             if (Opponent.threshold > 0 && !Phase && EnemyHp <= Opponent.threshold) PhasePending = !Done;
         }

@@ -92,8 +92,33 @@ namespace RainPost
             TestStrike(game, 11, 50);
             TestStrike(game, 0, 3);
             Check(repository.Finishes==1 && game.run.hp==0 && !game.run.win,"single fatal result");
+            TestEnemyHit(game);
             UnityEngine.Debug.Log("STRIKE_OK");
             UnityEngine.Debug.Log("LAYERS_OK");
+        }
+
+        static void TestEnemyHit(GameManager game)
+        {
+            var results=new List<(int hp,int shield,bool broken)>();
+            void Observe(float at,int hp,int shield,bool broken) => results.Add((hp,shield,broken));
+            game.battle.EnemyHit+=Observe;
+            game.Resume(new Run {phase="Inside",seed=214});
+            game.battle.PickCard(2);
+            game.battle.PickCard(-1);
+            Check(results.Count==0,"no reaction to defense or rejected card");
+            game.battle.PickParcel(1);
+            game.battle.Sign(false);
+            Check(results.Single()==(8,0,false),"black letter hit");
+            results.Clear();
+            game.Resume(new Run {phase="Inside",step=3,seed=214,deck=new List<int>{1}});
+            game.battle.PickCard(0);
+            Check(results.Single()==(0,6,true),"shield only");
+            results.Clear();
+            game.Resume(new Run {phase="Inside",step=3,seed=214,deck=new List<int>{7}});
+            game.battle.PickCard(0);
+            Check(results.Count==2 && results[0]==(1,6,true) && results[1]==(11,0,false),"double strike");
+            game.battle.EnemyHit-=Observe;
+            UnityEngine.Debug.Log("REACTION_OK");
         }
 
         static void TestStrike(GameManager game,int shield,int hp)
@@ -106,6 +131,8 @@ namespace RainPost
             Check(f.Sign(1,false),"sign");
             Step(0,true);
             var strike=game.battle.Strike;
+            Check(strike.Start>game.now,"let black letter recoil play before counterattack");
+            Step(strike.Start-game.now);
             Step(.4f,true);
             game.Escape();
             Step(5);

@@ -6,13 +6,25 @@ namespace RainPost
         Combat fight => game.fight;
         public EnemyStrike Strike { get; private set; }
         public float LastDeal { get; private set; } = float.NegativeInfinity;
-        float readyAt;
+        float readyAt, nextImpact;
+        Combat observed;
+        public event System.Action<float,int,int,bool> EnemyHit;
+        void OnHit(int damage,int absorbed,bool broken)
+        {
+            float impact=System.Math.Max(game.now,nextImpact);
+            nextImpact=impact+.135f;
+            readyAt=System.Math.Max(readyAt,impact+.23f);
+            EnemyHit?.Invoke(impact,damage,absorbed,broken);
+        }
         public BattlePresenter(GameManager game)
         {
             this.game = game;
             game.UI.ScreenChanged += _ => {
                 Strike = null;
-                readyAt = 0;
+                readyAt = nextImpact = 0;
+                if(observed!=null)observed.EnemyHit-=OnHit;
+                observed=fight;
+                if(observed!=null)observed.EnemyHit+=OnHit;
                 LastDeal = float.NegativeInfinity;
             };
         }
@@ -57,7 +69,7 @@ namespace RainPost
     public void Act(bool ok,string cue){
         if(!ok){game.Note(fight.Message);return;}
         game.Sfx(cue);ResetFight();
-        if(fight.Done){game.DelayResult();}
+        if(fight.Done){game.DelayResult(System.Math.Max(0,readyAt-game.now-.5f));}
     }
     // Notify only after a successful play. Selecting an inspection target costs nothing.
     public event System.Action<int,int,int,bool> CardPlayed;
@@ -66,8 +78,12 @@ namespace RainPost
         if(index<0 || index>=count)return;
         int id=fight.Hand[index];
         int before=fight.EnemyHp+fight.EnemyShield;
+        // Sparks from a played card reach the opponent at 610 ms. Black mail hits immediately.
+        float previous=nextImpact;
+        nextImpact=System.Math.Max(previous,game.now+.61f);
         bool ok=fight.Play(index,target);
-        if(ok)readyAt=game.now+.61f;
+        if(before==fight.EnemyHp+fight.EnemyShield)nextImpact=previous;
+        if(ok)readyAt=System.Math.Max(readyAt,game.now+.61f);
         if(ok)CardPlayed?.Invoke(id,index,count,fight.EnemyHp+fight.EnemyShield<before);
         Act(ok,cue);
     }

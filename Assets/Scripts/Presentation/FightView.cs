@@ -6,6 +6,8 @@ namespace RainPost {
     readonly PostViews pages;
     BattlePresenter battle => game.battle;
     static readonly string[] packageArt={"box","envelope","sunny","umbrella","star"};
+    readonly EnemyReaction reaction=new EnemyReaction();
+    Vector4 eyes;
     readonly CardFlight flights = new CardFlight();
     bool expanded, wasSigned;
     float attackTime => battle.Strike==null ? -1 : game.now-battle.Strike.Start;
@@ -23,11 +25,13 @@ namespace RainPost {
             slide=0;
             lastFrame=game.now;
             flights.Clear();
+            reaction.Reset();
         };
+        battle.EnemyHit+=reaction.Queue;
         battle.CardPlayed += (id,index,count,enemy) => {
             Slot(index,count,out var origin,out _);
             origin.y=753;
-            var target=enemy?new Vector2(800,315):new Vector2(89,402);
+            var target=enemy?new Vector2(800,354):new Vector2(89,402);
             flights.Launch(id,origin,target,enemy?Gold:Jade,game.now);
         };
     }
@@ -49,12 +53,14 @@ namespace RainPost {
         }
         if(attackTime>=0)Box(0,0,1600,900,Fade(Black,.56f*StrikeView.Progress(attackTime,0,.27f)*
             (1-StrikeView.Progress(attackTime,.83f,EnemyStrike.Duration))));
+        reaction.Sample(game);
         DrawOpponent(f);
         DrawStatus(f);
         DrawMail(f);
         DrawHand(f);
         flights.Draw(game.now);
-        if(attackTime>=0)StrikeView.Draw(f,battle.Strike,attackTime);
+        reaction.Draw(game.now);
+        if(attackTime>=0)StrikeView.Draw(f,battle.Strike,attackTime,eyes);
         Active=interactive;
     }
 
@@ -64,8 +70,24 @@ namespace RainPost {
         Vector2 offset=StrikeView.Motion(f.Enemy,t);
         float zoom=1+.108f*(StrikeView.Progress(t,.30f,.65f)-StrikeView.Progress(t,.74f,1.13f))
             -.032f*(StrikeView.Progress(t,0,.25f)-StrikeView.Progress(t,.25f,.44f));
-        if(f.Enemy==1) Photo("Cards/16",800-167*zoom+offset.x,342-167*zoom+offset.y,334*zoom,334*zoom,Gold);
-        else pages.Actor(f.Enemy==0?1:2,800-373*zoom+offset.x,112+offset.y,746*zoom);
+        offset+=reaction.Offset;
+        bool machine=f.Enemy==1;
+        float width=(machine?436:746)*zoom;
+        float height=machine?width:width*1.5f;
+        if(machine)offset.y+=Mathf.Sin(game.now*2.7f)*5;
+        var center=new Vector2(800,machine?365:112+height*.5f)+offset;
+        var rect=new Rect(center.x-width*.5f,center.y-height*.5f,width,height);
+        Opponent(pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
+        if(machine){
+            // Lens centers in the 1254 px source, transformed with the portrait.
+            Vector2 Eye(float x,float y){
+                float a=reaction.Tilt*Mathf.Deg2Rad;
+                var d=new Vector2(x-627,y-627)*(width/1254f);
+                return center+new Vector2(d.x*Mathf.Cos(a)-d.y*Mathf.Sin(a),d.x*Mathf.Sin(a)+d.y*Mathf.Cos(a));
+            }
+            Vector2 l=Eye(519,418),r=Eye(737,412);
+            eyes=new Vector4(l.x,l.y,r.x,r.y);
+        }
         Shade(0,393,1600,507,Fade(Black,.91f),true,true);
         Shade(0,465,1600,194,Fade(Black,.64f),true,true);
         Box(0,659,1600,241,Fade(Black,.64f));
@@ -73,6 +95,8 @@ namespace RainPost {
         Brush(530,7,540,66,f.EnemyName,47,Paper);
         Txt(942,21,135,45,$"{f.EnemyHp} / {f.EnemyMax}",21,Paper,Right,true);
         Box(530,77,540,9,Night,4);
+        if(reaction.Trail>0)
+            Box(530,77,540f*Mathf.Min(1,(f.EnemyHp+reaction.Trail)/f.EnemyMax),9,Gold,4);
         Box(530,77,540f*f.EnemyHp/f.EnemyMax,9,Red,4);
         Star(524,81,8,Gold);
         Star(1076,81,8,Gold);
@@ -91,7 +115,7 @@ namespace RainPost {
             hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
-        Txt(420,531,760,72,hint,20,Paper);
+        Txt(420,machine?556:531,760,72,hint,20,Paper);
     }
 
     void DrawStatus(Combat f)
