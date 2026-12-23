@@ -1,0 +1,82 @@
+﻿雨停前请签收  /  Card art and station automaton
+
+Icons by Delapouite, Lorc and Sbed. Available on https://game-icons.net/
+Delapouite   https://delapouite.com/
+Lorc         https://lorcblog.blogspot.com/
+Sbed         https://opengameart.org/content/95-game-icons
+
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+https://game-icons.net/about.html
+https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/license.txt
+
+The original icons were imported from @iconify-json/game-icons 1.2.4, rendered
+in white on transparent 256 x 256 PNG canvases, and renamed. The game may tint
+and scale these images. The artists do not sponsor or endorse this game.
+https://registry.npmjs.org/@iconify-json/game-icons/-/game-icons-1.2.4.tgz
+
+Assets/Resources/Cards/
+
+1.png  加急投递  /  Paper plane  /  Delapouite
+  https://game-icons.net/1x1/delapouite/paper-plane.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/paper-plane.svg
+
+2.png  防水包装  /  Shield bounces  /  Lorc
+  https://game-icons.net/1x1/lorc/shield-bounces.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/shield-bounces.svg
+
+3.png  透视邮戳  /  Magnifying glass  /  Lorc
+  https://game-icons.net/1x1/lorc/magnifying-glass.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/magnifying-glass.svg
+
+4.png  拒绝签收  /  Cancel  /  Sbed
+  https://game-icons.net/1x1/sbed/cancel.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/sbed/cancel.svg
+
+5.png  补寄  /  Mailbox  /  Delapouite
+  https://game-icons.net/1x1/delapouite/mailbox.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/mailbox.svg
+
+6.png  超重包裹  /  Cardboard box closed  /  Delapouite
+  https://game-icons.net/1x1/delapouite/cardboard-box-closed.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/cardboard-box-closed.svg
+
+7.png  双份快件  /  Box unpacking  /  Delapouite
+  https://game-icons.net/1x1/delapouite/box-unpacking.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/box-unpacking.svg
+
+8.png  雨棚  /  Umbrella  /  Lorc
+  https://game-icons.net/1x1/lorc/umbrella.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/umbrella.svg
+
+9.png  沿途补给  /  Coffee cup  /  Delapouite
+  https://game-icons.net/1x1/delapouite/coffee-cup.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/coffee-cup.svg
+
+10.png  分拣加班  /  Files  /  Delapouite
+  https://game-icons.net/1x1/delapouite/files.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/files.svg
+
+11.png  已读回执  /  Scroll quill  /  Delapouite
+  https://game-icons.net/1x1/delapouite/scroll-quill.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/scroll-quill.svg
+
+12.png  防拆封条  /  Wax seal  /  Lorc
+  https://game-icons.net/1x1/lorc/wax-seal.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/wax-seal.svg
+
+13.png  夜间派送  /  Night sky  /  Lorc
+  https://game-icons.net/1x1/lorc/night-sky.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/night-sky.svg
+
+14.png  透明信袋  /  Eye shield  /  Lorc
+  https://game-icons.net/1x1/lorc/eye-shield.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/eye-shield.svg
+
+15.png  雨停之前  /  Sun cloud  /  Delapouite
+  https://game-icons.net/1x1/delapouite/sun-cloud.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/sun-cloud.svg
+
+16.png  失控验票机  /  Robot antennas  /  Delapouite
+  https://game-icons.net/1x1/delapouite/robot-antennas.html
+  https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/robot-antennas.svg

@@ -1,0 +1,86 @@
+﻿雨停前请签收  /  Objects and map locations
+
+Fluent Emoji 3D by Microsoft Corporation
+https://github.com/microsoft/fluentui-emoji
+https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/LICENSE
+
+Original PNG images preserved as downloaded. Local file names differ from upstream.
+Assets/Resources/Objects/
+
+japan.png   /   Japanese post office
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Japanese%20post%20office/3D/japanese_post_office_3d.png
+
+post.png   /   Post office
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Post%20office/3D/post_office_3d.png
+
+city.png   /   Night with stars
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Night%20with%20stars/3D/night_with_stars_3d.png
+
+store.png   /   Convenience store
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Convenience%20store/3D/convenience_store_3d.png
+
+station.png   /   Station
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Station/3D/station_3d.png
+
+theater.png   /   Performing arts
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Performing%20arts/3D/performing_arts_3d.png
+
+rain.png   /   Umbrella with rain drops
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Umbrella%20with%20rain%20drops/3D/umbrella_with_rain_drops_3d.png
+
+van.png   /   Delivery truck
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Delivery%20truck/3D/delivery_truck_3d.png
+
+box.png   /   Package
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Package/3D/package_3d.png
+
+letter.png   /   Love letter
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Love%20letter/3D/love_letter_3d.png
+
+envelope.png   /   Envelope
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Envelope/3D/envelope_3d.png
+
+umbrella.png   /   Umbrella
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Umbrella/3D/umbrella_3d.png
+
+sunny.png   /   Framed picture
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Framed%20picture/3D/framed_picture_3d.png
+
+star.png   /   Star
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Star/3D/star_3d.png
+
+coat.png   /   Coat
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Coat/3D/coat_3d.png
+
+glass.png   /   Magnifying glass tilted left
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Magnifying%20glass%20tilted%20left/3D/magnifying_glass_tilted_left_3d.png
+
+ticket.png   /   Ticket
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Ticket/3D/ticket_3d.png
+
+postbox.png   /   Postbox
+  https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Postbox/3D/postbox_3d.png
+
+Original license notice
+
+MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE

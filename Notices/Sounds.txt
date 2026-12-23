@@ -1,0 +1,25 @@
+《雨停前请签收》声音素材
+
+以下六段音效由 Kenney 创作，以 CC0 1.0 Universal 发布。
+https://creativecommons.org/publicdomain/zero/1.0/
+工程保留下载的音频文件，运行时根据事件调整音量，叠加程序合成音。
+
+Interface Sounds 1.0 · Kenney, 2020
+https://kenney.nl/assets/interface-sounds
+WAV conversion by Calinou
+https://github.com/Calinou/kenney-interface-sounds/tree/4596a49eaf5a533948d49a47467f606bcdea70ff/addons/kenney_interface_sounds
+
+  click_001.wav      按钮点击
+  select_002.wav     选择
+  tick_001.wav       倒数
+
+Casino Audio · Kenney
+https://kenney.nl/assets/casino-audio
+OGG files from the open-game-sfx-index mirror
+https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea745532af11f6055/audio/casino-audio
+
+  card-slide-2.ogg   出牌
+  card-place-4.ogg   盖章签收
+  card-fan-1.ogg     拆封
+
+钢琴曲《Window Light》、雨声、提示音及合成音层由 PostAudio.cs 在本地生成。

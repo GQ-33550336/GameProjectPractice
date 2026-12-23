@@ -1,0 +1,15 @@
+雨停前请签收 / 场景与角色来源
+
+Photos from Unsplash, cropped for the game with in-game shading.
+https://unsplash.com/license
+Office — Joe Han https://unsplash.com/photos/a-man-entering-a-post-office-at-night-h6vgXaKRBf4
+City — https://images.unsplash.com/photo-1519608487953-e999c86e7455
+Shop — Red Shuheart https://unsplash.com/photos/cNceGWnGSdA
+Rail — Gilang Cipta Permana https://unsplash.com/photos/T0RPTB1VRHw
+Bus — Finn https://unsplash.com/photos/UJAt7BMIqTo
+Stage — Richard Heinen https://unsplash.com/photos/25OeoEKoNP8
+
+白栞、夏弥、弥生沿用项目仓库中的原始立绘，未另行授予许可。
+https://github.com/GQ-33550336/GameProjectPractice/tree/7ee31a3/Assets/Art/Characters/Portraits
+Fonts from Google Fonts — Ma Shan Zheng and Noto Sans SC (static weight instance).
+See the two OFL notices in this directory.
