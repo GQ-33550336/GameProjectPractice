@@ -12,7 +12,7 @@ namespace RainPost
     /// One active run and a permanent results ledger. The game owns its JSON schema.
     /// Every call closes its connection, including on errors and editor reloads.
     /// </summary>
-    public sealed class PostStore
+    public sealed class PostStore : ISaveRepository
     {
         readonly string path;
         static readonly object Gate = new object();

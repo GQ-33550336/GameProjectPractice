@@ -1,0 +1,292 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f207e4517b14a4ba837a51ceab7f113, type: 3}
+  m_Name: GameConfig
+  cards:
+  - id: 1
+    title: 加急投递
+    description: 造成 6 点伤害
+    cost: 1
+    reward: 0
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Damage
+      amount: 6
+  - id: 2
+    title: 防水包装
+    description: 获得 5 点护盾
+    cost: 1
+    reward: 0
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Shield
+      amount: 5
+  - id: 3
+    title: 透视邮戳
+    description: 查验一件包裹，获得 2 点护盾
+    cost: 1
+    reward: 0
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Inspect
+      amount: 0
+    - kind: Shield
+      amount: 2
+  - id: 4
+    title: 拒绝签收
+    description: 获得 3 点护盾，本轮自收黑信免伤
+    cost: 1
+    reward: 0
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Protect
+      amount: 3
+  - id: 5
+    title: 补寄
+    description: 抽 1 张牌，本场移出
+    cost: 0
+    reward: 0
+    exhaust: 1
+    requiresForward: 0
+    effects:
+    - kind: Draw
+      amount: 1
+  - id: 6
+    title: 超重包裹
+    description: 造成 15 点伤害
+    cost: 2
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Damage
+      amount: 15
+  - id: 7
+    title: 双份快件
+    description: 连击两次各 7 点。出牌时对手有盾，第二击改为 11 点
+    cost: 2
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Double
+      amount: 7
+  - id: 8
+    title: 雨棚
+    description: 获得 13 点护盾
+    cost: 2
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Shield
+      amount: 13
+  - id: 9
+    title: 沿途补给
+    description: 恢复 4 点生命，本场移出
+    cost: 1
+    reward: 1
+    exhaust: 1
+    requiresForward: 0
+    effects:
+    - kind: Heal
+      amount: 4
+  - id: 10
+    title: 分拣加班
+    description: 抽 2 张牌
+    cost: 1
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Draw
+      amount: 2
+  - id: 11
+    title: 已读回执
+    description: 造成 5 点伤害，本轮已查验则改为 10 点
+    cost: 1
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Read
+      amount: 5
+  - id: 12
+    title: 防拆封条
+    description: 获得 4 点护盾，本轮已自己签收则改为 9 点
+    cost: 1
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Seal
+      amount: 4
+  - id: 13
+    title: 夜间派送
+    description: 本轮已转交包裹时，造成 4 点伤害
+    cost: 0
+    reward: 1
+    exhaust: 0
+    requiresForward: 1
+    effects:
+    - kind: Damage
+      amount: 4
+  - id: 14
+    title: 透明信袋
+    description: 查验一件包裹，获得 8 点护盾
+    cost: 2
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Inspect
+      amount: 0
+    - kind: Shield
+      amount: 8
+  - id: 15
+    title: 雨停之前
+    description: 造成 18 点伤害，生命不高于 15 时改为 26 点
+    cost: 3
+    reward: 1
+    exhaust: 0
+    requiresForward: 0
+    effects:
+    - kind: Last
+      amount: 18
+  enemies:
+  - title: 夏弥
+    hp: 32
+    tutorial: 1
+    threshold: 0
+    extraAttack: 0
+    turns:
+    - attack: 8
+      guard: 0
+    - attack: 6
+      guard: 0
+    - attack: 10
+      guard: 0
+    manifests: 0000000001000000
+    secondPhase:
+  - title: 失控验票机
+    hp: 46
+    tutorial: 0
+    threshold: 0
+    extraAttack: 0
+    turns:
+    - attack: 8
+      guard: 6
+    - attack: 14
+      guard: 0
+    - attack: 10
+      guard: 4
+    manifests: 0200000003000000
+    secondPhase:
+  - title: 弥生
+    hp: 66
+    tutorial: 0
+    threshold: 33
+    extraAttack: 2
+    turns:
+    - attack: 11
+      guard: 0
+    - attack: 9
+      guard: 6
+    - attack: 16
+      guard: 0
+    manifests: 04000000
+    secondPhase: 0200000005000000
+  relics:
+  - title: 旧雨衣
+    description: 每轮开始时，获得 2 点护盾。
+    art: coat
+    shield: 2
+    ap: 0
+    turns: 0
+    inspect: 0
+  - title: 黄铜放大镜
+    description: 每轮自动查验一件包裹，触发查验效果。
+    art: glass
+    shield: 0
+    ap: 0
+    turns: 0
+    inspect: 1
+  - title: 末班车票
+    description: 战斗前两轮各多 1 点行动力。
+    art: ticket
+    shield: 0
+    ap: 1
+    turns: 2
+    inspect: 0
+  events:
+  - title: 避雨亭
+    description: 雨滴沿着伞骨滑下来。避雨亭的墙上贴着一张画满记号的旧地图。
+    left:
+      label: 坐一会
+      hp: 5
+      tickets: 0
+      shield: 0
+      draw: 0
+      ap: 0
+    right:
+      label: 读地图
+      hp: 0
+      tickets: 1
+      shield: 0
+      draw: 0
+      ap: 0
+  - title: 无人值守的报摊
+    description: 报摊的灯还亮着。最上面的旧报纸卷着边，夹层里露出一角票根。
+    left:
+      label: 旧报纸
+      hp: 0
+      tickets: 0
+      shield: 5
+      draw: 0
+      ap: 0
+    right:
+      label: 翻开夹层
+      hp: 0
+      tickets: 1
+      shield: 0
+      draw: 0
+      ap: 0
+  - title: 被水浸湿的信
+    description: 一封信正顺着积水漂向下水道。捞回它会让你浑身湿透。
+    left:
+      label: 抢救邮件
+      hp: -4
+      tickets: 2
+      shield: 0
+      draw: 0
+      ap: 0
+    right:
+      label: 绕路
+      hp: 0
+      tickets: 0
+      shield: 0
+      draw: 1
+      ap: 0
+  - title: 深夜广播
+    description: 广播里传出白栞的声音。公用电话响了，远处的信号灯也变绿了。
+    left:
+      label: 记下路线
+      hp: 0
+      tickets: 0
+      shield: 0
+      draw: 0
+      ap: 1
+    right:
+      label: 回电
+      hp: 6
+      tickets: 0
+      shield: 0
+      draw: 0
+      ap: 0

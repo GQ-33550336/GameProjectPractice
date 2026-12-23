@@ -10,7 +10,7 @@ namespace RainPost
     /// The worker only builds PCM.
     /// Unity objects are created on the main thread, a few clips per frame.
     /// </summary>
-    public sealed class PostAudio : IDisposable
+    public sealed class PostAudio : IDisposable, IAudioService
     {
         const int Rate = 24000;
         readonly AudioSource rain, piano, effects;
