@@ -2,9 +2,19 @@
 
 汐见市的最后一班邮差，每轮只能签收三件包裹中的一件。根据清单和邮戳找出黑信，决定交给谁，再用剩余行动力出牌。
 
+## 星夜界面分支
+
+仓库中的 RainPost-Windows-v0.3.zip 是旧版。新版请使用星夜试玩包，或按下列步骤构建。
+
+1. 将 Gui_Starry_Night_PNG_Ver.zip 和 Anime_VN_Backgrounds_FREE_Sample_Pack.zip 放在工程的上一级目录。
+2. 在项目根目录运行 `python Tools/import_starry.py`，也可以在命令末尾传入两个压缩包所在目录。
+3. 打开 Unity 并等待导入完成，再运行或构建。LocalArt 原图不进入 Git，缺少资源时使用工程自带背景和基础控件。作者信息见 Notices/Starry.txt。
+
+主菜单按 H 打开投递记录。主菜单与战斗按 F1 查看指南。地图、街角事件及战斗按 B 查看牌组。
+
 ## 试玩
 
-Windows 10 / 11 x64。解压完整的 RainPost-Windows-v0.3.zip，双击 RainPost.exe。保留同目录下的数据文件夹和 DLL。
+Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 RainPost.exe。保留同目录下的数据文件夹和 DLL。
 
 - 鼠标点击手牌或包裹。先点查验牌或查验券，再点未知包裹，右键取消选择。
 - 教学首轮，1 号带医院邮戳，排除黑信。将 2 或 3 号转交夏弥，打出两张「加急投递」和一张「防水包装」，结束回合后生命应为 47，对手剩 12。

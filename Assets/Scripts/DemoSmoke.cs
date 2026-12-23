@@ -24,11 +24,11 @@ namespace RainPost {
     void CheckScreen(View expected){
         if(game.view!=expected||game.modal!=Modal.None)throw new Exception(expected+" got "+game.view+" "+game.modal+" "+game.error);
     }
-    IEnumerator Snap(View expected){
+    IEnumerator Snap(View expected,string suffix=""){
         CheckScreen(expected);
         yield return new WaitForEndOfFrame();
         var t=ScreenCapture.CaptureScreenshotAsTexture();
-        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",expected+(expected==View.Side?game.run.route:"")+".png"),t.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",expected+suffix+(expected==View.Side?game.run.route:"")+".png"),t.EncodeToPNG());
         Destroy(t);
     }
     void BattleTest(){
@@ -60,7 +60,7 @@ namespace RainPost {
             yield return Snap(View.Fight);
             BattleTest();yield return Snap(View.Choose);game.TakeChoice();
             game.GoOut();yield return Snap(View.Event);game.EventPick(true);
-            game.PreviewRoute(branch);game.GoOut();yield return Snap(View.SideRules);
+            game.PreviewRoute(branch);yield return Snap(View.Map,"Branch"+branch);game.GoOut();yield return Snap(View.SideRules);
             game.StartSide();
             var active = game.side;
             game.Escape();
@@ -70,8 +70,8 @@ namespace RainPost {
             game.side.Advance(4,0,-1);yield return Snap(View.Side);
             game.side.Advance(31,0,-1);if(!game.side.Finished)throw new Exception("timer");
             game.PaySide();game.Home();game.Resume(game.available);yield return Snap(View.Receipt);game.ToMap(game.run.Copy());
-            game.GoOut();BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);
-            game.Select(0);game.TakeChoice();game.GoOut();BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
+            game.GoOut();yield return Snap(View.Fight,"Station");BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);
+            game.Select(0);game.TakeChoice();game.GoOut();yield return Snap(View.Fight,"Boss");BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
             game.SignLetter();yield return Snap(View.End);
             game.Home();if(game.available!=null)throw new Exception("save retained");
             game.ShowHistory();yield return Snap(View.History);

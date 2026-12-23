@@ -17,3 +17,6 @@
 *.pdb
 Thumbs.db
 .DS_Store
+
+/Assets/Resources/LocalArt/
+/Assets/Resources/LocalArt.meta

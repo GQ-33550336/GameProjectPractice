@@ -7,8 +7,8 @@ using TMPro;
 namespace RainPost {
     // Logical canvas. Only the game clock runs in Update. The draw pass never advances play.
     public static class Ink {
-        public static readonly Color Night=Hex("091b2c"), Panel=Hex("102c40"), Paper=Hex("fff1d5"),
-            Gold=Hex("f9c67c"), Jade=Hex("75decb"), Red=Hex("ff826a"), Muted=Hex("b3c9d0"), Black=Hex("06131e");
+        public static readonly Color Night=Hex("101530"), Panel=Hex("1b2448"), Paper=Hex("fffaf0"),
+            Gold=Hex("f8dc9b"), Jade=Hex("9adff4"), Red=Hex("ff9387"), Muted=Hex("c0cce5"), Black=Hex("070c21");
         static readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>();
         public static bool Active;
         public static Vector2 Mouse;
@@ -241,14 +241,43 @@ namespace RainPost {
             }
             return false;
         }
+        public static void Star(float x,float y,float radius,Color tint){
+            ImageUV(new Rect(x-radius/2,y-radius/2,radius,radius),Texture2D.whiteTexture,new Rect(0,0,1,1),tint,45);
+            Line(x,y-radius,x,y+radius,1.6f,tint);
+            Line(x-radius,y,x+radius,y,1.6f,tint);
+        }
+        public static bool Ornament(string name,float x,float y,float w,float h){
+            var t=Tex("LocalArt/"+name);
+            if(!t)return false;
+            ImageUV(new Rect(x,y,w,h),t,new Rect(0,0,1,1),Color.white);
+            return true;
+        }
+        public static bool Shortcut(float x,float y,string icon,string key,KeyCode code=KeyCode.None){
+            bool hot=Hover(x,y,74,75);
+            Icon(icon,x+17,y+4,41,Black);
+            Icon(icon,x+15,y+1,41,hot?Gold:Paper);
+            Icon(icon,x+16,y+1,41,hot?Gold:Paper);
+            Box(x+13,y+48,48,24,Fade(Black,.78f),6);
+            Txt(x+13,y+47,48,24,key,16,hot?Gold:Paper);
+            if(!Click(x,y,74,75)&&!(Active&&code!=KeyCode.None&&Input.GetKeyDown(code)))return false;
+            Active=false;
+            Cue?.Invoke("click");
+            return true;
+        }
         public static bool Btn(float x,float y,float w,float h,string text,string icon="",int mode=0,bool enabled=true,int size=23){
             bool hot=enabled&&Hover(x,y,w,h);
-            Color bg=mode==1?Gold:mode==2?Jade:mode==3?Red:Hex("193e50");
+            Color bg=mode==1?Gold:mode==2?Jade:mode==3?Red:Hex("253465");
             Color fg=mode!=0?Night:Paper;
-            if(!enabled){ bg=Hex("243b47"); fg=Hex("80939b");}
+            if(!enabled){ bg=Hex("252d47"); fg=Hex("9ca8c4");}
             if(hot){bg=Color.Lerp(bg,mode==0?Jade:Color.white,mode==0?.23f:.25f);}
-            Box(x,y+3,w,h,Fade(Black,.48f),10);
-            Box(x,y,w,h,bg,10);Border(x,y,w,h,hot?Paper:Fade(Paper,mode==0?.24f:.14f),10,hot?2:1);
+            bool ornate=enabled&&mode==1&&w>=260&&h>=58&&
+                Ornament(hot?"choice_hover_background":"choice_idle_background",x,y,w,h);
+            if(ornate)fg=hot?Paper:Gold;
+            else{
+                Box(x,y,w,h,Fade(bg,.92f),4);
+                Border(x,y,w,h,hot?Paper:Fade(Paper,.38f),4,hot?2:1);
+                if(enabled&&w>145)Star(x+10,y+h/2,5,fg);
+            }
             float pad=string.IsNullOrEmpty(icon)?0:size+10;
             if(pad>0){
                 float tw=string.IsNullOrEmpty(text)?0:measure.GetPreferredValues(text).x * size / 24f;
@@ -259,9 +288,11 @@ namespace RainPost {
             return false;
         }
         public static void Sheet(float x,float y,float w,float h,float opacity=.97f){
-            Box(x,y+6,w,h,Fade(Black,.35f),16);
-            Box(x,y,w,h,Fade(Panel,opacity),16);
-            Border(x,y,w,h,Fade(Muted,.32f),16,1.3f);
+            Box(x,y,w,h,Fade(Panel,opacity),6);
+            Shade(x,y,w,h,Fade(Black,.52f),true,true);
+            Border(x,y,w,h,Fade(Gold,.48f),6,1);
+            Star(x+2,y+2,6,Gold);
+            Star(x+w-2,y+h-2,6,Gold);
         }
     }
 }
