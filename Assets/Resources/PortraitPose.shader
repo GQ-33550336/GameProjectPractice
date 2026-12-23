@@ -8,10 +8,11 @@ Shader "RainPost/PortraitPose" {
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 3.0
+            #pragma target 3.5
             #include "UnityCG.cginc"
             sampler2D _MainTex;
             float4 _Pose, _Expression, _EyeL, _EyeR, _Mouth, _Flash;
+            float4 _LidL[9],_LidR[9];
             struct V {float4 pos:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR;};
             struct P {float4 pos:SV_POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR;};
             P vert(V v){
@@ -52,46 +53,78 @@ Shader "RainPost/PortraitPose" {
                 }
                 return p;
             }
-            // Local eye coordinates follow the head tilt. Upper lashes taper at both ends.
-            float3 lid(float3 col,float2 p,float4 eye,float shut,float side){
-                if(shut<=0||eye.z<=0)return col;
-                float2 q=turn(p-eye.xy,0,eye.w)/float2(eye.z,eye.z*.61);
-                float d=length(q);
-                if(d>1.34)return col;
-                float cover=(1-smoothstep(.81,1.19,d))*smoothstep(.03,.68,shut);
-                float3 skin=lerp(float3(1,.835,.79),float3(1,.914,.873),smoothstep(-.81,.44,q.y));
-                skin-=float3(.013,.071,.06)*exp(-7*(q.y-.04)*(q.y-.04));
-                col=lerp(col,skin,cover);
-                float x=q.x*side;
-                float h=q.y-(.27-.36*x*x)+.75*(1-shut);
-                float thick=.09+.072*saturate(x+.5);
-                float stroke=(1-smoothstep(thick-.05,thick+.06,abs(h)))*(1-smoothstep(.66,.96,abs(x)));
-                float tip=(1-smoothstep(.04,.13,abs(h+.55*(x-.61))))*smoothstep(.4,.66,x)*(1-smoothstep(.76,.98,x));
-                float lash=(1-smoothstep(.015,.080,abs(x-.61-.74*h)))*smoothstep(.01,.12,h)*(1-smoothstep(.14,.26,h));
-                return lerp(col,float3(.225,.094,.124),max(lash,max(stroke,tip))*shut);
+            // All facial detail comes from the illustration itself.
+            float3 sampleFace(float2 p){
+                return tex2Dlod(_MainTex,float4(p.x/1024,1-p.y/1536,0,0)).rgb;
+            }
+            float4 knot(int i,bool rightEye){
+                i=clamp(i,0,8);
+                return rightEye?_LidR[i]:_LidL[i];
+            }
+            float4 profile(float x,bool rightEye){
+                float u=clamp(x/6+4,0,8);
+                int i=(int)floor(u);
+                float f=frac(u);
+                float4 a=knot(i-1,rightEye),b=knot(i,rightEye),c=knot(i+1,rightEye),d=knot(i+2,rightEye);
+                return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
+            }
+            float3 lid(float3 col,float2 p,float4 eye,float shut,bool rightEye){
+                if(eye.z==0||shut<=0)return col;
+                float2 q=turn(p-eye.xy,0,eye.w);
+                if(abs(q.x)>24||abs(q.y)>21)return col;
+                float4 k=profile(q.x,rightEye);
+                float top=k.x,thickness=k.y,lower=k.z;
+                float amount=shut*(1-smoothstep(16,24,abs(q.x)));
+                float middle=1-smoothstep(0,19,abs(q.x));
+                float grin=(_Pose.y==0&&!rightEye)?max(0,_Expression.x-_Expression.y):0;
+                float contact=k.w-(1.25*_Expression.w+2.05*grin)*middle;
+                float lash=lerp(top,contact,amount);
+                float rim=lerp(lower,contact,amount);
+                float d=q.y-lash;
+                float2 axis=float2(sin(eye.w),cos(eye.w));
+                // A sliding upper lid casts a soft shadow over the stationary iris.
+                // The upper lash rolls inwards as the eye closes, exposing less liner.
+                float2 src=p+axis*(top-lash+clamp(d,-4,4)*.28*amount);
+                float3 pigment=sampleFace(src);
+                float3 cheek=sampleFace(eye.xy+turn(float2(q.x*.53,15),0,-eye.w));
+                float3 lidSkin=cheek*lerp(float3(.975,.894,.88),float3(1,.983,.98),smoothstep(top-3,lash+1,q.y));
+                float edge=thickness*(1-.37*amount);
+                float3 upper=lerp(lidSkin,pigment,smoothstep(-edge-1.9,-edge+.14,d));
+                float reveal=smoothstep(-3.4,.1,q.y-(top-thickness-1));
+                float3 under=lerp(col,upper,reveal);
+                float3 bottom=sampleFace(p+axis*(lower-rim));
+                float3 underLid=lerp(bottom,cheek,smoothstep(.65,1,amount)*(1-smoothstep(0,5,q.y-rim)));
+                float3 interior=lerp(col,underLid,smoothstep(-1.2,.4,q.y-rim));
+                interior*=1-.09*amount*(1-smoothstep(edge,edge+3,d));
+                interior=lerp(interior,col,smoothstep(0,5,q.y-lower));
+                float seal=smoothstep(.62,.96,amount);
+                interior=lerp(interior,cheek,seal*(1-smoothstep(1,5,q.y-lower)));
+                float3 outColor=lerp(under,interior,smoothstep(edge-.7,edge+.7,d));
+                return lerp(col,outColor,smoothstep(0,.22,amount));
             }
             float3 expression(float3 col,float2 p){
-                col=lid(col,p,_EyeL,_Expression.x,-1);
-                col=lid(col,p,_EyeR,_Expression.y,1);
-                float2 q=turn(p-_Mouth.xy,0,_Mouth.w)/_Mouth.z;
-                float smile=_Expression.z;
-                float blush=exp(-.0018*dot(p-_EyeL.xy-float2(4,22),p-_EyeL.xy-float2(4,22)))+
-                    exp(-.0018*dot(p-_EyeR.xy-float2(9,23),p-_EyeR.xy-float2(9,23)));
-                col=lerp(col,float3(1,.46,.45),.30*blush*_Expression.w);
-                if(abs(smile)<.001||length(q)>1.6)return col;
-                float skin=1-smoothstep(.84,1.31,length(q*float2(.92,1.18)));
-                float3 mouth=lerp(col,float3(1,.902,.858),skin);
-                float x=q.x*q.x;
-                float top=-.13+.09*(1-x);
-                float baseLine=.62*(1-x)-.13;
-                if(smile<0)top=baseLine=.19*x-.085;
-                float dist=max(max(top-q.y,q.y-baseLine),abs(q.x)-1);
-                float3 inner=lerp(float3(.50,.155,.19),float3(1,.58,.57),smoothstep(.02,.39,q.y));
-                float aa=clamp(.85*fwidth(q.y),.06,.16);
-                inner=lerp(inner,float3(1,.944,.899),.90*(1-smoothstep(.16-aa,.16+aa,q.y-top)));
-                mouth=lerp(mouth,float3(.46,.146,.155),1-smoothstep(.065-aa,.065+aa,dist));
-                mouth=lerp(mouth,inner,1-smoothstep(-.048-aa,-.048+aa,dist));
-                return lerp(col,mouth,abs(smile));
+                float strength=_Expression.z;
+                float2 q=turn(p-_Mouth.xy,0,_Mouth.w);
+                float2 r=q/_Mouth.z;
+                if(abs(strength)>.001&&abs(r.x)<1.8&&abs(r.y)<1.55){
+                    // Raise the corners first. Preserve the artist's lip breaks and highlights.
+                    float w=(1-smoothstep(.90,1.65,abs(r.x)))*(1-smoothstep(.34,1.35,abs(r.y)));
+                    float bend=min(1.16,r.x*r.x);
+                    float2 shift=float2(-q.x*.115,2.05*bend-.33)*strength;
+                    if(_Pose.y==1&&strength<0){
+                        // Large open smile: stop short of the chin contour when closing the lips.
+                        float dy=q.y-3;
+                        shift=float2(.075*q.x,.21*dy);
+                        w=(1-smoothstep(.88,1.33,abs(r.x)))*(1-smoothstep(11,20,abs(dy)));
+                    }
+                    float2 source=p+turn(shift*w,0,-_Mouth.w);
+                    col=lerp(col,sampleFace(source),smoothstep(0,.2,abs(strength)*w));
+                }
+                col=lid(col,p,_EyeL,_Expression.x,false);
+                col=lid(col,p,_EyeR,_Expression.y,true);
+                float2 dl=p-_EyeL.xy-float2(6,23),dr=p-_EyeR.xy-float2(10,24);
+                float warm=(exp(-.0024*dot(dl,dl))+exp(-.0024*dot(dr,dr)))*_Expression.w;
+                return col*lerp(1,float3(1,.936,.951),warm);
             }
             fixed4 frag(P i):SV_Target{
                 float2 p=pose(float2(i.uv.x,1-i.uv.y)*float2(1024,1536));

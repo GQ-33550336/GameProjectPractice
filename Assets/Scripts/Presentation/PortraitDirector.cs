@@ -33,7 +33,7 @@ namespace RainPost {
             switch(game.view){
                 case View.Home:
                     hello=Mathf.Max(hello,Pulse(cycle-.42f,2.1f,.6f));
-                    wink=Pulse(age-.16f,.86f,.13f);
+                    wink=Pulse(age-.18f,.64f,.145f);
                     smile=hello;warmth=hello;
                     break;
                 case View.Intro:
@@ -55,7 +55,10 @@ namespace RainPost {
                     break;
             }
             float eyes=Mathf.Max(hurt,game.view==View.Fight&&game.battle.Strike!=null?0:blink);
-            var face=new Vector4(Mathf.Max(eyes,wink),wink>.1f?hurt:eyes,smile,warmth);
+            eyes=Mathf.Max(eyes,.22f*warmth);
+            // The other eye narrows slightly during a wink. Avoid snapping back to a full stare.
+            float other=Mathf.Lerp(eyes,Mathf.Max(hurt,.12f*warmth),wink);
+            var face=new Vector4(Mathf.Max(eyes,wink),other,smile,warmth);
             Portrait(art,rect,angle,flash,alpha,fraction,who,new Vector4(t,who,hello,hurt),face);
             if(game.view==View.Home&&age>=0&&age<1.4f){
                 for(int k=0;k<7;k++){

@@ -83,7 +83,7 @@ namespace RainPost {
             if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
             flashMaterial=null;
             if(poseMaterial)UnityEngine.Object.Destroy(poseMaterial);
-            poseMaterial=null;
+            poseMaterial=null;currentPose=-1;
             shapes.Clear();
             pool.Clear();
             order.Clear();
@@ -268,13 +268,40 @@ namespace RainPost {
         static readonly Vector4[] leftEyes={new Vector4(423,210,24,.29f),new Vector4(475,206,0,.3f),new Vector4(491,171,20,.38f),new Vector4(483,219,22,.36f)};
         static readonly Vector4[] rightEyes={new Vector4(492,181,25,.39f),new Vector4(549,176,25,.28f),new Vector4(557,143,21,.29f),new Vector4(552,186,25,.47f)};
         static readonly Vector4[] mouths={new Vector4(477,240,14,.34f),new Vector4(526,232,21,.36f),new Vector4(538,200,14,.35f),new Vector4(534,242,15,.43f)};
+        // Eye-local landmarks every six source pixels, from -24 through +24.
+        // Each knot records lash centre, upper lash half-width, lower rim, closed height.
+        static Vector4[] Profile(float[] top,float[] width,float[] lower,float[] closed){
+            var knots=new Vector4[9];
+            for(int i=0;i<knots.Length;i++)knots[i]=new Vector4(top[i],width[i],lower[i],closed[i]);
+            return knots;
+        }
+        static readonly Vector4[][] lids={
+            // Bai
+            Profile(new float[]{0,-1,-4,-6,-7,-6,-4,0,1},new float[]{1,2,3,3,3,2.5f,2,1,1},new float[]{0,2,6,10,11,10,7,3,1},new float[]{0,1,4,6,7,6,4,1,1}),
+            Profile(new float[]{1,0,-5,-7,-7,-7,-5,-3,-1},new float[]{1,1,2,2.6f,2.6f,3,3,3,1},new float[]{1,3,7,10,11,11,9,4,0},new float[]{1,2,4,6,7,6,5,2,-1}),
+            // Xia Mi already has one eye closed in the original illustration.
+            null,
+            Profile(new float[]{0,-5,-9,-10,-11,-10,-7,-4,-2},new float[]{1,1.5f,2.1f,2.8f,3,3,3.2f,3,1},new float[]{0,6,11,13,13,13,11,6,0},new float[]{0,1,-1,-3,-4,-3,-2,-1,-2}),
+            // Yayoi
+            Profile(new float[]{2,2,0,-3,-4,-4,-3,0,1},new float[]{1,2,3,3,2.4f,2.5f,1.8f,1,1},new float[]{2,4,8,9,8,7,4,1,1},new float[]{2,3,5,6,6,5,3,0,1}),
+            Profile(new float[]{1,-2,-4,-5,-5,-4,-3,0,1},new float[]{1,1.6f,2,2.5f,2.5f,3,3,3,2},new float[]{1,1,5,8,9,9,7,3,1},new float[]{1,1,4,5,6,6,4,1,1}),
+            // Shopkeeper
+            Profile(new float[]{2,1,-2,-6,-7,-6,-4,1,2},new float[]{1,2,2.8f,2,2.4f,2.4f,2.1f,1,1},new float[]{2,3,8,12,12,11,8,4,2},new float[]{2,2,5,6,7,6,4,2,2}),
+            Profile(new float[]{1,-5,-7,-8,-8,-8,-6,-2,0},new float[]{1,1.7f,2,2.5f,2.5f,2.6f,3,3,1},new float[]{1,2,8,11,12,11,8,4,1},new float[]{1,2,4,6,7,6,4,2,0})
+        };
+        static int currentPose=-1;
         internal static void Portrait(Texture2D texture,Rect rect,float angle,Color flash,float opacity,float fraction,int who,Vector4 pose,Vector4 face){
             if(!poseMaterial)poseMaterial=new Material(Resources.Load<Shader>("PortraitPose"));
             poseMaterial.SetVector("_Pose",pose);
             poseMaterial.SetVector("_Expression",face);
-            poseMaterial.SetVector("_EyeL",leftEyes[who]);
-            poseMaterial.SetVector("_EyeR",rightEyes[who]);
-            poseMaterial.SetVector("_Mouth",mouths[who]);
+            if(currentPose!=who){
+                poseMaterial.SetVector("_EyeL",leftEyes[who]);
+                poseMaterial.SetVector("_EyeR",rightEyes[who]);
+                poseMaterial.SetVector("_Mouth",mouths[who]);
+                poseMaterial.SetVectorArray("_LidL",lids[2*who]??lids[0]);
+                poseMaterial.SetVectorArray("_LidR",lids[2*who+1]);
+                currentPose=who;
+            }
             poseMaterial.SetColor("_Flash",flash);
             var image=Node<RawImage>(rect,Fade(Color.white,opacity),angle);
             image.texture=texture;

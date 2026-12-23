@@ -84,6 +84,7 @@ namespace RainPost {
             string tag=frame==14?"Charge":frame==20?"Attack":frame==29?"Impact":null;
             if(!second && frame==-lead+(step==4?3:21))tag="Hurt";
             if(step==3 && frame==-lead+26)tag="Combo";
+            if(!second&&frame==-lead+(step==4?6:24))tag="Recoil";
             if(tag!=null||record){
                 var tex=ScreenCapture.CaptureScreenshotAsTexture();
                 if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",style+tag+".png"),tex.EncodeToPNG());
@@ -124,7 +125,7 @@ namespace RainPost {
         for(int i=0;i<156;i++){
             if(i==94){Ink.TestPointer=new Vector2(1080,245);Ink.TestClick=true;}
             yield return new WaitForEndOfFrame();
-            string tag=i==6?"Calm":i==42?"Happy":i==66?"Blink":i==110?"Wink":null;
+            string tag=i==6?"Calm":i==42?"Happy":i==66?"Blink":i==110?"Wink":i==102?"Half":null;
             if(!record&&tag==null)continue;
             var pic=ScreenCapture.CaptureScreenshotAsTexture();
             if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..","Bai"+tag+".png"),pic.EncodeToPNG());
@@ -181,6 +182,11 @@ namespace RainPost {
         game.Travel(1);yield return Snap(View.Fight,"Night");
         var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
         game.Resume(demo);yield return Snap(View.Station,"Shop");
+        captureStrike=true;
+        game.Resume(demo);
+        for(int j=0;j<15;j++)yield return null;
+        yield return Snap(View.Station,"Blink");
+        captureStrike=false;
         game.Visit(0);game.Home();game.Resume(game.available);
         if(game.run.trip.items.Count!=1||game.run.trip.sold!=1)throw new Exception("shop load");
         int coins=game.run.trip.money;
