@@ -47,7 +47,7 @@ namespace RainPost
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
             pages.Background();
             screens[game.view]();
-            if(game.Running&&Btn(1502,24,66,56,"","pause",0,true,27))game.Open(Modal.Pause);
+            if(game.Running&&Shortcut(1496,14,"pause","Esc"))game.Open(Modal.Pause);
             if(game.toastEnd>game.now&&game.modal==Modal.None){
                 float w=Mathf.Min(1100,60+game.toast.Length*24);
                 Box(800-w/2,97,w,52,Fade(Black,.98f),12);
