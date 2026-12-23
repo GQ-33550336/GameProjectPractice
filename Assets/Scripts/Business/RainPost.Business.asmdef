@@ -1,0 +1,7 @@
+{
+    "name": "RainPost.Business",
+    "references": [
+        "RainPost.Data"
+    ],
+    "noEngineReferences": true
+}

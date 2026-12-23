@@ -1,0 +1,10 @@
+{
+    "name": "RainPost.Presentation",
+    "references": [
+        "RainPost.Data",
+        "RainPost.Business",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "noEngineReferences": false
+}
