@@ -171,6 +171,7 @@ namespace RainPost {
             if(view==View.Side){side.Advance(dt,move,button);if(side.Finished)PaySide();}
             if(view==View.Fight){
                 if(finishing){if(clock.ResultDue)FinishCombat();}
+                else if(battle.Strike!=null)battle.AdvanceStrike();
                 else if(cancel)battle.ResetFight();
                 else if(endTurn)battle.EndTurn();
             }

@@ -8,6 +8,8 @@ namespace RainPost {
     static readonly string[] packageArt={"box","envelope","sunny","umbrella","star"};
     readonly CardFlight flights = new CardFlight();
     bool expanded, wasSigned;
+    float attackTime => battle.Strike==null ? -1 : game.now-battle.Strike.Start;
+    float dealTime => game.now-battle.LastDeal;
     int lastAim=-1;
     float slide, lastFrame;
 
@@ -40,17 +42,30 @@ namespace RainPost {
         float dt=Mathf.Max(0,game.now-lastFrame);
         lastFrame=game.now;
         slide=Mathf.MoveTowards(slide,expanded?1:0,dt*6);
+        bool interactive=Active;
+        if(battle.Strike!=null){
+            Active=false;
+            expanded=false;
+        }
+        if(attackTime>=0)Box(0,0,1600,900,Fade(Black,.56f*StrikeView.Progress(attackTime,0,.27f)*
+            (1-StrikeView.Progress(attackTime,.83f,EnemyStrike.Duration))));
         DrawOpponent(f);
         DrawStatus(f);
         DrawMail(f);
         DrawHand(f);
         flights.Draw(game.now);
+        if(attackTime>=0)StrikeView.Draw(f,battle.Strike,attackTime);
+        Active=interactive;
     }
 
     void DrawOpponent(Combat f)
     {
-        if(f.Enemy==1) Photo("Cards/16",633,175,334,334,Gold);
-        else pages.Actor(f.Enemy==0?1:2,427,112,746);
+        float t=attackTime;
+        Vector2 offset=StrikeView.Motion(f.Enemy,t);
+        float zoom=1+.108f*(StrikeView.Progress(t,.30f,.65f)-StrikeView.Progress(t,.74f,1.13f))
+            -.032f*(StrikeView.Progress(t,0,.25f)-StrikeView.Progress(t,.25f,.44f));
+        if(f.Enemy==1) Photo("Cards/16",800-167*zoom+offset.x,342-167*zoom+offset.y,334*zoom,334*zoom,Gold);
+        else pages.Actor(f.Enemy==0?1:2,800-373*zoom+offset.x,112+offset.y,746*zoom);
         Shade(0,393,1600,507,Fade(Black,.91f),true,true);
         Shade(0,465,1600,194,Fade(Black,.64f),true,true);
         Box(0,659,1600,241,Fade(Black,.64f));
@@ -69,6 +84,7 @@ namespace RainPost {
             f.PhasePending?"下一轮进入第二阶段":f.Phase?"第二阶段":"第 "+f.Turn+" 轮结束时攻击";
         Txt(821,91,249,43,intent,18,Paper,Right);
 
+        if(battle.Strike!=null)return;
         string hint=f.Message;
         if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
         else if(f.Turn==1&&f.Enemy==0&&!game.run.skip&&!f.Signed)
@@ -94,6 +110,11 @@ namespace RainPost {
         Icon("shield",230,357,27,Jade);
         Txt(269,344,149,53,"护盾 "+f.Shield,22,Jade,Left);
         Box(57,401,326,7,Panel,3);
+        if(battle.Strike!=null&&battle.Strike.Resolved){
+            float trailing=Mathf.Lerp(battle.Strike.HealthBefore,f.Hp,
+                StrikeView.Progress(attackTime-EnemyStrike.Impact,.06f,.42f));
+            Box(57,401,326f*trailing/50,7,Gold,3);
+        }
         Box(57,401,326f*f.Hp/50,7,Red,3);
         Icon("bolt",55,438,30,Gold);
         Txt(98,425,170,53,"行动力 "+f.Ap,23,Gold,Left,true);
@@ -101,6 +122,7 @@ namespace RainPost {
         Txt(56,484,364,47,"抽牌 "+f.DrawCount+"    弃牌 "+f.DiscardCount+(f.Protected?"    黑信免伤":""),19,Muted,Left);
         if(Shortcut(1316,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
         if(Shortcut(1406,14,"info","F1",KeyCode.F1))game.Open(Modal.Rules);
+        if(battle.Strike!=null)return;
         if(Btn(1240,555,310,56,f.Signed?"结束回合  ·  空格":"请先签收","check",1,f.Signed))
             game.Queue(battle.EndTurn);
     }
@@ -187,9 +209,10 @@ namespace RainPost {
     int raised=-1;
     void DrawHand(Combat f){
         int n=f.Hand.Count;
-        int hot=Active?HandSlot(n,Mouse):-1;
+        bool dealing=dealTime<.30f;
+        int hot=Active&&!dealing?HandSlot(n,Mouse):-1;
         // The raised top extends beyond the original silhouette.
-        if(Active&&(hot<0||n<=6)&&raised>=0&&raised<n){
+        if(Active&&!dealing&&(hot<0||n<=6)&&raised>=0&&raised<n){
             Slot(raised,n,out var c,out _);
             if(Hover(c.x-86,610,172,286))hot=raised;
         }
@@ -199,6 +222,13 @@ namespace RainPost {
             Slot(i,n,out var center,out float angle);
             bool chosen=battle.aim==i;
             if(chosen)center.y-=32;
+            if(attackTime>=0)center.y+=270*StrikeView.Progress(attackTime,0,.24f);
+            if(dealing){
+                float delay=.11f*i/Mathf.Max(1,n-1);
+                float entering=1-StrikeView.Progress(dealTime,delay,delay+.18f);
+                center.y+=280*entering;
+                angle+=12*entering;
+            }
             Ink.PostalCard(f.Hand[i],center,180,angle,f.CardBlock(i)=="",chosen);
         }
         if(hot<0)return;

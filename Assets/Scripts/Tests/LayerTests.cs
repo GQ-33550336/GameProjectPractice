@@ -31,7 +31,8 @@ namespace RainPost
                 Writes++;
             }
             public void Recover(string id, int revision, string json) => throw new Exception();
-            public void Finish(string id, string json, int revision) => throw new Exception();
+            public int Finishes;
+            public void Finish(string id, string json, int revision) => Finishes++;
             public List<string> ListHistory(int limit) => new List<string>();
         }
 
@@ -85,7 +86,41 @@ namespace RainPost
             var scene = new RainPost.SceneManager();
             scene.RegisterStation(7, View.Event);
             Check(scene.Resolve(new Run { phase="Inside", step=7 }) == View.Event, "station extension");
+            TestStrike(game, 0, 50);
+            TestStrike(game, 5, 50);
+            TestStrike(game, 8, 50);
+            TestStrike(game, 11, 50);
+            TestStrike(game, 0, 3);
+            Check(repository.Finishes==1 && game.run.hp==0 && !game.run.win,"single fatal result");
+            UnityEngine.Debug.Log("STRIKE_OK");
             UnityEngine.Debug.Log("LAYERS_OK");
+        }
+
+        static void TestStrike(GameManager game,int shield,int hp)
+        {
+            void Step(float dt,bool space=false) => game.Tick(dt,false,false,0,-1,false,space);
+            game.Resume(new Run { phase="Inside",seed=214,shield=shield,hp=hp });
+            var f=game.fight;
+            Step(0,true);
+            Check(game.battle.Strike==null,"unsigned turn");
+            Check(f.Sign(1,false),"sign");
+            Step(0,true);
+            var strike=game.battle.Strike;
+            Step(.4f,true);
+            game.Escape();
+            Step(5);
+            game.Escape();
+            game.battle.PickCard(0);
+            Check(f.Hp==hp && f.Shield==shield && f.Hand.Count==5 && !strike.Resolved,"windup/pause");
+            Step(.34f,true);
+            int damage=Math.Min(hp,Math.Max(0,8-shield));
+            Check(strike.Resolved && strike.Absorbed==Math.Min(8,shield) &&
+                strike.Damage==damage && f.Turn==1 && f.Hp==hp-damage,"impact");
+            Step(.2f,true);
+            Check(f.Hp==hp-damage && f.Turn==1,"single hit");
+            Step(.5f,true);
+            Check(game.battle.Strike==null && (f.Done ? game.view==View.End && f.Turn==1 :
+                f.Turn==2 && !f.Signed && f.Hand.Count==5),"recover");
         }
     }
 }

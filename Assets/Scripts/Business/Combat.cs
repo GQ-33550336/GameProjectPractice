@@ -240,7 +240,20 @@ namespace RainPost
             return true;
         }
 
+        // Simulations use the same two steps as the interactive turn, without waiting.
         public bool EndTurn()
+        {
+            if (!ResolveStrike()) return false;
+            DealNextTurn();
+            return true;
+        }
+
+        internal void DealNextTurn()
+        {
+            if (!Done) BeginTurn();
+        }
+
+        internal bool ResolveStrike()
         {
             if (Done) return Reject("对决已结束");
             if (!Signed) return Reject("还差一份签收");
@@ -249,7 +262,6 @@ namespace RainPost
             int before = Hp;
             HitPlayer(Attack);
             Message = Hp == before ? "护盾挡住了攻击" : $"受到攻击 · 生命 -{before - Hp}";
-            if (!Done) BeginTurn();
             return true;
         }
 

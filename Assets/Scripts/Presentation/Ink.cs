@@ -72,6 +72,8 @@ namespace RainPost {
             }
             if(burnMaterial!=null)UnityEngine.Object.Destroy(burnMaterial);
             burnMaterial=null;
+            if(strikeMaterial!=null)UnityEngine.Object.Destroy(strikeMaterial);
+            strikeMaterial=null;
             shapes.Clear();
             pool.Clear();
             order.Clear();
@@ -216,7 +218,7 @@ namespace RainPost {
         {
             if(!texture)return;
             var image=Node<RawImage>(area,c,angle);
-            if(burnMaterial!=null && image.material==burnMaterial)image.material=null;
+            if(image.material!=image.defaultMaterial)image.material=null;
             image.texture=texture;
             image.uvRect=uv;
         }
@@ -251,6 +253,17 @@ namespace RainPost {
             }
             return false;
         }
+        static Material strikeMaterial;
+        public static void StrikeLight(float time, int style, EnemyStrike attack)
+        {
+            if(!strikeMaterial)strikeMaterial=new Material(Resources.Load<Shader>("EnemyStrike"));
+            strikeMaterial.SetVector("_Strike",new Vector4(time,style,attack.ShieldBefore,attack.Damage));
+            var image=Node<RawImage>(new Rect(0,0,1600,900),Color.white);
+            image.texture=Texture2D.whiteTexture;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=strikeMaterial;
+        }
+
         static Material burnMaterial;
         public static void BurningCard(int id, Vector2 center, float width, float progress)
         {

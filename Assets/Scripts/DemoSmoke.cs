@@ -31,6 +31,65 @@ namespace RainPost {
         File.WriteAllBytes(Path.Combine(Application.dataPath,"..",expected+suffix+(expected==View.Side?game.run.route:"")+".png"),t.EncodeToPNG());
         Destroy(t);
     }
+    bool captureStrike;
+    int previewFrame;
+    readonly float[] previewAudio = new float[220*800];
+    void MixCue(AudioClip clip){
+        // Match the 30 fps test timeline to the 24 kHz mono cue stream.
+        int start=previewFrame*800;
+        var samples=new float[clip.samples];
+        clip.GetData(samples,0);
+        for(int i=0;i<samples.Length && start+i<previewAudio.Length;i++)
+            previewAudio[start+i]+=samples[i];
+    }
+    IEnumerator StrikePreview(int step,int shield,bool second=false){
+        var snapshot=game.run;
+        var r=snapshot.Copy();
+        r.step=step;
+        r.seed=214;
+        r.hp=50;
+        r.relic=r.ap=r.draw=0;
+        r.shield=shield;
+        if(second)r.deck=new System.Collections.Generic.List<int>{6,13,1,1};
+        game.Resume(r);
+        var f=game.fight;
+        if(second){
+            f.Sign(0,false);
+            foreach(int id in new[]{6,13,1,1}){
+                if(id==1 && f.Turn==1)f.EndTurn();
+                if(!f.Play(f.Hand.IndexOf(id)))throw new Exception("phase setup");
+            }
+            f.Sign(0,false);
+            f.EndTurn();
+            if(!f.Phase)throw new Exception("second phase");
+        }
+        f.Sign(step==0?1:0,false);
+        string style=second?"Final":step==0?"Rain":step==3?"Rail":"Seal";
+        bool record=Environment.GetEnvironmentVariable("RAINPOST_PREVIEW")=="1";
+        string path=Path.Combine(Application.dataPath,"..","Preview");
+        if(record){Directory.CreateDirectory(path);sound.PreviewCue=MixCue;}
+        captureStrike=true;
+        for(int frame=0;frame<55;frame++){
+            if(frame==3)game.battle.EndTurn();
+            yield return new WaitForEndOfFrame();
+            string tag=frame==14?"Charge":frame==20?"Attack":frame==29?"Impact":null;
+            if(tag!=null||record){
+                var tex=ScreenCapture.CaptureScreenshotAsTexture();
+                if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",style+tag+".png"),tex.EncodeToPNG());
+                if(record)File.WriteAllBytes(Path.Combine(path,(previewFrame++).ToString("D4")+".jpg"),tex.EncodeToJPG(93));
+                Destroy(tex);
+            }
+            yield return null;
+        }
+        sound.PreviewCue=null;
+        if(record&&second){
+            byte[] bytes=new byte[previewAudio.Length*sizeof(float)];
+            Buffer.BlockCopy(previewAudio,0,bytes,0,bytes.Length);
+            File.WriteAllBytes(Path.Combine(path,"effects.f32"),bytes);
+        }
+        captureStrike=false;
+        game.Resume(snapshot);
+    }
     void BattleTest(){
         CheckScreen(View.Fight);
         var field=typeof(Combat).GetField("hidden",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
@@ -118,6 +177,12 @@ namespace RainPost {
             game.battle.CardPlayed-=Record;
             Ink.TestPointer=null;
             game.Home();game.Resume(game.available);
+            if(branch==2){
+                yield return StrikePreview(0,5);
+                yield return StrikePreview(3,18);
+                yield return StrikePreview(4,0);
+                yield return StrikePreview(4,0,true);
+            }
             Debug.Log("EMBER_OK");
             Debug.Log("FAN_OK");
             BattleTest();yield return Snap(View.Choose);game.TakeChoice();
