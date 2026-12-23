@@ -10,6 +10,6 @@ namespace RainPost
         public RelicData[] relics;
 
         public EventData[] events;
-        public void Install() => Catalog.Install(cards, enemies, relics, events);
+
     }
 }

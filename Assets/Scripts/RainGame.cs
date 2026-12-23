@@ -16,7 +16,8 @@ namespace RainPost
         {
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
-            Resources.Load<GameConfig>("GameConfig").Install();
+            var config = Resources.Load<GameConfig>("GameConfig");
+            GameRules.Install(config.cards,config.enemies,config.relics,config.events);
             dbPath = Path.Combine(Application.persistentDataPath, "delivery-v3.sqlite");
             ConfigureTesting();
             sound = new PostAudio(gameObject);

@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+namespace RainPost {
+    public interface IAudioService
+    {
+        public void Play(string cue);
+        public void SetMuted(bool value);
+        public void Tick(float dt, bool ending, bool paused);
+    }
+
+    public sealed class GameManager
+    {
+        public readonly BattlePresenter battle;
+        public UIState UI { get; } = new UIState();
+        public GameState State { get; } = new GameState();
+        public SceneManager Scenes { get; } = new SceneManager();
+        readonly TimeManager clock = new TimeManager();
+        public View view => UI.Screen;
+        public Modal modal => UI.Overlay;
+        public Run run => State.Current;
+        public Run available { get; private set; }
+        public Combat fight { get; private set; }
+        public IMiniGame side { get; private set; }
+        readonly DataManager data;
+        readonly IAudioService sound;
+        public readonly List<Run> history=new List<Run>();
+        public string error="",loadError="",toast="";
+        public bool broken,muted;
+        public bool finishing => clock.Finishing;
+        public float now => clock.Now;
+        public float elapsed => clock.Elapsed;
+        public float toastEnd => clock.ToastEnd;
+        public int preview => UI.Preview;
+        public int choice => UI.Choice;
+        public void PreviewRoute(int index) { if (view==View.Map && run.step==2 && (index==2||index==3)) UI.Preview=index; }
+        public void Select(int index) { if (index>=-1 && index<3) UI.Choice=index; }
+        public Action retry { get; private set; }
+        Action queued;
+        public bool Busy => queued != null;
+        public void Queue(Action command) { if (!Busy) queued = command; }
+        public GameManager(DataManager data, IAudioService sound, bool muted)
+        {
+            this.data = data;
+            this.sound = sound;
+            this.muted = muted;
+            battle = new BattlePresenter(this);
+            sound.SetMuted(muted);
+            Home();
+        }
+
+        public void DelayResult() => clock.DelayResult();
+        public event Action<bool> MuteChanged;
+        public void Sfx(string id)=>sound.Play(id);
+        public void ToggleMute(){muted=!muted;sound.SetMuted(muted);MuteChanged?.Invoke(muted);}
+        public bool Running=>run!=null&&view!=View.Home&&view!=View.History&&view!=View.End;
+        void Go(View next){
+            retry=null;
+            clock.HideToast();
+            if(next!=View.Fight)fight=null;
+            if(next!=View.Side)side=null;
+            UI.Show(next, run?.step == 2 ? 2 : 0);
+        }
+        public void Home(){
+            State.Publish(null);available=null;broken=false;loadError="";clock.ClearResult();
+            Go(View.Home);
+            try{
+                available = data.Load();
+            }catch(Exception ex){broken=ex is InvalidDataException||ex is ArgumentException;loadError=ex.Message;}
+        }
+        public void ShowHistory(){
+            history.Clear();
+            try{history.AddRange(data.History());Go(View.History);}
+            catch(Exception e){Problem(e,null);}
+        }
+        public void StartRequested(){
+            if(available!=null||broken)UI.SetOverlay(Modal.Replace);
+            else if(loadError!="")Home();
+            else Fresh();
+        }
+        public void Fresh(){
+            int seed=Guid.NewGuid().GetHashCode()&int.MaxValue;
+            var r=new Run {seed=seed,ev=new System.Random(seed^183).Next(Catalog.Events.Count)};
+            try { data.Start(r,broken); }
+            catch(Exception ex) { Problem(ex,null); return; }
+            Resume(r);
+            Sfx("open");
+        }
+        public void Resume(Run r){
+            clock.Restore(r.seconds);
+            State.Publish(r);
+            var screen = Scenes.Resolve(r);
+            if (screen == View.Fight) fight = BattleManager.Start(r);
+            Go(screen);
+        }
+        void Problem(Exception ex,Action next){
+            error=ex.Message;retry=next;UI.SetOverlay(Modal.Problem);
+
+        }
+        public void Note(string text,float duration=2){toast=text;clock.ShowToast(duration);}
+        // Every change is staged on a copy. Publish only after a successful commit.
+        void Commit(Run next,Action after=null){
+            if(next.id!=run.id||next.revision!=run.revision)return;
+            next.revision++;next.seconds=elapsed;
+            Action save=null;
+            save=()=>{
+                try{data.Save(next);}
+                catch(Exception ex){Problem(ex,save);return;}
+                if(after==null)Resume(next);
+                else { State.Publish(next); after(); }
+            };
+            save();
+        }
+        public void ToMap(Run r){r.phase="Map";Commit(r);}
+        public void GoOut(){
+            var r=MapManager.Enter(run,preview);
+            Commit(r);Sfx("open");
+        }
+        public void StartSide(){
+            side=MiniGameManager.Start(run.route,run.seed);
+            side.OnCue=n=>Sfx(n==0?"tick":n==2?"bonus":n>0?"good":"miss");
+            Go(View.Side);
+        }
+        public void PaySide(){
+            Sfx("bonus");
+            Commit(MapManager.Receipt(run,side));
+        }
+        public void EventPick(bool? left) => ToMap(EventManager.Resolve(run,left));
+        public void ExitIntro(bool skip){
+            var copy=run.Copy();
+            copy.skip=skip;
+            ToMap(copy);
+        }
+        public void BackToMap() => ToMap(run.Copy());
+        public void ReturnHome() => Commit(run.Copy(),Home);
+        public void SignLetter() => Finish(run.Copy(),true);
+        public void FinishCombat(){
+            clock.ClearResult();
+            var result = BattleManager.Resolve(run, fight);
+            if (!fight.Won) { Finish(result, false); return; }
+            if (result.phase == "Letter") { Commit(result); Sfx("open"); return; }
+            Sfx("win");
+            Commit(result);
+        }
+        public void TakeChoice(){
+            if(view!=View.Choose && (view!=View.Relic || choice<0))return;
+            var next = BattleManager.TakeReward(run, view, choice);
+            Sfx("stamp");
+            Commit(next);
+        }
+        void Finish(Run r,bool win){
+            r.win=win;r.seconds=elapsed;r.when=DateTime.Now.ToString("yyyy.MM.dd  HH:mm");
+            Action finish=null;
+            finish=()=>{
+                try{data.Finish(r);}
+                catch(Exception ex){Problem(ex,finish);return;}
+                State.Publish(r);available=null;Go(View.End);Sfx(win?"win":"lose");
+            };
+            finish();
+        }
+        public void OnApplicationFocus(bool focused){
+            if(!focused&&modal==Modal.None&&(view==View.Side||view==View.Fight)&&!finishing)UI.SetOverlay(Modal.Pause);
+        }
+        public void Tick(float dt, bool escape, bool mute, int move, int button, bool cancel, bool endTurn)
+        {
+            sound.Tick(dt,view==View.End&&run.win,modal!=Modal.None);
+            if(queued!=null){var a=queued;queued=null;a();return;}
+            if(escape){Escape();return;}
+            if(mute)ToggleMute();
+            if(!clock.Advance(dt, modal!=Modal.None, Running))return;
+            if(view==View.Side){side.Advance(dt,move,button);if(side.Finished)PaySide();}
+            if(view==View.Fight){
+                if(finishing){if(clock.ResultDue)FinishCombat();}
+                else if(cancel)battle.ResetFight();
+                else if(endTurn)battle.EndTurn();
+            }
+        }
+        public void Escape(){
+            if(finishing)return;
+            if(modal==Modal.Rules||modal==Modal.Credits||modal==Modal.Deck){UI.SetOverlay(UI.Previous);return;}
+            if(modal==Modal.QuitRun){UI.SetOverlay(Modal.Pause);return;}
+            if(modal==Modal.Problem){if(retry==null)Home();return;}
+            if(modal!=Modal.None){UI.SetOverlay(Modal.None);return;}
+            if(view==View.History||view==View.End){Home();return;}
+            if(Running)UI.SetOverlay(Modal.Pause);
+        }
+        public void Open(Modal m){UI.SetOverlay(m,true);}
+    }
+}

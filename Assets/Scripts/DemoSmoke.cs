@@ -51,6 +51,7 @@ namespace RainPost {
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}
         Debug.Log(CombatTests.Run());
         RegressionTests.RunAll();
+        LayerTests.RunAll();
         Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
         for(int branch=2;branch<=3;branch++){

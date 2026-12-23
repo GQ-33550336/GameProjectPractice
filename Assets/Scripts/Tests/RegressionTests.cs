@@ -25,14 +25,14 @@ namespace RainPost
                         new EffectData {kind="Shield", amount=4}
                     }
                 };
-                Catalog.Install(config.cards.Concat(new[]{extra}).ToArray(),config.enemies,config.relics,config.events);
+                GameRules.Install(config.cards.Concat(new[]{extra}).ToArray(),config.enemies,config.relics,config.events);
                 var battle = new Combat(1,214,new[]{101});
                 Check(Catalog.Rewards.Contains(101) && battle.Play(0) && battle.Shield==4
                     && battle.EnemyHp==42 && battle.Ap==1,"composed card");
                 var run = new Run {phase="Choose",offers=new[]{6,7,101}};
                 run.Validate(run.id,0);
             }
-            finally { config.Install(); }
+            finally { GameRules.Install(config.cards,config.enemies,config.relics,config.events); }
 
             var r = new Run {hp=47,step=1,ev=0};
             Check(EventManager.Preview(r,true).Hp==3 && EventManager.Resolve(r,true).hp==50 && r.hp==47,"event cap");
