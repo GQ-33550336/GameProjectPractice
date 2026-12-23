@@ -20,54 +20,63 @@ namespace RainPost {
         dbPath=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".sqlite");
     }
     partial void StartTests(){StartCoroutine(Exercise());}
+    int paints;
     void CheckScreen(View expected){
-        if(view!=expected||modal!=Modal.None)throw new Exception(expected+" got "+view+" "+modal+" "+error);
+        if(game.view!=expected||game.modal!=Modal.None)throw new Exception(expected+" got "+game.view+" "+game.modal+" "+game.error);
     }
     IEnumerator Snap(View expected){
         CheckScreen(expected);
         yield return new WaitForEndOfFrame();
         var t=ScreenCapture.CaptureScreenshotAsTexture();
-        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",expected+(expected==View.Side?run.route:"")+".png"),t.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",expected+(expected==View.Side?game.run.route:"")+".png"),t.EncodeToPNG());
         Destroy(t);
     }
     void BattleTest(){
         CheckScreen(View.Fight);
         var field=typeof(Combat).GetField("hidden",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
-        while(!fight.Done&&fight.Turn<25){
-            int i=Array.IndexOf((int[])field.GetValue(fight),Combat.Black);
-            fight.Sign(Math.Max(0,i),i<0);
+        while(!game.fight.Done&&game.fight.Turn<25){
+            int i=Array.IndexOf((int[])field.GetValue(game.fight),Combat.Black);
+            game.fight.Sign(Math.Max(0,i),i<0);
             foreach(int id in new[]{5,1,2,4}){
-                while(!fight.Done&&fight.Hand.Contains(id)&&fight.Play(fight.Hand.IndexOf(id))){}
+                while(!game.fight.Done&&game.fight.Hand.Contains(id)&&game.fight.Play(game.fight.Hand.IndexOf(id))){}
             }
-            if(!fight.Done&&!fight.EndTurn())throw new Exception(fight.Message);
+            if(!game.fight.Done&&!game.fight.EndTurn())throw new Exception(game.fight.Message);
         }
-        if(!fight.Won)throw new Exception("battle "+fight.Enemy);
-        FinishCombat();
+        if(!game.fight.Won)throw new Exception("battle "+game.fight.Enemy);
+        game.FinishCombat();
     }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}
-        CombatTests.Run();
+        Debug.Log(CombatTests.Run());
+        RegressionTests.RunAll();
+        Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
         for(int branch=2;branch<=3;branch++){
-            Fresh();yield return Snap(View.Intro);
-            var r=run.Copy();r.seed=214;r.ev=1;ToMap(r);yield return Snap(View.Map);
-            GoOut();Escape();Escape();Home();Resume(available);
+            game.Fresh();yield return Snap(View.Intro);
+            var r=game.run.Copy();r.seed=214;r.ev=1;game.ToMap(r);yield return Snap(View.Map);
+            game.GoOut();game.Escape();game.Escape();game.Home();game.Resume(game.available);
             yield return Snap(View.Fight);
-            BattleTest();yield return Snap(View.Choose);TakeChoice();
-            GoOut();yield return Snap(View.Event);EventPick(true);
-            preview=branch;GoOut();yield return Snap(View.SideRules);
-            StartSide();side.Tick(4);yield return Snap(View.Side);
-            side.Tick(31);if(!side.Finished)throw new Exception("timer");
-            PaySide();yield return Snap(View.Receipt);ToMap(run.Copy());
-            GoOut();BattleTest();choice=0;TakeChoice();yield return Snap(View.Relic);
-            choice=0;TakeChoice();GoOut();BattleTest();yield return Snap(View.Letter);
-            Finish(run.Copy(),true);yield return Snap(View.End);
-            Home();if(available!=null)throw new Exception("save retained");
-            ShowHistory();yield return Snap(View.History);
-            if(history.Count!=branch-1)throw new Exception("history");
-            Home();
+            BattleTest();yield return Snap(View.Choose);game.TakeChoice();
+            game.GoOut();yield return Snap(View.Event);game.EventPick(true);
+            game.PreviewRoute(branch);game.GoOut();yield return Snap(View.SideRules);
+            game.StartSide();
+            var active = game.side;
+            game.Escape();
+            game.Tick(35,false,false,0,-1,false,false);
+            if(active.Finished || game.modal!=Modal.Pause)throw new Exception("pause");
+            game.Escape();
+            game.side.Advance(4,0,-1);yield return Snap(View.Side);
+            game.side.Advance(31,0,-1);if(!game.side.Finished)throw new Exception("timer");
+            game.PaySide();game.Home();game.Resume(game.available);yield return Snap(View.Receipt);game.ToMap(game.run.Copy());
+            game.GoOut();BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);
+            game.Select(0);game.TakeChoice();game.GoOut();BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
+            game.SignLetter();yield return Snap(View.End);
+            game.Home();if(game.available!=null)throw new Exception("save retained");
+            game.ShowHistory();yield return Snap(View.History);
+            if(game.history.Count!=branch-1)throw new Exception("history");
+            game.Home();
         }
         Debug.Log("SMOKE_OK");Application.Quit();
     }

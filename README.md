@@ -16,7 +16,22 @@ Windows 10 / 11 x64。解压完整的 RainPost-Windows-v0.3.zip，双击 RainPos
 
 用 Unity 2022.3.62f3c1 打开根目录，加载 Assets/Midnight.unity。菜单 Rain Post → Build Windows x64 输出到 Build/Windows。存档依赖 Windows 自带的 winsqlite3.dll。
 
-- Assets/Scripts/Combat.cs 实现战斗、线索、卡牌和道具。CombatTests.Run() 在编辑器程序集可用。
-- RainGame.cs 负责流程，PostStore.cs 负责存档，SideGame.cs 负责两种支线。
-- DeliveryBuild.Smoke 可单独构建带 RAINPOST_TESTS 的测试版。测试使用临时数据库和固定种子，直接读取包裹答案以覆盖两条通关路径。它不衡量实际玩家胜率。
-- 角色来自本仓库。场景采用网络摄影，卡面采用图标式插画。素材出处和授权说明见 Notices。
+### 架构与分工
+
+- **入口**　保留 Midnight 场景原有的 RainGame 组件和三张立绘引用。它组装服务、采集按键、驱动每帧更新。UIManager 订阅 GameManager.ScreenChanged，按状态选择已注册的页面。
+- **表现层**　PostViews、FightView、SortingPanel、PostalVanPanel 生成布局，Ink 在运行时创建 UGUI Canvas、复用 Image、RawImage 和 TextMeshProUGUI。逻辑画布 1600×900，按比例适配，点击使用相同的坐标换算。界面通过 Queue 交给下一帧执行流程命令。BattlePresenter 管理出牌与签收的选择状态。
+- **规则层**　Combat 管理单场战斗、查验、抽牌、签收和首领阶段。CardEffects 根据配置执行效果。MapManager 处理进入关卡与支线结算，EventManager 统一选择预览与实际收益。MiniGameManager 根据路线创建 IMiniGame，SortingGame 与 PostalVanGame 共享时钟和计分基础设施。
+- **数据层**　Run 为一局状态。修改时复制快照，DataManager 完成校验、JSON 序列化和保存，成功后再发布状态。ISaveRepository 的 SQLite 实现是 PostStore。保留 v3 数据库、键名、版本和节点恢复方式。PostAudio 实现 IAudioService。
+
+### 扩展卡牌与支线
+
+1. 在 Unity Inspector 打开 Assets/Resources/GameConfig.asset。添加卡牌时使用新的正整数 ID，设置名称、描述、费用和 reward，按顺序填写 effects。在 Assets/Resources/Cards 放置对应编号的 PNG。保留既有卡牌 ID、敌人、道具、事件顺序，以免旧档指向错误内容。
+2. 例如「暴雨速递」设为 2 费，先执行 Damage 10，再执行 Shield 4，致命后停止。现有策略可组合使用。新效果通过 CardEffects.Register 在安装配置前注册。新目标类型或专用交互需要配套修改 BattlePresenter 和界面。
+3. 新增小游戏需实现 IMiniGame，注册 MiniGameManager 工厂及 UIManager.RegisterMini 画面，再在地图提供入口和操作说明。现有故事固定五站，两条支线，三选一道具；调整站数还需迁移流程和存档。
+4. 逻辑测试在 Assets/Scripts/CombatTests.cs 和 Tests/RegressionTests.cs。测试卡 101 只在测试期间加入配置。测试用的临时存档与玩家进度分开。
+
+### 构建与验证
+
+使用 Unity 的命令行参数 `-batchmode -nographics -quit -projectPath <工程目录> -executeMethod DeliveryBuild.Smoke` 生成测试版。先把环境变量 RAINPOST_OUTPUT 设到独立的测试输出目录。运行其中的 RainPost.exe 会在后台跑两条支线、写入截图并退出。检查 Player.log 中的 Combat OK、REGRESSION_OK 和 SMOKE_OK。流程脚本读取隐藏包裹答案并推进时间，只验证可达性，无法衡量真实玩家胜率。
+
+正式版清除 RAINPOST_OUTPUT 后通过菜单 Build Windows x64 构建，或用相同命令改为 DeliveryBuild.Build。发布前确认产物没有 RAINPOST_TESTS。角色来自本仓库，摄影、卡面、字体、音效和 TextMesh Pro 相关说明见 Notices。

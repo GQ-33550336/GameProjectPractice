@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 
 namespace RainPost {
     // Logical canvas. Only the game clock runs in Update. The draw pass never advances play.
@@ -8,8 +10,6 @@ namespace RainPost {
         public static readonly Color Night=Hex("091b2c"), Panel=Hex("102c40"), Paper=Hex("fff1d5"),
             Gold=Hex("f9c67c"), Jade=Hex("75decb"), Red=Hex("ff826a"), Muted=Hex("b3c9d0"), Black=Hex("06131e");
         static readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>();
-        static readonly Dictionary<int,GUIStyle> styles=new Dictionary<int,GUIStyle>();
-        static Font normal,brush;
         public static bool Active;
         public static Vector2 Mouse;
         public static Action<string> Cue;
@@ -24,55 +24,209 @@ namespace RainPost {
             if(!textures.TryGetValue(name,out var t)) textures[name]=t=Resources.Load<Texture2D>(name);
             return t;
         }
-        public static void Begin(){
-            if(normal==null){
-                normal=Resources.Load<Font>("Fonts/Body");
-                brush=Resources.Load<Font>("Fonts/Brush");
-                styles.Clear();
+
+        static RectTransform root;
+        static TMP_FontAsset normal, brush;
+        static TextMeshProUGUI measure;
+        static bool pressed;
+        static int cursor;
+        static readonly List<Graphic> order = new List<Graphic>();
+        static readonly Dictionary<Type,Stack<Graphic>> pool = new Dictionary<Type,Stack<Graphic>>();
+        static readonly Dictionary<(int,int),Sprite> shapes = new Dictionary<(int,int),Sprite>();
+        static Texture2D gradient;
+
+        public static void Setup(Transform parent)
+        {
+            var canvas = new GameObject("Rain Post UI",typeof(Canvas),typeof(CanvasScaler));
+            canvas.transform.SetParent(parent,false);
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600,900);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            root = new GameObject("Viewport",typeof(RectTransform),typeof(RectMask2D)).GetComponent<RectTransform>();
+            root.SetParent(canvas.transform,false);
+            root.sizeDelta = scaler.referenceResolution;
+            normal = CreateFont("Body");
+            brush = CreateFont("Brush");
+            brush.fallbackFontAssetTable = new List<TMP_FontAsset>{normal};
+            measure = Make<TextMeshProUGUI>();
+            measure.transform.SetParent(canvas.transform,false);
+            measure.font = normal;
+            measure.fontSize = 24;
+            measure.raycastTarget = false;
+            gradient = new Texture2D(256,1,TextureFormat.RGBA32,false);
+            for(int n=0;n<256;n++) gradient.SetPixel(n,0,Fade(Color.white,Mathf.SmoothStep(1,0,n/255f)));
+            gradient.wrapMode = TextureWrapMode.Clamp;
+            gradient.Apply();
+        }
+
+        static TMP_FontAsset CreateFont(string name) => TMP_FontAsset.CreateFontAsset(
+            Resources.Load<Font>("Fonts/"+name),64,6,UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,2048,2048);
+
+        public static void Dispose()
+        {
+            foreach(var sprite in shapes.Values){
+                UnityEngine.Object.Destroy(sprite.texture);
+                UnityEngine.Object.Destroy(sprite);
             }
-            float s=Mathf.Min(Screen.width/1600f,Screen.height/900f);
-            Vector2 off=new Vector2((Screen.width-s*1600)*.5f,(Screen.height-s*900)*.5f);
-            Mouse=(Event.current.mousePosition-off)/s;
-            GUI.matrix=Matrix4x4.TRS(off,Quaternion.identity,new Vector3(s,s,1));
+            shapes.Clear();
+            pool.Clear();
+            order.Clear();
+            textures.Clear();
+            Cue = null;
+            UnityEngine.Object.Destroy(gradient);
+            foreach(var font in new[]{normal,brush}) if(font!=null){
+                foreach(var t in font.atlasTextures) UnityEngine.Object.Destroy(t);
+                UnityEngine.Object.Destroy(font.material);
+                UnityEngine.Object.Destroy(font);
+            }
+        }
+
+        public static void Begin()
+        {
+            cursor=0;
+            float scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            Vector2 pt=Input.mousePosition;
+            Mouse=new Vector2(800+(pt.x-Screen.width*.5f)/scale,450-(pt.y-Screen.height*.5f)/scale);
+            pressed=Input.GetMouseButtonDown(0);
             Active=true;
         }
-        public static GUIStyle Label(int size,TextAnchor a,bool bold=false,bool title=false){
-            int id=size*100+(int)a+(bold?10:0)+(title?20:0);
-            if(!styles.TryGetValue(id,out var st)){
-                styles[id]=st=new GUIStyle(){font=title?brush:normal,fontSize=size,fontStyle=bold?FontStyle.Bold:FontStyle.Normal,
-                    alignment=a,wordWrap=true,richText=false,clipping=TextClipping.Clip};
+
+        static void Release(Graphic item)
+        {
+            item.gameObject.SetActive(false);
+            item.transform.SetAsLastSibling();
+            if(!pool.TryGetValue(item.GetType(),out var stack))
+                pool[item.GetType()]=stack=new Stack<Graphic>();
+            stack.Push(item);
+        }
+
+        public static void End()
+        {
+            while(order.Count>cursor){
+                int last=order.Count-1;
+                Release(order[last]);
+                order.RemoveAt(last);
             }
-            return st;
         }
-        public static void Txt(float x,float y,float w,float h,string text,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter,bool bold=false){
-            if(string.IsNullOrEmpty(text)|| Event.current.type!=EventType.Repaint)return;
-            var st=Label(size,align,bold);st.normal.textColor=c;
-            GUI.Label(new Rect(x,y,w,h),text,st);
+
+        static T Make<T>() where T : Graphic
+        {
+            var obj = new GameObject(typeof(T).Name, typeof(RectTransform));
+            obj.SetActive(false);
+            var graphic = obj.AddComponent<T>();
+            if (graphic is TextMeshProUGUI label) label.font = normal;
+            graphic.raycastTarget = false;
+            obj.transform.SetParent(root, false);
+            obj.SetActive(true);
+            return graphic;
         }
-        public static void Brush(float x,float y,float w,float h,string text,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter){
-            if(Event.current.type!=EventType.Repaint)return;
-            var st=Label(size,align,false,true);st.normal.textColor=c;
-            GUI.Label(new Rect(x,y,w,h),text,st);
+
+        // Reuse the same UGUI nodes on stable screens. Preserve stacking on layout changes.
+        static T Node<T>(Rect r,Color color,float angle=0) where T:Graphic
+        {
+            T item=cursor<order.Count ? order[cursor] as T : null;
+            if(item==null){
+                if(cursor<order.Count)Release(order[cursor]);
+                if(pool.TryGetValue(typeof(T),out var stack)&&stack.Count>0){
+                    item=(T)stack.Pop();
+                    item.gameObject.SetActive(true);
+                }else{
+                    item=Make<T>();
+                    item.raycastTarget=false;
+                    item.transform.SetParent(root,false);
+                    item.rectTransform.anchorMin=item.rectTransform.anchorMax=Vector2.up;
+                }
+                item.transform.SetSiblingIndex(cursor);
+                if(cursor==order.Count)order.Add(item);
+                else order[cursor]=item;
+            }
+            cursor++;
+            var tr=item.rectTransform;
+            tr.sizeDelta=r.size;
+            tr.anchoredPosition=new Vector2(r.center.x,-r.center.y);
+            tr.localRotation=Quaternion.Euler(0,0,-angle);
+            item.color=color;
+            return item;
         }
-        public static void Box(float x,float y,float w,float h,Color c,float radius=0){
-            if(w<=0||h<=0||c.a<=0||Event.current.type!=EventType.Repaint)return;
-            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,radius);
+
+        static void Label(Rect area,string value,int size,Color color,TextAnchor align,bool bold,TMP_FontAsset font)
+        {
+            if(string.IsNullOrEmpty(value))return;
+            var label=Node<TextMeshProUGUI>(area,color);
+            label.font=font;
+            label.fontSize=size;
+            label.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;
+            label.richText=false;
+            label.alignment=align==Left?TextAlignmentOptions.Left:align==Right?TextAlignmentOptions.Right:TextAlignmentOptions.Center;
+            label.text=value;
         }
-        public static void Line(float x1,float y1,float x2,float y2,float width,Color c){
-            if(Event.current.type!=EventType.Repaint)return;
-            float dx=x2-x1,dy=y2-y1;
-            Matrix4x4 m=GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(dy,dx)*Mathf.Rad2Deg,new Vector2(x1,y1));
-            Box(x1,y1-width/2,Mathf.Sqrt(dx*dx+dy*dy),width,c);
-            GUI.matrix=m;
+        public static void Txt(float x,float y,float w,float h,string text,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter,bool bold=false)
+            => Label(new Rect(x,y,w,h),text,size,c,align,bold,normal);
+        public static void Brush(float x,float y,float w,float h,string text,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter)
+            => Label(new Rect(x,y,w,h),text,size,c,align,false,brush);
+
+        static Sprite Shape(int radius,int outline)
+        {
+            if(shapes.TryGetValue((radius,outline),out var sprite))return sprite;
+            int n=radius*2+2;
+            var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float dx=Mathf.Max(Mathf.Abs(x+.5f-n*.5f)-1,0);
+                float dy=Mathf.Max(Mathf.Abs(y+.5f-n*.5f)-1,0);
+                float depth=radius+.5f-Mathf.Sqrt(dx*dx+dy*dy);
+                float alpha=Mathf.Clamp01(depth);
+                if(outline>0)alpha-=Mathf.Clamp01(depth-outline);
+                tex.SetPixel(x,y,Fade(Color.white,alpha));
+            }
+            tex.Apply();
+            sprite=Sprite.Create(tex,new Rect(0,0,n,n),Vector2.one*.5f,100,0,SpriteMeshType.FullRect,Vector4.one*radius);
+            return shapes[(radius,outline)]=sprite;
         }
-        public static void Border(float x,float y,float w,float h,Color c,float radius=8,float thickness=1.5f){
-            if(Event.current.type==EventType.Repaint)
-            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,thickness,radius);
+        static void ShapeBox(Rect rect,Color c,float r,float thickness)
+        {
+            if(rect.width<=0||rect.height<=0||c.a<=0)return;
+            var image=Node<Image>(rect,c);
+            image.sprite=r>0?Shape(Mathf.CeilToInt(r),Mathf.RoundToInt(thickness)):null;
+            image.type=r>0?Image.Type.Sliced:Image.Type.Simple;
         }
-        public static void Photo(string path,float x,float y,float w,float h,Color tint,ScaleMode mode=ScaleMode.ScaleAndCrop,float r=0){
-            if(Event.current.type!=EventType.Repaint)return;
-            var t=Tex(path); if(t!=null)GUI.DrawTexture(new Rect(x,y,w,h),t,mode,true,0,tint,0,r);
+        public static void Box(float x,float y,float w,float h,Color c,float radius=0)
+            => ShapeBox(new Rect(x,y,w,h),c,radius,0);
+        public static void Border(float x,float y,float w,float h,Color c,float radius=8,float thickness=1.5f)
+            => ShapeBox(new Rect(x,y,w,h),c,Mathf.Max(radius,thickness),thickness);
+        public static void Line(float x1,float y1,float x2,float y2,float width,Color c)
+        {
+            float dx=x2-x1,dy=y2-y1,len=Mathf.Sqrt(dx*dx+dy*dy);
+            var rect=new Rect((x1+x2-len)/2,(y1+y2-width)/2,len,width);
+            var image=Node<Image>(rect,c,Mathf.Atan2(dy,dx)*Mathf.Rad2Deg);
+            image.sprite=null;
+            image.type=Image.Type.Simple;
+        }
+        public static void ImageUV(Rect area,Texture texture,Rect uv,Color c,float angle=0)
+        {
+            if(!texture)return;
+            var image=Node<RawImage>(area,c,angle);
+            image.texture=texture;
+            image.uvRect=uv;
+        }
+        public static void Shade(float x,float y,float w,float h,Color c,bool reverse=false,bool vertical=false)
+        {
+            var area=vertical?new Rect(x+(w-h)/2,y+(h-w)/2,h,w):new Rect(x,y,w,h);
+            ImageUV(area,gradient,new Rect(reverse?1:0,0,reverse?-1:1,1),c,vertical?90:0);
+        }
+        public static void Photo(string path,float x,float y,float w,float h,Color tint,ScaleMode mode=ScaleMode.ScaleAndCrop,float r=0)
+        {
+            var t=Tex(path);
+            if(!t)return;
+            float aspect=(float)t.width/t.height;
+            if(mode==ScaleMode.ScaleToFit){
+                float fit=Mathf.Min(w/t.width,h/t.height);
+                ImageUV(new Rect(x+(w-fit*t.width)/2,y+(h-fit*t.height)/2,fit*t.width,fit*t.height),t,new Rect(0,0,1,1),tint);
+            }else{
+                float u=Mathf.Min(1,w/h/aspect),v=Mathf.Min(1,h/w*aspect);
+                ImageUV(new Rect(x,y,w,h),t,new Rect((1-u)/2,(1-v)/2,u,v),tint);
+            }
         }
         public static void Icon(string name,float x,float y,float size,Color c){
             if(!string.IsNullOrEmpty(name))Photo("Icons/"+name,x,y,size,size,c,ScaleMode.ScaleToFit);
@@ -82,8 +236,8 @@ namespace RainPost {
         }
         public static bool Hover(float x,float y,float w,float h)=>Active&&Mouse.x>=x&&Mouse.y>=y&&Mouse.x<x+w&&Mouse.y<y+h;
         public static bool Click(float x,float y,float w,float h){
-            if(Hover(x,y,w,h)&&Event.current.type==EventType.MouseDown&&Event.current.button==0){
-                Event.current.Use();return true;
+            if(Hover(x,y,w,h)&&pressed){
+                pressed=false;return true;
             }
             return false;
         }
@@ -97,7 +251,7 @@ namespace RainPost {
             Box(x,y,w,h,bg,10);Border(x,y,w,h,hot?Paper:Fade(Paper,mode==0?.24f:.14f),10,hot?2:1);
             float pad=string.IsNullOrEmpty(icon)?0:size+10;
             if(pad>0){
-                float tw=string.IsNullOrEmpty(text)?0:Label(size,Center,true).CalcSize(new GUIContent(text)).x;
+                float tw=string.IsNullOrEmpty(text)?0:measure.GetPreferredValues(text).x * size / 24f;
                 Icon(icon,x+(w-tw-pad)*.5f+(tw==0?5:0),y+(h-size)*.5f,size,fg);
             }
             Txt(x+pad,y-1,w-pad,h,text,size,fg,Center,true);
@@ -108,21 +262,6 @@ namespace RainPost {
             Box(x,y+6,w,h,Fade(Black,.35f),16);
             Box(x,y,w,h,Fade(Panel,opacity),16);
             Border(x,y,w,h,Fade(Muted,.32f),16,1.3f);
-        }
-        // Soft dusk gradients, drawn once as reusable GPU textures.
-        static Texture2D grad;
-        public static void Shade(float x,float y,float w,float h,Color c,bool reverse=false,bool vertical=false){
-            if(Event.current.type!=EventType.Repaint)return;
-            if(grad==null){
-                grad=new Texture2D(256,1,TextureFormat.RGBA32,false);
-                for(int i=0;i<256;i++)grad.SetPixel(i,0,new Color(1,1,1,Mathf.SmoothStep(1,0,i/255f)));
-                grad.wrapMode=TextureWrapMode.Clamp;grad.Apply();
-            }
-            var m=GUI.matrix;
-            if(vertical){GUIUtility.RotateAroundPivot(90,new Vector2(x,y));float t=h;h=w;w=t;y-=h;}
-            var old=GUI.color;GUI.color=old*c;
-            GUI.DrawTextureWithTexCoords(new Rect(x,y,w,h),grad,new Rect(reverse?1:0,0,reverse?-1:1,1));
-            GUI.color=old; GUI.matrix=m;
         }
     }
 }

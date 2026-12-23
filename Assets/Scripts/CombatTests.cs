@@ -201,6 +201,9 @@ namespace RainPost
 
         public static string Run()
         {
+#if UNITY_EDITOR
+            if (RainPost.Catalog.Cards == null) UnityEngine.Resources.Load<GameConfig>("GameConfig").Install();
+#endif
             Tutorial();
             Clues();
             Parcels();
