@@ -55,7 +55,6 @@ namespace RainPost {
                 Line(p.x,p.y,q.x,q.y,hot?4:2,hot?Gold:Fade(Paper,.56f));
             }
         }
-        string Label(Stop s,int l,int i)=>NightRoute.Screen(s)==View.Fight?Catalog.Enemies[NightRoute.Enemy(R,l,i)].title:Stops[(int)s];
         public void DrawMap(){
             pages.RunBar();
             if(party){Party();return;}
@@ -76,13 +75,18 @@ namespace RainPost {
                     bool open=l==R.step&&NightRoute.Open(R,i),chosen=open&&i==selected;
                     float x=X(l,i),y=Y(l);
                     Color c=chosen?Gold:open?Paper:l==bottom?Fade(Muted,.38f):Muted;
-                    if(open&&Hover(x-89,y-42,178,90))c=Jade;
-                    Box(x-32,y-33,64,64,chosen?Gold:Night,32);
-                    Border(x-32,y-33,64,64,c,32,open?3:1);
-                    Icon(Icons[(int)kind],x-17,y-18,34,chosen?Night:c);
-                    Box(x-83,y+24,166,32,Fade(Black,.94f),6);
-                    Txt(x-83,y+24,166,32,Label(kind,l,i),18,c);
-                    if(open&&Click(x-89,y-40,178,96)){selected=i;game.Sfx("select");}
+                    bool hot=open&&Hover(x-48,y-48,96,96);
+                    if(hot)c=Jade;
+                    float radius=chosen?40:hot?38:34;
+                    Box(x-radius,y-radius,2*radius,2*radius,chosen?Gold:Night,radius);
+                    Border(x-radius,y-radius,2*radius,2*radius,c,radius,open?3:1);
+                    if(chosen){
+                        float ring=46+2*Mathf.Sin(game.now*3);
+                        Border(x-ring,y-ring,ring*2,ring*2,Fade(Gold,.65f),ring,1);
+                        Star(x-ring,y,6,Gold);Star(x+ring,y,6,Gold);
+                    }
+                    Icon(Icons[(int)kind],x-21,y-21,42,chosen?Night:c);
+                    if(open&&Click(x-48,y-48,96,96)){selected=i;game.Sfx("select");}
                 }
             }
             Shade(1040,97,560,803,Fade(Black,.93f),true);
@@ -90,10 +94,11 @@ namespace RainPost {
             Txt(1080,198,482,39,"选择亮起的站点    /    金色虚线为去向",19,Muted);
             Txt(1090,247,460,54,$"第 {bottom+1} 层    ·    可见至第 {top} 层",23,Jade);
             var s=NightRoute.Kind(R,R.step,selected);
-            Txt(1090,330,460,42,Stops[(int)s],22,Gold);
-            Brush(1080,376,480,64,Label(s,R.step,selected),43,Paper);
-            string[] info={"胜利后选牌并获得星邮币","挑战强敌，首次胜利可选遗物","胜利后邀请对方加入队伍","完成投递，按评级获取补给","购买道具、卡牌，移除诅咒","休息、移除卡牌或补充查验券","打开无人认领的邮包","选择风险与回报","半血后暴雨来袭，留意异常邮件"};
-            Txt(1100,452,440,60,info[(int)s],20,Muted);
+            Border(1261,307,118,118,Fade(Gold,.6f),59,1);
+            Icon(Icons[(int)s],1285,331,70,Gold);
+            Star(1261,366,7,Gold);Star(1379,366,7,Gold);
+            if(Btn(1172,449,296,50,"地图图鉴   F1","book",0,true,20)||(Active&&Input.GetKeyDown(KeyCode.F1)))
+                game.Open(Modal.Rules);
             if(Btn(1140,526,360,73,"出 发","arrow",1))game.Queue(()=>game.Travel(selected));
             Line(1118,628,1522,628,1,Gold);
             Photo("NightRun/P"+J.partner,1105,655,141,189,Color.white,ScaleMode.ScaleToFit);
@@ -149,7 +154,7 @@ namespace RainPost {
         }
         void Shop(){
             Shade(0,94,1570,810,Fade(Black,.65f));
-            Photo("NightRun/Keeper",-64,136+4*Mathf.Sin(game.now*1.6f),747,1121,Color.white,ScaleMode.ScaleToFit);
+            pages.portraits.Draw(3,Tex("NightRun/Keeper"),new Rect(-64,136,747,1121),0,Color.clear);
             Shade(0,634,715,266,Fade(Black,.9f),true,true);
             Box(0,720,586,180,Fade(Black,.65f));
             Brush(27,735,537,91,"雨夜杂货铺",61,Paper);

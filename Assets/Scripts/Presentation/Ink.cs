@@ -82,6 +82,8 @@ namespace RainPost {
             strikeMaterial=null;
             if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
             flashMaterial=null;
+            if(poseMaterial)UnityEngine.Object.Destroy(poseMaterial);
+            poseMaterial=null;
             shapes.Clear();
             pool.Clear();
             order.Clear();
@@ -262,7 +264,23 @@ namespace RainPost {
             }
             return false;
         }
-        static Material flashMaterial;
+        static Material flashMaterial,poseMaterial;
+        static readonly Vector4[] leftEyes={new Vector4(423,210,24,.29f),new Vector4(475,206,0,.3f),new Vector4(491,171,20,.38f),new Vector4(483,219,22,.36f)};
+        static readonly Vector4[] rightEyes={new Vector4(492,181,25,.39f),new Vector4(549,176,25,.28f),new Vector4(557,143,21,.29f),new Vector4(552,186,25,.47f)};
+        static readonly Vector4[] mouths={new Vector4(477,240,14,.34f),new Vector4(526,232,21,.36f),new Vector4(538,200,14,.35f),new Vector4(534,242,15,.43f)};
+        internal static void Portrait(Texture2D texture,Rect rect,float angle,Color flash,float opacity,float fraction,int who,Vector4 pose,Vector4 face){
+            if(!poseMaterial)poseMaterial=new Material(Resources.Load<Shader>("PortraitPose"));
+            poseMaterial.SetVector("_Pose",pose);
+            poseMaterial.SetVector("_Expression",face);
+            poseMaterial.SetVector("_EyeL",leftEyes[who]);
+            poseMaterial.SetVector("_EyeR",rightEyes[who]);
+            poseMaterial.SetVector("_Mouth",mouths[who]);
+            poseMaterial.SetColor("_Flash",flash);
+            var image=Node<RawImage>(rect,Fade(Color.white,opacity),angle);
+            image.texture=texture;
+            image.uvRect=new Rect(0,1-fraction,1,fraction);
+            image.material=poseMaterial;
+        }
         public static void Opponent(Texture2D texture, Rect rect, float angle,Color flash)
         {
             if(!texture)return;

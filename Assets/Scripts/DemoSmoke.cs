@@ -115,6 +115,25 @@ namespace RainPost {
         if(!game.fight.Won)throw new Exception("battle "+game.fight.Enemy);
         game.FinishCombat();
     }
+    IEnumerator PosePreview(){
+        bool record=Environment.GetEnvironmentVariable("POST_POSE_VIDEO")=="1";
+        string dir=Path.Combine(Application.dataPath,"..","PortraitVideo");
+        if(record)Directory.CreateDirectory(dir);
+        captureStrike=true;
+        game.Home();
+        for(int i=0;i<156;i++){
+            if(i==94){Ink.TestPointer=new Vector2(1080,245);Ink.TestClick=true;}
+            yield return new WaitForEndOfFrame();
+            string tag=i==6?"Calm":i==42?"Happy":i==66?"Blink":i==110?"Wink":null;
+            if(!record&&tag==null)continue;
+            var pic=ScreenCapture.CaptureScreenshotAsTexture();
+            if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..","Bai"+tag+".png"),pic.EncodeToPNG());
+            if(record)File.WriteAllBytes(Path.Combine(dir,i.ToString("D4")+".jpg"),pic.EncodeToJPG(95));
+            Destroy(pic);
+        }
+        captureStrike=false;
+        Ink.TestPointer=Vector2.zero;
+    }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
@@ -133,10 +152,24 @@ namespace RainPost {
             throw new Exception("outside fan");
         Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
+        yield return PosePreview();
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
         for(int i=16;i<=25;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
         game.Fresh();game.ExitIntro(true);yield return Snap(View.Map,"Night");
         var firstMap=game.run;
+        Ink.TestPointer=new Vector2(1310,473);Ink.TestClick=true;
+        yield return null;yield return null;
+        if(game.modal!=Modal.Rules)throw new Exception("map handbook");
+        yield return new WaitForEndOfFrame();
+        var guide=ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..","MapGuide.png"),guide.EncodeToPNG());
+        Destroy(guide);
+        Ink.TestPointer=new Vector2(591,728);Ink.TestClick=true;
+        yield return null;yield return null;
+        if(game.modal!=Modal.Rules)throw new Exception("guide switch");
+        game.Escape();Ink.TestPointer=Vector2.zero;
+        CheckScreen(View.Map);
+        Debug.Log("GUIDE_OK");
         foreach(int level in new[]{6,11,14,15}){
             var map=firstMap.Copy();map.step=level;
             game.Resume(map);yield return Snap(View.Map,"Level"+(level+1));

@@ -7,17 +7,19 @@ namespace RainPost {
     internal PagePresenter Actions { get; }
     readonly GameManager game;
     readonly Texture2D[] cast;
+    internal readonly PortraitDirector portraits;
     public PostViews(GameManager game, Texture2D[] cast){
         this.game=game;
         Actions=new PagePresenter(game);
         this.cast=cast;
+        portraits=new PortraitDirector(game);
 
     }
     internal Texture2D EnemyArt(int enemy) => enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : cast[enemy==0?1:2];
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
 
-        ImageUV(new Rect(x,y,w,w*1.5f*fraction),cast[who],new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
+        portraits.Draw(who,cast[who],new Rect(x,y,w,w*1.5f*fraction),0,Color.clear,alpha,fraction);
 
     }
     public void Background(){
@@ -52,7 +54,7 @@ namespace RainPost {
             }
         }
         Shade(0,520,1600,380,Fade(Black,.78f),true,true);
-        if(game.view==View.Home)Actor(0,678+3*Mathf.Sin(game.now*.7f),66+4*Mathf.Cos(game.now*1.4f),887);
+        if(game.view==View.Home)Actor(0,678,66,887);
     }
 
     public void Heading(string main,string sub){

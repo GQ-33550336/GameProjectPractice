@@ -84,7 +84,8 @@ namespace RainPost {
         if(machine)offset.y+=Mathf.Sin(game.now*2.7f)*5;
         var center=new Vector2(800,machine?365:f.Enemy>=3?370:112+height*.5f)+offset;
         var rect=new Rect(center.x-width*.5f,center.y-height*.5f,width,height);
-        Opponent(pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
+        if(f.Enemy==0||f.Enemy==2)pages.portraits.Draw(f.Enemy==0?1:2,pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
+        else Opponent(pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
         if(machine){
             // Lens centers in the 1254 px source, transformed with the portrait.
             Vector2 Eye(float x,float y){
