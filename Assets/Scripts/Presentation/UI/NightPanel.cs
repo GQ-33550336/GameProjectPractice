@@ -4,7 +4,7 @@ using static RainPost.NightData;
 using System.Linq;
 namespace RainPost {
     public sealed class NightPanel:BasePanel {
-        int bottom,selected,member,removePage;
+        int selected,member,removePage;
         bool removing,party;
         Run R=>game.run;
         Journey J=>R.trip;
@@ -13,37 +13,69 @@ namespace RainPost {
                 party=removing=false;removePage=0;
                 if(R?.trip==null)return;
                 member=J.partner;
-                bottom=Mathf.Clamp(R.step-1,0,Journey.Floors-6);
+
                 selected=Enumerable.Range(0,NightRoute.Width(R,R.step)).FirstOrDefault(i=>NightRoute.Open(R,i));
             };
         }
         float X(int l,int col){
             int n=NightRoute.Width(R,l);
-            return n==1?560:153+col*814f/(n-1);
+            return n==1?560:153+col*814f/(n-1)+17*Mathf.Sin(l*7.3f+col*4.4f+R.seed%101);
         }
-        float Y(int l)=>796-(l-bottom)*115;
+        float Y(int l){
+            int remaining=NightRoute.Horizon(R)-R.step;
+            float spacing=remaining>=5?134:Mathf.Min(212,536f/Mathf.Max(1,remaining-1));
+            return 531+((remaining-1)*.5f-(l-R.step))*spacing;
+        }
+        void Curtain(){
+            float t=game.now;
+            Shade(0,94,1080,113,Fade(Hex("253d62"),.94f),false,true);
+            for(int i=0;i<107;i++){
+                float x=42+Mathf.Repeat(i*317.3f,1000);
+                float p=Mathf.Repeat(i*.618f+t*(.5f+.1f*(i%5)),1);
+                float y=97+68*p;
+                Line(x,y,x-10,y+29+i%16,1+i%2,Fade(Jade,.42f*Mathf.Sin(p*Mathf.PI)));
+            }
+            for(int i=0;i<3;i++){
+                float prev=197;
+                for(int k=1;k<=36;k++){
+                    float next=197+6*Mathf.Sin(t*.8f+k*.37f+i)+3*i;
+                    Line(30*k-30,prev,30*k,next,2,Fade(Jade,.26f));prev=next;
+                }
+            }
+            Box(359,119,362,50,Fade(Night,.86f),24);
+            Icon("rain",390,130,26,Jade);
+            Txt(418,119,282,50,"雨幕深处   ·   尚未探明",20,Paper);
+        }
+        void PathLine(Vector2 a,Vector2 b,bool hot){
+            var delta=b-a;
+            int dots=Mathf.CeilToInt(delta.magnitude/14);
+            for(int i=0;i<dots;i++){
+                var p=a+delta*(i+.1f)/dots;
+                var q=a+delta*(i+.72f)/dots;
+                Line(p.x,p.y,q.x,q.y,hot?4:2,hot?Gold:Fade(Paper,.56f));
+            }
+        }
         string Label(Stop s,int l,int i)=>NightRoute.Screen(s)==View.Fight?Catalog.Enemies[NightRoute.Enemy(R,l,i)].title:Stops[(int)s];
         public void DrawMap(){
             pages.RunBar();
             if(party){Party();return;}
-            if(Active)bottom=Mathf.Clamp(bottom+(int)Mathf.Sign(Input.mouseScrollDelta.y)*(Input.mouseScrollDelta.y==0?0:1),0,Journey.Floors-6);
+            int bottom=R.step,top=NightRoute.Horizon(R);
             Box(0,100,1080,800,Fade(Black,.26f));
-            for(int l=bottom+1;l<bottom+6;l++){
+            if(top<Journey.Floors)Curtain();
+            for(int l=bottom+1;l<top;l++){
                 for(int i=0;i<NightRoute.Width(R,l-1);i++)
                 for(int k=0;k<NightRoute.Width(R,l);k++){
                     if(!NightRoute.Edge(R,l,i,k))continue;
-                    bool path=l<R.step&&i==J.path[l-1]&&k==J.path[l];
-                    bool next=l==R.step&&i==J.path[l-1]||l==R.step+1&&i==selected;
-                    Line(X(l-1,i),Y(l-1),X(l,k),Y(l),path||next?3:1.5f,path?Jade:next?Gold:Fade(Paper,.31f));
+                    PathLine(new Vector2(X(l-1,i),Y(l-1)),new Vector2(X(l,k),Y(l)),l==bottom+1&&i==selected);
                 }
             }
-            for(int l=bottom;l<bottom+6;l++){
+            for(int l=bottom;l<top;l++){
                 Txt(10,Y(l)-20,44,40,(l+1).ToString("00"),19,l==R.step?Gold:Muted);
                 for(int i=0;i<NightRoute.Width(R,l);i++){
                     Stop kind=NightRoute.Kind(R,l,i);
                     bool open=l==R.step&&NightRoute.Open(R,i),chosen=open&&i==selected;
                     float x=X(l,i),y=Y(l);
-                    Color c=chosen?Gold:open?Paper:l<R.step&&J.path[l]==i?Jade:Muted;
+                    Color c=chosen?Gold:open?Paper:l==bottom?Fade(Muted,.38f):Muted;
                     if(open&&Hover(x-89,y-42,178,90))c=Jade;
                     Box(x-32,y-33,64,64,chosen?Gold:Night,32);
                     Border(x-32,y-33,64,64,c,32,open?3:1);
@@ -55,8 +87,8 @@ namespace RainPost {
             }
             Shade(1040,97,560,803,Fade(Black,.93f),true);
             Brush(1090,119,460,72,"雨夜投递线",54,Paper);
-            Txt(1080,198,482,39,"滚轮查看路线    /    金色为已选站点",19,Muted);
-            if(Btn(1170,255,300,46,"回到第 "+(R.step+1)+" 层","map",0,true,19))bottom=Mathf.Clamp(R.step-1,0,Journey.Floors-6);
+            Txt(1080,198,482,39,"选择亮起的站点    /    金色虚线为去向",19,Muted);
+            Txt(1090,247,460,54,$"第 {bottom+1} 层    ·    可见至第 {top} 层",23,Jade);
             var s=NightRoute.Kind(R,R.step,selected);
             Txt(1090,330,460,42,Stops[(int)s],22,Gold);
             Brush(1080,376,480,64,Label(s,R.step,selected),43,Paper);

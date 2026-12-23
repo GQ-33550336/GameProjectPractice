@@ -299,7 +299,7 @@ namespace RainPost {
         Sheet(x,657,380,194);
         Border(x,657,380,194,Gold,12,2);
         Txt(x+21,666,223,48,Combat.Name(id),27,Gold,Left,true);
-        Txt(x+238,666,120,48,Combat.Cost(id)+" 行动力",20,Jade,Right);
+        Txt(x+238,666,120,48,id>=21&&id<=25?"诅咒":id==17||id==20?"异常邮件":Combat.Cost(id)+" 行动力",20,Jade,Right);
         Line(x+20,717,x+360,717,1,Gold);
         Txt(x+21,721,338,81,Combat.Desc(id),21,Paper,Left);
         string prompt=battle.aim==hot?"已选中 · 点击包裹查验":Combat.Targeted(id)?"点击后选择包裹":"点击出牌";

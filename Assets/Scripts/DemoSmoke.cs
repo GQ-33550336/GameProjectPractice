@@ -133,7 +133,15 @@ namespace RainPost {
             throw new Exception("outside fan");
         Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
+        if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
+        for(int i=16;i<=25;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
         game.Fresh();game.ExitIntro(true);yield return Snap(View.Map,"Night");
+        var firstMap=game.run;
+        foreach(int level in new[]{6,11,14,15}){
+            var map=firstMap.Copy();map.step=level;
+            game.Resume(map);yield return Snap(View.Map,"Level"+(level+1));
+        }
+        game.Resume(firstMap);
         Ink.TestPointer=new Vector2(1380,788);Ink.TestClick=true;
         yield return null;yield return null;Ink.TestPointer=Vector2.zero;
         yield return Snap(View.Map,"Team");
@@ -152,6 +160,12 @@ namespace RainPost {
         for(int enemy=3;enemy<8;enemy++){
             var test=demo.Copy();test.trip.enemy=enemy;game.Resume(test);
             yield return Snap(View.Fight,"Mob"+enemy);
+        }
+        for(int row=0;row<2;row++){
+            var mail=demo.Copy();
+            mail.deck=new System.Collections.Generic.List<int>();
+            for(int k=0;k<5;k++)mail.deck.Add(16+row*5+k);
+            game.Resume(mail);yield return Snap(View.Fight,"Mail"+row);
         }
         Debug.Log("NIGHT_SHOP_OK");
         RegressionTests.RunAll();

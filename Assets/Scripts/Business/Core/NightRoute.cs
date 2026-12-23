@@ -8,10 +8,23 @@ namespace RainPost {
         public static int Width(Run r,int level)=>level==Journey.Floors-1?1:level==0?3:3+new Random(Seed(r,level)).Next(3);
         public static bool Edge(Run r,int level,int from,int to){
             if(level==0)return true;
-            int w=Width(r,level);
-            double center=from*(w-1.0)/(Width(r,level-1)-1);
-            return Math.Abs(to-center)<=1.01;
+            int a=Width(r,level-1),b=Width(r,level);
+            if(from<0||from>=a||to<0||to>=b)return false;
+            if(b==1)return true;
+            // Map the wider row onto the narrower row monotonically, covering both.
+            // One diagonal across a boundary creates a fork without crossing lanes.
+            int n=Math.Max(a,b),m=Math.Min(a,b);
+            int u=a>=b?from:to,v=a>=b?to:from;
+            var rng=new Random(Seed(r,level)^0x50f17);
+            int bias=rng.Next(n-1);
+            int Lane(int i)=>(i*(m-1)+bias)/(n-1);
+            if(v==Lane(u))return true;
+            int boundary=rng.Next(m-1);
+            if(rng.Next(2)==0)
+                return u+1<n&&Lane(u)==boundary&&Lane(u+1)==boundary+1&&v==boundary+1;
+            return u>0&&Lane(u)==boundary+1&&Lane(u-1)==boundary&&v==boundary;
         }
+        public static int Horizon(Run r)=>Math.Min(Journey.Floors,r.step+5);
         public static bool Open(Run r,int col)=>r.phase=="Map"&&col>=0&&col<Width(r,r.step)&&
             (r.step==0||Edge(r,r.step,r.trip.path[r.step-1],col));
         public static Stop Kind(Run r,int level,int col){

@@ -16,9 +16,21 @@ namespace RainPost
         static void NightTests(){
             for(int seed=0;seed<128;seed++){
                 var r=NightRoute.New(seed);r.phase="Map";
-                int games=0,friends=0,shops=0;
+                int games=0,friends=0,shops=0,single=0,forks=0;
                 for(int level=0;level<Journey.Floors;level++){
+                    r.step=level;
+                    Check(NightRoute.Horizon(r)==Math.Min(level+5,Journey.Floors),"rain curtain");
                     int w=NightRoute.Width(r,level);
+                    if(level>0){
+                        int last=-1;
+                        for(int p=0;p<NightRoute.Width(r,level-1);p++){
+                            int edges=0;
+                            for(int k=0;k<w;k++)if(NightRoute.Edge(r,level,p,k)){
+                                Check(k>=last,"crossing");last=k;edges++;
+                            }
+                            if(edges==1)single++;else if(edges>1)forks++;
+                        }
+                    }
                     for(int k=0;k<w;k++){
                         if(level>0)Check(Enumerable.Range(0,NightRoute.Width(r,level-1)).Any(p=>NightRoute.Edge(r,level,p,k)),"orphan");
                         if(level<Journey.Floors-1)Check(Enumerable.Range(0,NightRoute.Width(r,level+1)).Any(p=>NightRoute.Edge(r,level+1,k,p)),"dead end");
@@ -28,6 +40,7 @@ namespace RainPost
                         if(kind==Stop.Game)games++;
                     }
                 }
+                Check(single>forks&&forks>0,"branch density");
                 Check(games>=4&&friends==2&&shops>=3,"route mix");
             }
             var run=NightRoute.New(214);

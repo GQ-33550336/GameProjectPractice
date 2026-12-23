@@ -76,6 +76,8 @@ namespace RainPost {
             }
             if(burnMaterial!=null)UnityEngine.Object.Destroy(burnMaterial);
             burnMaterial=null;
+            foreach(var face in inserts.Values){face.Release();UnityEngine.Object.Destroy(face);}
+            inserts.Clear();
             if(strikeMaterial!=null)UnityEngine.Object.Destroy(strikeMaterial);
             strikeMaterial=null;
             if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
@@ -288,13 +290,26 @@ namespace RainPost {
         }
 
         static Material burnMaterial;
+        static readonly Dictionary<int,RenderTexture> inserts=new Dictionary<int,RenderTexture>();
+        public static Texture CardFace(int id){
+            if(id<16||id>25)return Tex("PostalCards/"+id);
+            if(inserts.TryGetValue(id,out var face)&&face.IsCreated())return face;
+            if(!face)inserts[id]=face=new RenderTexture(300,500,0){wrapMode=TextureWrapMode.Clamp};
+            var atlas=Tex("PostalCards/Abnormal");
+            int tile=id-16;
+            // Inset the UVs to keep atlas seams out of the tilted and dissolving cards.
+            var old=RenderTexture.active;
+            Graphics.Blit(atlas,face,new Vector2(.194f,.49f),new Vector2((tile%5)*.2f+.003f,tile<5?.505f:.005f));
+            RenderTexture.active=old;
+            return face;
+        }
         public static void BurningCard(int id, Vector2 center, float width, float progress)
         {
             if(!burnMaterial)burnMaterial=new Material(Resources.Load<Shader>("BurningLetter"));
             var size=new Vector2(width,width*5/3);
             var image=Node<RawImage>(new Rect(center-size/2,size),Fade(Color.white,.05f+.95f*progress));
             image.material=burnMaterial;
-            image.texture=(id>=16&&id<=25?Tex("NightRun/E"+(id%6+3)):Tex("PostalCards/"+id));
+            image.texture=CardFace(id);
             image.uvRect=new Rect(0,0,1,1);
         }
 
@@ -304,20 +319,12 @@ namespace RainPost {
             var area=new Rect(center-size/2,size);
             var uv=new Rect(0,0,1,1);
             ImageUV(new Rect(area.position+new Vector2(2,6),size),Texture2D.whiteTexture,uv,Fade(Black,.65f),angle);
-            if(id>=16&&id<=25)angle=0;
-            var rim=id>=16&&id<=25?Hex("bc74dc"):highlight?Jade:usable?Gold:Muted;
+            var rim=highlight?Jade:id>=21&&id<=25?Hex("ef728c"):id>=16&&id<=20?Hex("be94ff"):usable?Gold:Muted;
             var frame=Node<Image>(area,rim,angle);
             frame.sprite=Shape(12,0);frame.type=Image.Type.Sliced;
             float inset=highlight?6:4;
             var face=new Rect(area.x+inset,area.y+inset,area.width-2*inset,area.height-2*inset);
-            if(id>=16&&id<=25){
-                Box(area.x,area.y,area.width,area.height,Hex("392044"),10);
-                Photo("NightRun/E"+(id%6+3),area.x+8,area.y+46,width-16,width,Fade(Color.white,.72f),ScaleMode.ScaleToFit);
-                Txt(area.x,area.y+5,width,40,Combat.Name(id),19,Paper);
-                Txt(area.x,area.yMax-55,width,46,id>=21?"诅咒":"异常邮件",18,Red);
-                return;
-            }
-            ImageUV(face,(id>=16&&id<=25?Tex("NightRun/E"+(id%6+3)):Tex("PostalCards/"+id)),uv,usable?Color.white:Hex("878799"),angle);
+            ImageUV(face,CardFace(id),uv,usable?Color.white:Hex("878799"),angle);
             float a=angle*Mathf.Deg2Rad;
             var right=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
             var down=new Vector2(-right.y,right.x);

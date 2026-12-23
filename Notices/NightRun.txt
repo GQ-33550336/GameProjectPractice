@@ -1,3 +1,4 @@
 Night route art
-The shopkeeper, six enemy illustrations and three companion illustrations in Assets/Resources/NightRun are supplied by the project owner. The project keeps the original PNGs. NightPortrait masks border-connected paper in memory.
+The shopkeeper, six enemy illustrations and three companion illustrations in Assets/Resources/NightRun are supplied by the project owner. The project keeps the original PNGs. NightPortrait masks exterior paper, interior gaps and white fringes in memory.
+PostalCards/Abnormal.png is a ten-face illustration atlas generated for this project with OpenAI image generation using the existing postal card art as a reference.
 Shop thumbnails use original UI geometry and existing project icons. See the notices for their individual credits.
