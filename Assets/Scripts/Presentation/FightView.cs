@@ -61,29 +61,62 @@ namespace RainPost {
         Txt(642,531,342,61,(f.Protected?"黑信免伤   ":"")+"抽牌 "+f.DrawCount+"    弃牌 "+f.DiscardCount,21,Muted);
         if(Btn(1009,536,183,53,"牌组  B","book")||Active&&Input.GetKeyDown(KeyCode.B)&&game.modal==Modal.None)game.Open(Modal.Deck);
         if(Btn(1220,536,322,53,f.Signed?"结束回合  ·  空格":"请先签收","check",1,f.Signed))game.Queue(battle.EndTurn);
-        int n=f.Hand.Count;
-        float stride=Mathf.Min(278,1540f/Mathf.Max(n,1)),w=stride-14;
-        for(int i=0;i<n;i++){
-            int index=i,id=f.Hand[i];float x=807+(i-n*.5f)*stride;
-            bool hot=Hover(x,612,w,269),usable=f.CardBlock(i)=="";
-            float y=hot||battle.aim==i?611:626;
-            Color c=usable?(battle.aim==i||hot?Gold:Jade):Muted;
-            Box(x,y,w,251,Night,6);
-            Photo("LocalArt/main_menu",x,y,w,251,Color.white);
-            Shade(x,y,w,128,Fade(usable?Hex("3758a1"):Panel,.85f),false,true);
-            Border(x,y,w,251,c,6,hot||battle.aim==i?3:1);
-            Line(x+16,y+152,x+w-16,y+152,1,Fade(c,.65f));
-            Star(x+w/2,y+152,7,c);
-            Photo("Cards/"+id,x+w/2-48,y+10,96,96,c);
-            Box(x+9,y+9,39,39,c,20);Txt(x+9,y+9,39,39,""+Combat.Cost(id),24,Night,Center,true);
-            Txt(x+4,y+104,w-8,47,Combat.Name(id),24,Paper,Center,true);
-            string description=Combat.Desc(id);
-            int split=description.IndexOf('，');
-            if(split>0&&description.Length*19>w-32)
-                description=description.Substring(0,split)+"\n"+description.Substring(split+1);
-            Txt(x+10,y+149,w-20,92,description,w<200?16:19,c);
-            if(Click(x,y,w,251))game.Queue(()=>battle.PickCard(index));
+        DrawHand(f);
+    }
+
+    // Resolve a single slot against the resting fan, before lifting any card.
+    // Draw right over left, so the rightmost hit wins even on a shared edge.
+    static void Slot(int i,int count,out Vector2 center,out float angle){
+        float half=(count-1)*.5f;
+        float t=(i-half)/Mathf.Max(2,half);
+        // Leave both sides free for the 380 px effect panel, even on extra draws.
+        center=new Vector2(800+(i-half)*Mathf.Min(116,500f/Mathf.Max(1,count-1)),801+36*t*t);
+        angle=13*t;
+    }
+    public static int HandSlot(int count,Vector2 point){
+        if(point.y<606||point.y>=900)return -1;
+        for(int i=count-1;i>=0;i--){
+            Slot(i,count,out var center,out float angle);
+            var d=point-center;
+            float a=angle*Mathf.Deg2Rad;
+            float x=d.x*Mathf.Cos(a)+d.y*Mathf.Sin(a);
+            float y=d.y*Mathf.Cos(a)-d.x*Mathf.Sin(a);
+            if(Mathf.Abs(x)<=90&&Mathf.Abs(y)<=150)return i;
         }
+        return -1;
+    }
+    int raised=-1;
+    void DrawHand(Combat f){
+        int n=f.Hand.Count;
+        int hot=Active?HandSlot(n,Mouse):-1;
+        // The raised top extends beyond the original silhouette.
+        if(Active&&(hot<0||n<=6)&&raised>=0&&raised<n){
+            Slot(raised,n,out var c,out _);
+            if(Hover(c.x-86,610,172,286))hot=raised;
+        }
+        raised=hot;
+        for(int i=0;i<n;i++){
+            if(i==hot)continue;
+            Slot(i,n,out var center,out float angle);
+            bool chosen=battle.aim==i;
+            if(chosen)center.y-=32;
+            Ink.PostalCard(f.Hand[i],center,180,angle,f.CardBlock(i)=="",chosen);
+        }
+        if(hot<0)return;
+        Slot(hot,n,out var pos,out _);
+        int id=f.Hand[hot];
+        string reason=f.CardBlock(hot);
+        Ink.PostalCard(id,new Vector2(pos.x,753),172,0,true,true);
+        float x=pos.x>800?46:1174;
+        Sheet(x,657,380,194);
+        Border(x,657,380,194,Gold,12,2);
+        Txt(x+21,666,223,48,Combat.Name(id),27,Gold,Left,true);
+        Txt(x+238,666,120,48,Combat.Cost(id)+" 行动力",20,Jade,Right);
+        Line(x+20,717,x+360,717,1,Gold);
+        Txt(x+21,721,338,81,Combat.Desc(id),21,Paper,Left);
+        string prompt=battle.aim==hot?"已选中 · 点击包裹查验":Combat.Targeted(id)?"点击后选择包裹":"点击出牌";
+        Txt(x+21,801,338,40,reason==""?prompt:reason,18,reason==""?Jade:Red,Left);
+        if(Click(0,606,1600,294))game.Queue(()=>battle.PickCard(hot));
     }
  }
 }

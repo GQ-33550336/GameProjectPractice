@@ -83,6 +83,10 @@ namespace RainPost {
             }
         }
 
+#if RAINPOST_TESTS
+        public static Vector2? TestPointer;
+        public static bool TestClick;
+#endif
         public static void Begin()
         {
             cursor=0;
@@ -90,6 +94,9 @@ namespace RainPost {
             Vector2 pt=Input.mousePosition;
             Mouse=new Vector2(800+(pt.x-Screen.width*.5f)/scale,450-(pt.y-Screen.height*.5f)/scale);
             pressed=Input.GetMouseButtonDown(0);
+#if RAINPOST_TESTS
+            if(TestPointer.HasValue){Mouse=TestPointer.Value;pressed=TestClick;TestClick=false;}
+#endif
             Active=true;
         }
 
@@ -240,6 +247,26 @@ namespace RainPost {
                 pressed=false;return true;
             }
             return false;
+        }
+        public static void PostalCard(int id,Vector2 center,float width,float angle,bool usable,bool highlight)
+        {
+            var size=new Vector2(width,width*5/3);
+            var area=new Rect(center-size/2,size);
+            var uv=new Rect(0,0,1,1);
+            ImageUV(new Rect(area.position+new Vector2(2,6),size),Texture2D.whiteTexture,uv,Fade(Black,.65f),angle);
+            var rim=highlight?Jade:usable?Gold:Muted;
+            var frame=Node<Image>(area,rim,angle);
+            frame.sprite=Shape(12,0);frame.type=Image.Type.Sliced;
+            float inset=highlight?6:4;
+            var face=new Rect(area.x+inset,area.y+inset,area.width-2*inset,area.height-2*inset);
+            ImageUV(face,Tex("PostalCards/"+id),uv,usable?Color.white:Hex("878799"),angle);
+            float a=angle*Mathf.Deg2Rad;
+            var right=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+            var down=new Vector2(-right.y,right.x);
+            for(int i=0;i<4;i++){
+                var corner=center+right*((i%2==0?-1:1)*(size.x/2-10))+down*((i<2?-1:1)*(size.y/2-10));
+                Star(corner.x,corner.y,7,rim);
+            }
         }
         public static void Star(float x,float y,float radius,Color tint){
             ImageUV(new Rect(x-radius/2,y-radius/2,radius,radius),Texture2D.whiteTexture,new Rect(0,0,1,1),tint,45);

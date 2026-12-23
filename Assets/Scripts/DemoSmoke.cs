@@ -52,6 +52,15 @@ namespace RainPost {
         Debug.Log(CombatTests.Run());
         RegressionTests.RunAll();
         LayerTests.RunAll();
+        for(int n=1;n<=12;n++){
+            for(int i=0;i<n;i++){
+                float x=800+(i-(n-1)*.5f)*Mathf.Min(116,500f/Mathf.Max(1,n-1));
+                if(FightView.HandSlot(n,new Vector2(x-60,801))!=i)throw new Exception("hand slot "+i+"/"+n);
+            }
+        }
+        for(int i=1;i<=15;i++)if(!Ink.Tex("PostalCards/"+i))throw new Exception("missing card "+i);
+        if(FightView.HandSlot(0,Vector2.zero)!=-1||FightView.HandSlot(5,new Vector2(800,580))!=-1)
+            throw new Exception("outside fan");
         Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
         for(int branch=2;branch<=3;branch++){
@@ -59,6 +68,18 @@ namespace RainPost {
             var r=game.run.Copy();r.seed=214;r.ev=1;game.ToMap(r);yield return Snap(View.Map);
             game.GoOut();game.Escape();game.Escape();game.Home();game.Resume(game.available);
             yield return Snap(View.Fight);
+            Ink.TestPointer=new Vector2(850,801);
+            yield return Snap(View.Fight,"Hover");
+            Ink.TestClick=true;
+            yield return null;yield return null;
+            if(game.battle.aim!=3||game.fight.Hand.Count!=5)throw new Exception("overlap target");
+            Ink.TestPointer=new Vector2(798,801);Ink.TestClick=true;
+            yield return null;yield return null;
+            if(game.fight.Shield!=5||game.fight.Hand.Count!=4||game.battle.aim!=-1)
+                throw new Exception("expected one defensive card");
+            Ink.TestPointer=null;
+            game.Home();game.Resume(game.available);
+            Debug.Log("FAN_OK");
             BattleTest();yield return Snap(View.Choose);game.TakeChoice();
             game.GoOut();yield return Snap(View.Event);game.EventPick(true);
             game.PreviewRoute(branch);yield return Snap(View.Map,"Branch"+branch);game.GoOut();yield return Snap(View.SideRules);

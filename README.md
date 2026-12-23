@@ -4,7 +4,11 @@
 
 ## 星夜界面与三层架构
 
-仓库中的 RainPost-Windows-v0.3.zip 是旧版。新版请使用星夜试玩包，或按下列步骤构建。
+[下载扇形手牌试玩版](RainPost-Windows-v0.3-Fan.zip)。本包使用仓库自带场景和控件，保留旧版 RainPost-Windows-v0.3.zip 供对照。
+
+战斗中从底部扇形手牌选择一张。鼠标悬停可抬起并查看牌名、费用、效果和使用条件，点击出牌。查验牌需要再点包裹，右键可取消。战后选牌也支持悬停查看。
+
+如需使用额外的星夜美术资源，可按以下步骤自行构建。
 
 1. 将 Gui_Starry_Night_PNG_Ver.zip 和 Anime_VN_Backgrounds_FREE_Sample_Pack.zip 放在工程的上一级目录。
 2. 在项目根目录运行 `python Tools/import_starry.py`，也可以在命令末尾传入两个压缩包所在目录，例如 `python Tools/import_starry.py ../素材`。
@@ -47,13 +51,13 @@ Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 RainPost.exe
 
 ### 扩展卡牌与支线
 
-1. 在 Unity Inspector 打开 Assets/Resources/GameConfig.asset。添加卡牌时使用新的正整数 ID，设置名称、描述、费用和 reward，按顺序填写 effects。在 Assets/Resources/Cards 放置对应编号的 PNG。保留既有卡牌 ID、敌人、道具、事件顺序，以免旧档指向错误内容。
+1. 在 Unity Inspector 打开 Assets/Resources/GameConfig.asset。添加卡牌时使用新的正整数 ID，设置名称、描述、费用和 reward，按顺序填写 effects。在 Assets/Resources/PostalCards 放置对应编号的竖版 PNG。保留既有卡牌 ID、敌人、道具、事件顺序，以免旧档指向错误内容。
 2. 例如「暴雨速递」设为 2 费，先执行 Damage 10，再执行 Shield 4，致命后停止。现有策略可组合使用。新效果通过 CardEffects.Register 在安装配置前注册。新目标类型或专用交互需要配套修改 BattlePresenter 和界面。
 3. 新增小游戏需实现 IMiniGame，注册 MiniGameManager 工厂及 UIManager.RegisterMini 画面，再在地图提供入口和操作说明。现有故事固定五站，两条支线，三选一道具；调整站数还需迁移流程和存档。
 4. 逻辑测试在 Assets/Scripts 下的 Business/CombatTests.cs、Tests/RegressionTests.cs 和 Tests/LayerTests.cs。测试卡 101 只在测试期间加入配置。测试用的临时存档与玩家进度分开。
 
 ### 构建与验证
 
-使用 Unity 的命令行参数 `-batchmode -nographics -quit -projectPath <工程目录> -executeMethod DeliveryBuild.Smoke` 生成测试版。先把环境变量 RAINPOST_OUTPUT 设到独立的测试输出目录。运行其中的 RainPost.exe 会在后台跑两条支线、写入截图并退出。检查 Player.log 中的 Combat OK、LAYERS_OK、REGRESSION_OK 和 SMOKE_OK。流程脚本读取隐藏包裹答案并推进时间，只验证可达性，无法衡量真实玩家胜率。
+使用 Unity 的命令行参数 `-batchmode -nographics -quit -projectPath <工程目录> -executeMethod DeliveryBuild.Smoke` 生成测试版。先把环境变量 RAINPOST_OUTPUT 设到独立的测试输出目录。运行其中的 RainPost.exe 会在后台跑两条支线、写入截图并退出。检查 Player.log 中的 Combat OK、LAYERS_OK、REGRESSION_OK、FAN_OK 和 SMOKE_OK。流程脚本读取隐藏包裹答案并推进时间，只验证可达性，无法衡量真实玩家胜率。
 
 正式版清除 RAINPOST_OUTPUT 后通过菜单 Build Windows x64 构建，或用相同命令改为 DeliveryBuild.Build。发布前确认产物没有 RAINPOST_TESTS。角色来自本仓库，摄影、卡面、字体、音效和 TextMesh Pro 相关说明见 Notices。

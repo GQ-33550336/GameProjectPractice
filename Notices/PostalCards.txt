@@ -1,0 +1,3 @@
+雨停前请签收 · 竖版卡牌
+Assets/Resources/PostalCards/1.png 至 15.png 为本项目使用 OpenAI 图像生成工具绘制的邮局主题插画。金边、星形角饰及悬停说明由游戏界面绘制。
+Cards.txt 对应原有图标及验票机图案。

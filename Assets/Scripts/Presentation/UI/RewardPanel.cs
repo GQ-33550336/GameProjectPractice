@@ -14,10 +14,18 @@ namespace RainPost
                 float x=160+i*440;bool sel=game.choice==i;int id=gift?i+1:game.run.offers[i];
                 Sheet(x,225,390,400);
                 Border(x,225,390,400,sel?Gold:Hover(x,225,390,400)?Jade:Muted,16,sel?5:1);
-                if(gift)Obj(Catalog.Relics[id].art,x+115,259,160);
-                else Photo("Cards/"+id,x+120,265,150,150,Gold);
-                Txt(x,445,390,50,gift?Catalog.Relics[id].title:Combat.Name(id)+"   /   "+Combat.Cost(id)+" 费",26,Paper,Center,true);
-                Txt(x+33,495,324,100,gift?Catalog.Relics[id].description:Combat.Desc(id),22,Muted);
+                if(gift){
+                    Obj(Catalog.Relics[id].art,x+115,259,160);
+                    Txt(x,445,390,50,Catalog.Relics[id].title,26,Paper,Center,true);
+                    Txt(x+33,495,324,100,Catalog.Relics[id].description,22,Muted);
+                }else{
+                    bool hot=Hover(x,225,390,400);
+                    PostalCard(id,new Vector2(x+195,hot?364:425),hot?145:215,0,true,sel);
+                    if(hot){
+                        Txt(x,490,390,42,Combat.Name(id)+"   /   "+Combat.Cost(id)+" 费",25,Gold,Center,true);
+                        Txt(x+24,530,342,84,Combat.Desc(id),21,Paper);
+                    }
+                }
                 if(Click(x,225,390,400)){actions.ChooseReward(i);}
             }
             if(Btn(640,707,320,73,"确认选择","check",1,game.choice>=0))game.Queue(game.TakeChoice);
