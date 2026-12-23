@@ -17,15 +17,27 @@ namespace RainPost
         game.Sfx(cue);ResetFight();
         if(fight.Done){game.DelayResult();}
     }
+    // Notify only after a successful play. Selecting an inspection target costs nothing.
+    public event System.Action<int,int,int,bool> CardPlayed;
+    void Play(int index,int target,string cue){
+        int count=fight.Hand.Count;
+        if(index<0 || index>=count)return;
+        int id=fight.Hand[index];
+        int before=fight.EnemyHp+fight.EnemyShield;
+        bool ok=fight.Play(index,target);
+        if(ok)CardPlayed?.Invoke(id,index,count,fight.EnemyHp+fight.EnemyShield<before);
+        Act(ok,cue);
+    }
     public void PickCard(int i){
         var why=fight.CardBlock(i);
         if(why!=""){game.Note(why);return;}
         if(Combat.Targeted(fight.Hand[i])){parcel=-1;aim=aim==i?-1:i;game.Sfx("click");}
-        else Act(fight.Play(i),"card");
+        else Play(i,-1,"card");
     }
     public void PickParcel(int i){
         if(aim==-1){parcel=i;game.Sfx("click");return;}
-        Act(aim==-2?fight.UseTicket(i):fight.Play(aim,i),"inspect");
+        if(aim==-2)Act(fight.UseTicket(i),"inspect");
+        else Play(aim,i,"inspect");
     }
     }
 }

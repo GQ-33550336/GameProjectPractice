@@ -6,62 +6,161 @@ namespace RainPost {
     readonly PostViews pages;
     BattlePresenter battle => game.battle;
     static readonly string[] packageArt={"box","envelope","sunny","umbrella","star"};
-    public FightView(GameManager game, PostViews pages) { this.game=game; this.pages=pages; }
-    public void DrawFight(){
+    readonly CardFlight flights = new CardFlight();
+    bool expanded, wasSigned;
+    int lastAim=-1;
+    float slide, lastFrame;
+
+    public FightView(GameManager game, PostViews pages)
+    {
+        this.game=game;
+        this.pages=pages;
+        game.UI.ScreenChanged += _ => {
+            expanded=wasSigned=false;
+            raised=lastAim=-1;
+            slide=0;
+            lastFrame=game.now;
+            flights.Clear();
+        };
+        battle.CardPlayed += (id,index,count,enemy) => {
+            Slot(index,count,out var origin,out _);
+            origin.y=753;
+            var target=enemy?new Vector2(800,315):new Vector2(89,402);
+            flights.Launch(id,origin,target,enemy?Gold:Jade,game.now);
+        };
+    }
+
+    public void DrawFight()
+    {
         var f=game.fight;
-        bool teaching=f.Turn==1&&f.Enemy==0&&!game.run.skip;
-        bool inspect=battle.aim!=-1;
-        Shade(0,0,479,525,Fade(Night,.64f));
-        if(f.Enemy==1)Photo("Cards/16",98,87,245,245,Gold);
-        else pages.Actor(f.Enemy==0?1:2,-61,5,555,.52f);
-        Shade(0,249,422,110,Night,true,true);
-        Box(0,359,422,158,Night);
-        Txt(54,353,325,49,f.EnemyName,29,Paper,Left,true);
-        Txt(54,353,325,49,$"{f.EnemyHp} / {f.EnemyMax}",22,Red,Right);
-        Box(54,409,325,9,Panel,4);Box(54,409,325f*f.EnemyHp/f.EnemyMax,9,Red,4);
-        Icon("sword",55,437,31,Red);Txt(95,428,142,46,"攻击 "+f.Attack,24,Red,Left);
-        Icon("shield",234,437,31,Jade);Txt(274,428,108,46,"盾 "+f.EnemyShield,23,Jade,Left);
-        Txt(40,470,354,32,f.NextShield>0?(f.Phase?"第二阶段 · ":"")+"下轮额外护盾 +"+f.NextShield:f.PhasePending?"下一轮进入第二阶段":f.Phase?"第二阶段":"第 "+f.Turn+" 轮结束时攻击",18,Muted);
-        Shade(420,0,1090,148,Fade(Black,.89f));
-        Line(454,135,1438,135,1,Gold);Star(1438,135,8,Gold);
-        Txt(456,32,970,47,"本轮清单     "+f.Manifest,25,Paper,Left,true);
-        Icon("search",458,88,26,Gold);
-        Txt(496,76,822,48,f.Clue,24,Gold,Left);
-        Txt(1228,42,210,75,"第 "+f.Turn+" 轮",26,Jade,Right);
-        if(Shortcut(1496,98,"book","F1",KeyCode.F1))game.Open(Modal.Rules);
-        for(int i=0;i<3;i++){
-            int slot=i,k=f.Known[i];float x=428+i*357;
-            bool selected=f.Signed?f.SignedIndex==i:battle.parcel==i;
-            bool can=!f.Signed&&(!inspect||k==0);
-            bool hot=can&&Hover(x,158,332,175);
-            Sheet(x,158,332,175,.93f);
-            if(selected||hot||inspect&&can)Border(x,158,332,175,selected?Gold:Jade,6,3);
-            Obj(packageArt[k],x+12,178,114);
-            Txt(x+137,175,185,42,(i+1)+" 号  "+f.Marks[i],21,Gold,Left);
-            Txt(x+137,217,185,42,Combat.ItemName(k),25,Paper,Left,true);
-            Txt(x+9,278,314,42,f.Signed?(selected?(f.Self?"已自己签收":"已转交对手"):"未签收"):k==0?(inspect?"点击查验":"点击选择"):Combat.ItemDesc(k),17,Muted);
-            if(can&&Click(x,158,332,175))game.Queue(()=>battle.PickParcel(slot));
-        }
-        if(f.Enemy==1)for(int i=0;i<2;i++)if(f.Marks[i]!=""&&f.Marks[i]==f.Marks[i+1])Line(756+i*357,241,789+i*357,241,5,Gold);
-        Shade(416,331,1075,182,Fade(Black,.92f),true,true);
+        if(battle.aim!=-1 && battle.aim!=lastAim)expanded=true;
+        if(f.Signed&&!wasSigned)expanded=false;
+        wasSigned=f.Signed;
+        lastAim=battle.aim;
+        float dt=Mathf.Max(0,game.now-lastFrame);
+        lastFrame=game.now;
+        slide=Mathf.MoveTowards(slide,expanded?1:0,dt*6);
+        DrawOpponent(f);
+        DrawStatus(f);
+        DrawMail(f);
+        DrawHand(f);
+        flights.Draw(game.now);
+    }
+
+    void DrawOpponent(Combat f)
+    {
+        if(f.Enemy==1) Photo("Cards/16",633,175,334,334,Gold);
+        else pages.Actor(f.Enemy==0?1:2,427,112,746);
+        Shade(0,393,1600,507,Fade(Black,.91f),true,true);
+        Shade(0,465,1600,194,Fade(Black,.64f),true,true);
+        Box(0,659,1600,241,Fade(Black,.64f));
+        Shade(0,0,1600,164,Fade(Black,.93f),false,true);
+        Brush(530,7,540,66,f.EnemyName,47,Paper);
+        Txt(942,21,135,45,$"{f.EnemyHp} / {f.EnemyMax}",21,Paper,Right,true);
+        Box(530,77,540,9,Night,4);
+        Box(530,77,540f*f.EnemyHp/f.EnemyMax,9,Red,4);
+        Star(524,81,8,Gold);
+        Star(1076,81,8,Gold);
+        Icon("sword",554,101,25,Red);
+        Txt(587,91,106,43,"攻击 "+f.Attack,20,Red,Left,true);
+        Icon("shield",700,101,24,Jade);
+        Txt(733,91,110,43,"盾 "+f.EnemyShield,20,Jade,Left,true);
+        string intent=f.NextShield>0?(f.Phase?"第二阶段 · ":"")+"下轮额外护盾 +"+f.NextShield:
+            f.PhasePending?"下一轮进入第二阶段":f.Phase?"第二阶段":"第 "+f.Turn+" 轮结束时攻击";
+        Txt(821,91,249,43,intent,18,Paper,Right);
+
         string hint=f.Message;
-        if(inspect)hint="选择未公开的包裹进行查验  ·  右键取消";
-        else if(teaching&&!f.Signed)hint="1 号没有黑信，选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
+        if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
+        else if(f.Turn==1&&f.Enemy==0&&!game.run.skip&&!f.Signed)
+            hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
-        Txt(437,355,1028,55,hint,21,Paper);
-        if(Btn(463,424,280,60,"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,f.TicketBlock()=="")){battle.Ticket();}
-        if(Btn(785,424,295,60,"自己签收","stamp",2,battle.parcel>=0))game.Queue(()=>battle.Sign(true));
-        if(Btn(1101,424,335,60,"转交对手","arrow",1,battle.parcel>=0))game.Queue(()=>battle.Sign(false));
-        Box(0,521,1600,85,Fade(Black,.92f));
-        Line(48,521,1552,521,1,Gold);
-        Icon("heart",57,547,31,Red);Txt(100,531,131,61,f.Hp+" / 50",25,Paper,Left,true);
-        Icon("shield",254,547,31,Jade);Txt(296,531,126,61,"护盾 "+f.Shield,23,Jade,Left);
-        Icon("bolt",446,547,31,Gold);Txt(485,531,155,61,"行动力 "+f.Ap,24,Gold,Left,true);
-        Txt(642,531,342,61,(f.Protected?"黑信免伤   ":"")+"抽牌 "+f.DrawCount+"    弃牌 "+f.DiscardCount,21,Muted);
-        if(Btn(1009,536,183,53,"牌组  B","book")||Active&&Input.GetKeyDown(KeyCode.B)&&game.modal==Modal.None)game.Open(Modal.Deck);
-        if(Btn(1220,536,322,53,f.Signed?"结束回合  ·  空格":"请先签收","check",1,f.Signed))game.Queue(battle.EndTurn);
-        DrawHand(f);
+        Txt(420,531,760,72,hint,20,Paper);
+    }
+
+    void DrawStatus(Combat f)
+    {
+        Shade(0,0,514,900,Fade(Black,.87f));
+        Icon("moon",54,45,31,Gold);
+        Txt(99,33,300,54,"第 "+f.Turn+" 轮",29,Gold,Left,true);
+        Line(55,105,396,105,1,Fade(Gold,.64f));Star(396,105,6,Gold);
+        Txt(55,121,350,40,"本 轮 清 单",18,Muted,Left);
+        Txt(55,166,397,72,f.Manifest.Replace("　","  "),22,Paper,Left,true);
+        Icon("search",55,253,25,Gold);
+        Txt(90,235,333,62,f.Clue,21,Gold,Left);
+        Line(55,327,395,327,1,Fade(Gold,.54f));Star(395,327,6,Gold);
+        Icon("heart",57,357,27,Red);
+        Txt(97,344,143,53,f.Hp+" / 50",24,Paper,Left,true);
+        Icon("shield",230,357,27,Jade);
+        Txt(269,344,149,53,"护盾 "+f.Shield,22,Jade,Left);
+        Box(57,401,326,7,Panel,3);
+        Box(57,401,326f*f.Hp/50,7,Red,3);
+        Icon("bolt",55,438,30,Gold);
+        Txt(98,425,170,53,"行动力 "+f.Ap,23,Gold,Left,true);
+        for(int i=0;i<Mathf.Min(f.Ap,7);i++)Star(235+i*23,452,9,Gold);
+        Txt(56,484,364,47,"抽牌 "+f.DrawCount+"    弃牌 "+f.DiscardCount+(f.Protected?"    黑信免伤":""),19,Muted,Left);
+        if(Shortcut(1316,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
+        if(Shortcut(1406,14,"info","F1",KeyCode.F1))game.Open(Modal.Rules);
+        if(Btn(1240,555,310,56,f.Signed?"结束回合  ·  空格":"请先签收","check",1,f.Signed))
+            game.Queue(battle.EndTurn);
+    }
+
+    void DrawMail(Combat f)
+    {
+        bool inspect=battle.aim!=-1;
+        float x=1188+414*(1-Mathf.SmoothStep(0,1,slide));
+        float tab=Mathf.Min(1362,x);
+        if(slide>0){
+            Sheet(x,111,390,430,.97f);
+            DrawParcels(f,x,inspect,slide>=1 && expanded);
+        }
+        if(!expanded && slide==0){
+            bool hot=Hover(tab,243,238,146);
+            Shade(tab-78,232,316,170,Fade(Night,.98f),true);
+            Line(tab,244,1600,244,1,Gold);
+            Line(tab,388,1600,388,1,Gold);
+            Star(tab,244,7,Gold);Star(tab,388,7,Gold);
+            Icon("mail",tab+22,277,54,hot?Paper:Gold);
+            Txt(tab+91,262,142,49,f.Signed?"已签收":"待签收",26,hot?Paper:Gold,Left,true);
+            Txt(tab+91,310,140,36,"查验券 × "+f.Tickets,18,Paper,Left);
+            Txt(tab,348,238,32,"展开包裹   ·   P",17,Paper);
+        }
+        bool toggle=Active&&Input.GetKeyDown(KeyCode.P);
+        if(slide==0&&!expanded) toggle|=Click(tab,243,238,146);
+        if(slide==1&&expanded) toggle|=Click(x,111,390,58);
+        if(toggle){
+            expanded=!expanded;
+            game.Sfx("click");
+        }
+    }
+
+    void DrawParcels(Combat f,float x,bool inspect,bool ready)
+    {
+        Txt(x+20,115,240,47,"邮件包裹",23,Gold,Left,true);
+        Txt(x+237,115,133,47,"收起  ·  P",18,Hover(x,111,390,58)?Gold:Paper,Right);
+        for(int i=0;i<3;i++){
+            int slot=i,k=f.Known[i];
+            float y=170+84*i;
+            bool selected=f.Signed?f.SignedIndex==i:battle.parcel==i;
+            bool can=ready&&!f.Signed&&(!inspect||k==0);
+            bool hot=can&&Hover(x+14,y,362,77);
+            Box(x+14,y,362,77,hot?Hex("364777"):Night,5);
+            if(selected||hot||inspect&&can)Border(x+14,y,362,77,selected?Gold:Jade,5,2);
+            Obj(packageArt[k],x+21,y+9,56);
+            Txt(x+86,y+1,172,36,(i+1)+" 号  "+f.Marks[i],17,Gold,Left);
+            Txt(x+228,y+1,139,36,Combat.ItemName(k),18,Paper,Right,true);
+            string status=f.Signed?(selected?(f.Self?"已自己签收":"已转交对手"):"未签收"):
+                k==0?(inspect?"点击查验":selected?"已选择":"点击选择"):Combat.ItemDesc(k);
+            Txt(x+84,y+33,280,42,status,15,Muted,Left);
+            if(can&&Click(x+14,y,362,77))game.Queue(()=>battle.PickParcel(slot));
+            if(f.Enemy==1&&i>0&&f.Marks[i]=="车站联单"&&f.Marks[i-1]==f.Marks[i])
+                Line(x+48,y-14,x+48,y+6,4,Gold);
+        }
+        if(Btn(x+14,424,362,44,"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,ready&&f.TicketBlock()=="",18))
+            battle.Ticket();
+        bool sign=ready&&battle.parcel>=0;
+        if(Btn(x+14,478,174,47,"自己签收","stamp",2,sign,18))game.Queue(()=>battle.Sign(true));
+        if(Btn(x+200,478,176,47,"转交对手","arrow",1,sign,18))game.Queue(()=>battle.Sign(false));
     }
 
     // Resolve a single slot against the resting fan, before lifting any card.

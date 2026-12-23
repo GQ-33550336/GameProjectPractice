@@ -77,8 +77,48 @@ namespace RainPost {
             yield return null;yield return null;
             if(game.fight.Shield!=5||game.fight.Hand.Count!=4||game.battle.aim!=-1)
                 throw new Exception("expected one defensive card");
+            Ink.TestPointer=Vector2.zero;
+            yield return new WaitForSecondsRealtime(.38f);
+            yield return Snap(View.Fight,"Burn");
+            yield return new WaitForSecondsRealtime(.14f);
+            yield return Snap(View.Fight,"Sparks");
+            game.Home();game.Resume(game.available);
+
+            int played=0;
+            bool enemy=false;
+            void Record(int id,int slot,int count,bool hit){played++;enemy=hit;}
+            game.battle.CardPlayed+=Record;
+            IEnumerator Tap(int x,int y){
+                Ink.TestPointer=new Vector2(x,y);
+                Ink.TestClick=true;
+                yield return null;
+                yield return null;
+                Ink.TestPointer=Vector2.zero;
+                yield return new WaitForSecondsRealtime(.24f);
+            }
+            yield return Tap(1480,311);
+            yield return Snap(View.Fight,"Mail");
+            yield return Tap(1490,133);
+            yield return Tap(850,801);
+            if(played!=0||game.battle.aim!=3)throw new Exception("inspection selection");
+            yield return Tap(1350,204);
+            if(played!=1||enemy||game.fight.Known[0]==0)throw new Exception("inspection cast");
+            yield return Tap(1350,289);
+            yield return Tap(1480,503);
+            if(!game.fight.Signed||game.fight.Self)throw new Exception("forward parcel");
+            yield return Tap(570,801);
+            if(played!=2||!enemy)throw new Exception("attack destination");
+            yield return Snap(View.Fight,"Center");
+            yield return new WaitForSecondsRealtime(.32f);
+            yield return Snap(View.Fight,"Hit");
+            yield return Tap(630,801);
+            if(played!=3||!enemy)throw new Exception("second attack");
+            game.battle.PickCard(0);
+            if(played!=3)throw new Exception("blocked play triggered effect");
+            game.battle.CardPlayed-=Record;
             Ink.TestPointer=null;
             game.Home();game.Resume(game.available);
+            Debug.Log("EMBER_OK");
             Debug.Log("FAN_OK");
             BattleTest();yield return Snap(View.Choose);game.TakeChoice();
             game.GoOut();yield return Snap(View.Event);game.EventPick(true);
