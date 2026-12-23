@@ -78,9 +78,10 @@ namespace RainPost {
             else if(loadError!="")Home();
             else Fresh();
         }
-        public void Fresh(){
+        public void Fresh()=>StartRun(true);
+        public void StartRun(bool expanded){
             int seed=Guid.NewGuid().GetHashCode()&int.MaxValue;
-            var r=new Run {seed=seed,ev=new System.Random(seed^183).Next(Catalog.Events.Count)};
+            var r=expanded?NightRoute.New(seed):new Run {seed=seed,ev=new System.Random(seed^183).Next(Catalog.Events.Count)};
             try { data.Start(r,broken); }
             catch(Exception ex) { Problem(ex,null); return; }
             Resume(r);
@@ -92,6 +93,7 @@ namespace RainPost {
             var screen = Scenes.Resolve(r);
             if (screen == View.Fight) fight = BattleManager.Start(r);
             Go(screen);
+            if(screen==View.Fight&&fight.Done)DelayResult();
         }
         void Problem(Exception ex,Action next){
             error=ex.Message;retry=next;UI.SetOverlay(Modal.Problem);
@@ -112,12 +114,28 @@ namespace RainPost {
             save();
         }
         public void ToMap(Run r){r.phase="Map";Commit(r);}
+        public void Travel(int col){
+            var r=NightRoute.Enter(run,col);
+            if(r!=null){Commit(r);Sfx("open");}
+        }
+        public void Equip(int partner){
+            if(view!=View.Map||partner<0||partner>2||(run.trip.team&(1<<partner))==0)return;
+            var r=run.Copy();r.trip.partner=partner;Commit(r);Sfx("select");
+        }
+        public void Visit(int slot){
+            var r=run.Copy();
+            if(view!=View.Station||!Market.Act(r,slot)){Note("条件不满足，请检查余额、背包和当前状态");return;}
+            string msg=r.deck.Count>run.deck.Count?"获得 "+Combat.Name(r.deck[r.deck.Count-1]):"";
+            if(r.trip.charms.Count>run.trip.charms.Count)msg+="  获得 "+NightData.Names[r.trip.charms[r.trip.charms.Count-1]];
+            Commit(r);Sfx("stamp");
+            if(msg!=""&&run==r)Note(msg);
+        }
         public void GoOut(){
             var r=MapManager.Enter(run,preview);
             Commit(r);Sfx("open");
         }
         public void StartSide(){
-            side=MiniGameManager.Start(run.route,run.seed);
+            side=MiniGameManager.Start(run.route,run.trip==null?run.seed:NightRoute.Seed(run,run.step));
             side.OnCue=n=>Sfx(n==0?"tick":n==2?"bonus":n>0?"good":"miss");
             Go(View.Side);
         }

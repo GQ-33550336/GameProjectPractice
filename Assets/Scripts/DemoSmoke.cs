@@ -120,7 +120,7 @@ namespace RainPost {
         Debug.Log("GUI frames "+paints);
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}
         Debug.Log(CombatTests.Run());
-        RegressionTests.RunAll();
+
         LayerTests.RunAll();
         for(int n=1;n<=12;n++){
             for(int i=0;i<n;i++){
@@ -133,8 +133,30 @@ namespace RainPost {
             throw new Exception("outside fan");
         Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
+        game.Fresh();game.ExitIntro(true);yield return Snap(View.Map,"Night");
+        Ink.TestPointer=new Vector2(1380,788);Ink.TestClick=true;
+        yield return null;yield return null;Ink.TestPointer=Vector2.zero;
+        yield return Snap(View.Map,"Team");
+        game.Travel(1);yield return Snap(View.Fight,"Night");
+        var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
+        game.Resume(demo);yield return Snap(View.Station,"Shop");
+        game.Visit(0);game.Home();game.Resume(game.available);
+        if(game.run.trip.items.Count!=1||game.run.trip.sold!=1)throw new Exception("shop load");
+        int coins=game.run.trip.money;
+        game.Visit(0);
+        if(game.run.trip.money!=coins)throw new Exception("duplicate purchase");
+        game.Visit(-1);game.Home();game.Resume(game.available);CheckScreen(View.Map);
+        demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Boss;demo.trip.enemy=8;
+        demo.trip.team=7;demo.trip.partner=2;demo.deck=new System.Collections.Generic.List<int>{1,2,3,21,25};
+        game.Resume(demo);yield return Snap(View.Fight,"Umbrella");
+        for(int enemy=3;enemy<8;enemy++){
+            var test=demo.Copy();test.trip.enemy=enemy;game.Resume(test);
+            yield return Snap(View.Fight,"Mob"+enemy);
+        }
+        Debug.Log("NIGHT_SHOP_OK");
+        RegressionTests.RunAll();
         for(int branch=2;branch<=3;branch++){
-            game.Fresh();yield return Snap(View.Intro);
+            game.StartRun(false);yield return Snap(View.Intro);
             var r=game.run.Copy();r.seed=214;r.ev=1;game.ToMap(r);yield return Snap(View.Map);
             game.GoOut();game.Escape();game.Escape();game.Home();game.Resume(game.available);
             yield return Snap(View.Fight);

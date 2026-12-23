@@ -60,7 +60,7 @@ namespace RainPost
             game.UI.OverlayChanged += overlays.Add;
             var commits = new List<int>();
             game.State.Changed += () => commits.Add(repository.Writes);
-            game.Fresh();
+            game.StartRun(false);
             actions.NextLine(3);
             Check(game.UI.Dialog == 1 && game.view == View.Intro, "dialog");
             var before = game.run;

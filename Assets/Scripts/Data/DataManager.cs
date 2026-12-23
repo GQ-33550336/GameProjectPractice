@@ -23,6 +23,7 @@ namespace RainPost
             if (!store.Read(out var json, out var id, out var revision)) return null;
             var saved = JsonUtility.FromJson<Run>(json);
             if (saved == null) throw new InvalidDataException("无法读取当前进度。");
+            if(saved.version==3)saved.trip=null;
             saved.Validate(id, revision);
             return saved;
         }
@@ -32,7 +33,8 @@ namespace RainPost
             foreach (var json in store.ListHistory(100))
             {
                 var r = JsonUtility.FromJson<Run>(json);
-                if (r != null && r.step >= 0 && r.step <= 5) yield return r;
+                if(r?.version==3)r.trip=null;
+                if (r != null && r.step >= 0 && r.step < (r.version==4?Journey.Floors:6)) yield return r;
             }
         }
 

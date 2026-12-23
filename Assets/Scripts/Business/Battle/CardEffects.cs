@@ -9,6 +9,7 @@ namespace RainPost
         public delegate void Effect(Combat battle, int amount, int target);
         static readonly Dictionary<string, Effect> effects = new Dictionary<string, Effect>
         {
+            ["Clear"] = (b,n,t) => {},
             ["Damage"] = (b,n,t) => b.HitEnemy(n),
             ["Shield"] = (b,n,t) => b.Guard(n),
             ["Inspect"] = (b,n,t) => b.Inspect(t),

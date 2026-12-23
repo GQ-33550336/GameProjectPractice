@@ -21,7 +21,11 @@ namespace RainPost {
         }
         public static Color Fade(Color c,float a){c.a=a;return c;}
         public static Texture2D Tex(string name){
-            if(!textures.TryGetValue(name,out var t)) textures[name]=t=Resources.Load<Texture2D>(name);
+            if(!textures.TryGetValue(name,out var t)){
+                t=Resources.Load<Texture2D>(name);
+                if(t&&name.StartsWith("NightRun/"))t=NightPortrait.Load(t);
+                textures[name]=t;
+            }
             return t;
         }
 
@@ -79,6 +83,7 @@ namespace RainPost {
             shapes.Clear();
             pool.Clear();
             order.Clear();
+            foreach(var pair in textures)if(pair.Key.StartsWith("NightRun/")&&pair.Value)UnityEngine.Object.Destroy(pair.Value);
             textures.Clear();
             Cue = null;
             UnityEngine.Object.Destroy(gradient);
@@ -289,7 +294,7 @@ namespace RainPost {
             var size=new Vector2(width,width*5/3);
             var image=Node<RawImage>(new Rect(center-size/2,size),Fade(Color.white,.05f+.95f*progress));
             image.material=burnMaterial;
-            image.texture=Tex("PostalCards/"+id);
+            image.texture=(id>=16&&id<=25?Tex("NightRun/E"+(id%6+3)):Tex("PostalCards/"+id));
             image.uvRect=new Rect(0,0,1,1);
         }
 
@@ -299,12 +304,20 @@ namespace RainPost {
             var area=new Rect(center-size/2,size);
             var uv=new Rect(0,0,1,1);
             ImageUV(new Rect(area.position+new Vector2(2,6),size),Texture2D.whiteTexture,uv,Fade(Black,.65f),angle);
-            var rim=highlight?Jade:usable?Gold:Muted;
+            if(id>=16&&id<=25)angle=0;
+            var rim=id>=16&&id<=25?Hex("bc74dc"):highlight?Jade:usable?Gold:Muted;
             var frame=Node<Image>(area,rim,angle);
             frame.sprite=Shape(12,0);frame.type=Image.Type.Sliced;
             float inset=highlight?6:4;
             var face=new Rect(area.x+inset,area.y+inset,area.width-2*inset,area.height-2*inset);
-            ImageUV(face,Tex("PostalCards/"+id),uv,usable?Color.white:Hex("878799"),angle);
+            if(id>=16&&id<=25){
+                Box(area.x,area.y,area.width,area.height,Hex("392044"),10);
+                Photo("NightRun/E"+(id%6+3),area.x+8,area.y+46,width-16,width,Fade(Color.white,.72f),ScaleMode.ScaleToFit);
+                Txt(area.x,area.y+5,width,40,Combat.Name(id),19,Paper);
+                Txt(area.x,area.yMax-55,width,46,id>=21?"诅咒":"异常邮件",18,Red);
+                return;
+            }
+            ImageUV(face,(id>=16&&id<=25?Tex("NightRun/E"+(id%6+3)):Tex("PostalCards/"+id)),uv,usable?Color.white:Hex("878799"),angle);
             float a=angle*Mathf.Deg2Rad;
             var right=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
             var down=new Vector2(-right.y,right.x);

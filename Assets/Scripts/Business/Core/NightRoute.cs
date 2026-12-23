@@ -1,0 +1,167 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+namespace RainPost {
+    public static class NightRoute {
+        public static Run New(int seed)=>new Run{version=4,seed=seed,trip=new Journey(),rounds=new int[Journey.Floors]};
+        public static int Seed(Run r,int level)=>unchecked(r.seed^(level+17)*739391);
+        public static int Width(Run r,int level)=>level==Journey.Floors-1?1:level==0?3:3+new Random(Seed(r,level)).Next(3);
+        public static bool Edge(Run r,int level,int from,int to){
+            if(level==0)return true;
+            int w=Width(r,level);
+            double center=from*(w-1.0)/(Width(r,level-1)-1);
+            return Math.Abs(to-center)<=1.01;
+        }
+        public static bool Open(Run r,int col)=>r.phase=="Map"&&col>=0&&col<Width(r,r.step)&&
+            (r.step==0||Edge(r,r.step,r.trip.path[r.step-1],col));
+        public static Stop Kind(Run r,int level,int col){
+            if(level==Journey.Floors-1)return Stop.Boss;
+            var rng=new Random(Seed(r,level));
+            int w=Width(r,level),slot=(col+rng.Next(w))%w;
+            if(level==Journey.Floors-2)return slot%2==0?Stop.Phone:Stop.Gift;
+            if(level==0)return Stop.Battle;
+            if(slot==0){
+                if(level==5||level==10)return Stop.Friend;
+                if(level==3||level==8||level==12)return Stop.Shop;
+                if(level==6||level==11)return Stop.Phone;
+                return Stop.Game;
+            }
+            if(slot==1&&level%3==1)return Stop.Gift;
+            if(slot==2&&level%3==2)return Stop.Game;
+            if(level<3)return Stop.Battle;
+            int n=new Random(Seed(r,level)+col*7919).Next(100);
+            return n<10?Stop.Game:n<24?Stop.Event:n<30?Stop.Phone:n<36?Stop.Gift:
+                level>=6&&level%3!=2&&n<36+(level>=11?45:20)?Stop.Elite:Stop.Battle;
+        }
+        public static int Enemy(Run r,int level,int col){
+            var rng=new Random(Seed(r,level)+col*317);
+            switch(Kind(r,level,col)){
+                case Stop.Boss:return 8;
+                case Stop.Friend:return level==5?0:2;
+                case Stop.Elite:return rng.Next(6,8);
+                default:return level>=3&&rng.Next(4)==0?1:rng.Next(3,6);
+            }
+        }
+        public static Run Enter(Run current,int col){
+            if(!Open(current,col))return null;
+            var r=current.Copy();var j=r.trip;
+            j.path[r.step]=col;j.stop=Kind(r,r.step,col);
+            j.sold=j.revisionShop=j.earned=0;
+            j.enemy=Enemy(r,r.step,col);
+            var rng=new Random(Seed(r,r.step)+col);
+            j.variant=rng.Next(3);
+            r.ev=rng.Next(Catalog.Events.Count);
+            if(j.stop==Stop.Event&&rng.Next(2)==1)j.variant=3;
+            if(j.stop==Stop.Game){
+                var games=MiniGameManager.Routes.Where(x=>x!=r.route).ToArray();
+                if(games.Length>0)r.route=games[rng.Next(games.Length)];
+            }
+            r.phase="Inside";return r;
+        }
+        public static void Advance(Run r){r.step++;r.phase="Map";}
+        public static View Screen(Stop s){
+            switch(s){
+                case Stop.Game:return View.SideRules;
+                case Stop.Shop:case Stop.Phone:case Stop.Event:case Stop.Gift:return View.Station;
+                default:return View.Fight;
+            }
+        }
+        public static void Payout(Run r,int amount){r.trip.earned=amount;r.trip.money+=amount;}
+        public static void Recover(Run r,int amount)=>r.hp=Math.Min(r.trip.max,r.hp+amount);
+        public static void Win(Run r,Combat f){
+            var j=r.trip;
+            if(j.stop==Stop.Friend)j.team|=f.Enemy==0?2:4;
+            var rng=new Random(Seed(r,r.step));
+            Payout(r,(j.stop==Stop.Elite?rng.Next(35,51):j.stop==Stop.Friend?30:rng.Next(15,26))+(j.charms.Contains(9)?5:0)+j.bonus);
+            j.bonus=0;
+            if(j.charms.Contains(12))Recover(r,3);
+        }
+    }
+
+    public static class Market {
+        // Positive codes are items (offset by one), negative codes are cards.
+        public static int[] Stock(Run r){
+            var rng=new Random(NightRoute.Seed(r,r.step)+r.trip.revisionShop*501);
+            return Enumerable.Range(1,8).OrderBy(i=>rng.Next()).Take(3)
+                .Concat(Enumerable.Range(9,7).OrderBy(i=>rng.Next()).Take(2))
+                .Concat(Catalog.Rewards.OrderBy(i=>rng.Next()).Take(3).Select(i=>-i)).ToArray();
+        }
+        public static string Title(int code)=>code<0?Combat.Name(-code):NightData.Names[code-1];
+        public static string Detail(int code)=>code<0?Combat.Desc(-code):NightData.Effects[code-1];
+        public static int Price(Run r,int code)=>(int)Math.Ceiling((code<0?45:NightData.Prices[code-1])*(r.trip.charms.Contains(13)?.85:1));
+        public static bool Remove(Run r,int i,int cost){
+            if(i<0||i>=r.deck.Count||r.deck.Count<=5||r.trip.money<cost)return false;
+            r.trip.money-=cost;r.deck.RemoveAt(i);return true;
+        }
+        public static bool Buy(Run r,int slot){
+            var j=r.trip;
+            if(slot==8){
+                int fee=15+j.revisionShop*5;
+                if(j.money<fee)return false;
+                j.money-=fee;j.revisionShop++;j.sold=0;return true;
+            }
+            if(slot==9){
+                if(j.money<35||r.hp>=j.max)return false;
+                j.money-=35;NightRoute.Recover(r,15);return true;
+            }
+            if(slot>=10){
+                int i=slot-10;
+                return i<r.deck.Count&&Remove(r,i,r.deck[i]>=21?40:50);
+            }
+            if(slot<0||(j.sold&(1<<slot))!=0)return false;
+            int code=Stock(r)[slot],price=Price(r,code);
+            if(j.money<price)return false;
+            if(code<0)r.deck.Add(-code);
+            else if(code<=8){
+                if(j.items.Count>=3)return false;
+                j.items.Add(code-1);
+            }else{
+                if(j.charms.Contains(code-1))return false;
+                j.charms.Add(code-1);
+            }
+            j.money-=price;j.sold|=1<<slot;return true;
+        }
+        public static string[] Options(Run r){
+            var j=r.trip;
+            if(j.stop==Stop.Phone)return new[]{"休息    恢复 "+((int)Math.Ceiling(j.max*.30)+(j.charms.Contains(14)?10:0))+" 点生命","整理邮件    移除一张牌","联系邮局    查验券 +2"};
+            if(j.stop==Stop.Gift)return new[]{"星邮币 +"+(40+10*j.variant),"生命上限及生命 +5",j.variant==0?"恢复 10 点生命":j.variant==1?"查验券 +2":"神秘遗物 · 全部拥有时获得奖励牌"};
+            if(j.variant==0)return new[]{"打开包裹    星邮币 +80，获得诅咒","消耗一张查验券    星邮币 +35","绕开包裹"};
+            if(j.variant==1)return new[]{"支付 50 星邮币    随机遗物","获得诅咒    随机遗物","离开"};
+            return new[]{"下一战对手生命 +20%    胜利额外获得 60 星邮币","放弃订单"};
+        }
+        public static bool Act(Run r,int slot){
+            var j=r.trip;
+            if(r.phase!="Inside"||NightRoute.Screen(j.stop)!=View.Station)return false;
+            if(slot==-1){NightRoute.Advance(r);return true;}
+            if(j.stop==Stop.Shop)return Buy(r,slot);
+            var rng=new Random(NightRoute.Seed(r,r.step));
+            void Prize(){
+                var pool=Enumerable.Range(8,7).Except(j.charms).ToArray();
+                if(pool.Length>0)j.charms.Add(pool[rng.Next(pool.Length)]);
+                else r.deck.Add(Catalog.Rewards.OrderBy(x=>rng.Next()).First());
+            }
+            if(slot>=10&&j.stop==Stop.Phone){
+                if(!Remove(r,slot-10,0))return false;
+            }else if(slot<0||slot>=Options(r).Length)return false;
+            else if(j.stop==Stop.Phone){
+                if(slot==0)NightRoute.Recover(r,(int)Math.Ceiling(j.max*.30)+(j.charms.Contains(14)?10:0));
+                else if(slot==2)r.tickets=Math.Min(3,r.tickets+2);
+                else return false;
+            }else if(j.stop==Stop.Gift){
+                if(slot==0)NightRoute.Payout(r,40+10*j.variant);
+                else if(slot==1){j.max+=5;r.hp+=5;}
+                else if(j.variant==0)NightRoute.Recover(r,10);
+                else if(j.variant==1)r.tickets=Math.Min(3,r.tickets+2);
+                else Prize();
+            }else if(j.variant==0){
+                if(slot==0){NightRoute.Payout(r,80);r.deck.Add(rng.Next(21,26));}
+                if(slot==1){if(r.tickets==0)return false;r.tickets--;NightRoute.Payout(r,35);}
+            }else if(j.variant==1&&slot<2){
+                if(slot==0){if(j.money<50)return false;j.money-=50;}
+                else r.deck.Add(rng.Next(21,26));
+                Prize();
+            }else if(j.variant==2&&slot==0){if(j.bonus!=0)return false;j.bonus=60;}
+            NightRoute.Advance(r);return true;
+        }
+    }
+}

@@ -15,8 +15,8 @@ namespace RainPost
         public static Run Receipt(Run current, IMiniGame side)
         {
             var r = current.Copy();
-            r.grade=side.Grade;r.score=side.Score;r.stats=side.Stats;r.phase="Receipt";r.step=3;
-            r.gainedHp=Math.Min(50-r.hp,r.grade=="S"?6:r.grade=="A"?4:0);
+            r.grade=side.Grade;r.score=side.Score;r.stats=side.Stats;r.phase="Receipt";if(r.trip==null)r.step=3;else{r.step++;NightRoute.Payout(r,r.grade=="S"?40:r.grade=="A"?30:r.grade=="B"?20:10);}
+            r.gainedHp=Math.Min((r.trip?.max??50)-r.hp,r.grade=="S"?6:r.grade=="A"?4:0);
             r.gainedTickets=Math.Min(3-r.tickets,r.grade=="S"?2:r.grade=="C"?0:1);
             r.hp+=r.gainedHp;r.tickets+=r.gainedTickets;
             return r;

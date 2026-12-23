@@ -25,6 +25,7 @@ namespace RainPost
         public static void Draw(Combat f,EnemyStrike strike,float t,Vector4 eyes)
         {
             int style=f.Enemy==2&&f.Phase?3:f.Enemy;
+            if(f.Enemy>=3)style=f.Enemy==8&&f.Phase?3:f.Enemy==3||f.Enemy==7||f.Enemy==8?0:2;
             float age=t-EnemyStrike.Impact;
             float fade=Progress(t,0,.14f)*(1-Progress(t,.94f,EnemyStrike.Duration));
             Color tint=style==0?Jade:style==2?Hex("cc9aff"):Red;
@@ -46,7 +47,7 @@ namespace RainPost
             else
             {
                 float y=795+13*(1-fade);
-                Brush(550,y,500,90,Titles[style],54,Fade(Paper,fade));
+                Brush(550,y,500,90,f.Enemy<3?Titles[style]:new[]{"废铁冲撞","血羽疾掠","迷途投递","禁页侵蚀","黑骑突袭",f.Phase?"终夜暴雨":"伞下追缉"}[f.Enemy-3],54,Fade(Paper,fade));
                 Line(570,y+46,669,y+46,1,Fade(tint,fade));
                 Line(931,y+46,1030,y+46,1,Fade(tint,fade));
                 Star(669,y+46,7,Fade(tint,fade));

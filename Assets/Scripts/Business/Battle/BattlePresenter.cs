@@ -45,7 +45,7 @@ namespace RainPost
             if (!strike.Started)
             {
                 strike.Started = true;
-                game.Sfx("charge" + fight.Enemy);
+                game.Sfx("charge" + (fight.Enemy<3?fight.Enemy:fight.Enemy%2*2));
             }
             if (!strike.Resolved && time >= EnemyStrike.Impact)
             {
@@ -57,10 +57,12 @@ namespace RainPost
             Strike = null;
             if (fight.Done) { game.FinishCombat(); return; }
             fight.DealNextTurn();
+            if(fight.Done){game.DelayResult();return;}
             LastDeal = game.now;
             game.Sfx("turn");
         }
         public void Sign(bool self) { if(Strike==null)Act(fight.Sign(parcel,self),"stamp"); }
+        public void Item(int slot){if(Strike==null&&!fight.Done)Act(fight.UseItem(slot),"bonus");}
         public void Ticket() { if(Strike!=null)return; aim = aim == -2 ? -1 : -2; parcel = -1; }
     public int parcel { get => game.UI.Parcel; private set => game.UI.Parcel=value; }
     public int aim { get => game.UI.Aim; private set => game.UI.Aim=value; }

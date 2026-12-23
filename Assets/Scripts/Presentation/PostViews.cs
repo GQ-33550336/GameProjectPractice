@@ -13,7 +13,7 @@ namespace RainPost {
         this.cast=cast;
 
     }
-    internal Texture2D EnemyArt(int enemy) => enemy==1 ? Tex("Inspector") : cast[enemy==0?1:2];
+    internal Texture2D EnemyArt(int enemy) => enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : cast[enemy==0?1:2];
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
 
@@ -25,7 +25,7 @@ namespace RainPost {
         bool main=game.view==View.Home||game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        string scene=main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
+        string scene=game.view==View.Station&&game.run.trip.stop==Stop.Shop?"Shop":main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
             fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
             map&&game.run.step>=3?"Rail":"City";
         string path=Tex("LocalArt/"+scene)?"LocalArt/"+scene:"Art/"+scene;
@@ -61,12 +61,12 @@ namespace RainPost {
     }
     public void RunBar(){
         Shade(0,0,1320,96,Fade(Black,.78f));
-        Icon("heart",73,39,26,Red);Txt(112,24,120,56,game.run.hp+" / 50",21,Paper,Left,true);
+        Icon("heart",73,39,26,Red);Txt(112,24,120,56,game.run.hp+" / "+(game.run.trip?.max??50),21,Paper,Left,true);
         Icon("ticket",257,39,26,Gold);Txt(294,24,168,56,"查验券  "+game.run.tickets+" / 3",20,Paper,Left);
-        Txt(490,24,210,56,"道具  ·  "+Catalog.Relics[game.run.relic].title,20,Muted,Left);
+        Txt(490,24,210,56,game.run.trip==null?"道具  ·  "+Catalog.Relics[game.run.relic].title:"星邮币   "+game.run.trip.money,20,Muted,Left);
         string bonus=game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
         Txt(688,24,210,56,bonus,19,Jade,Left);
-        Txt(916,24,300,56,"已投递  "+game.run.step+" / 5     ·     "+Clock(game.elapsed),20,Paper);
+        Txt(916,24,300,56,"已投递  "+game.run.step+" / "+(game.run.trip==null?5:Journey.Floors)+"     ·     "+Clock(game.elapsed),20,Paper);
         Txt(1215,24,182,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
         if(Shortcut(1405,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
     }

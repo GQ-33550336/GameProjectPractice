@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace RainPost {
+    public enum Stop { Battle, Elite, Friend, Game, Shop, Phone, Gift, Event, Boss }
+    [Serializable]
+    public class Journey {
+        public const int Floors=16;
+        public int money=30,max=50,team=1,partner,enemy,revisionShop,sold,bonus,earned,variant;
+        public Stop stop;
+        public int[] path=new int[Floors];
+        public List<int> items=new List<int>(), charms=new List<int>();
+        public Journey Copy(){
+            var j=(Journey)MemberwiseClone();
+            j.path=(int[])path.Clone();
+            j.items=new List<int>(items);
+            j.charms=new List<int>(charms);
+            return j;
+        }
+        public bool Valid()=>money>=0 && max>=50 && team>=1 && team<=7 && partner>=0 && partner<3 &&
+            (team&(1<<partner))!=0 && enemy>=0 && enemy<9 && path?.Length==Floors &&
+            path.All(x=>x>=0&&x<5) && items!=null && items.Count<=3 && items.All(x=>x>=0&&x<8) &&
+            charms!=null && charms.All(x=>x>=8&&x<15) && Enum.IsDefined(typeof(Stop),stop);
+    }
+    public static class NightData {
+        public static readonly string[] Partners={"白栞","夏弥","弥生"};
+        public static readonly string[] Powers={"每战首次查验免券","每轮首张攻击牌伤害 +3","每轮开始护盾 +3"};
+        public static readonly string[] Names={"温热罐装咖啡","应急雨衣","能量汽水","特制放大镜","加急邮票","修正液","晴天玻璃瓶","备用急救箱",
+            "停摆的怀表","幸运邮戳","防水邮包","旧式收音机","星光吊坠","黑猫挂件","泛黄的车票"};
+        public static readonly string[] Effects={"恢复 10 生命","获得 15 护盾","行动力 +2","公开首件未知包裹","抽取 2 张牌","本战移除手中首张异常牌","造成 18 点伤害","恢复 20 生命",
+            "首轮行动力 +1","胜利额外获得 5 星邮币","开战护盾 +8","每轮首次受伤减少 2","胜利恢复 3 生命","商品价格八五折","休息额外恢复 10 生命"};
+        public static readonly string[] Art={"sunny","umbrella","star","glass","post","letter","rain","box","station","postbox","coat","van","star","city","ticket"};
+        public static readonly int[] Prices={25,25,35,20,30,20,40,45,75,65,70,90,85,80,60};
+        public static readonly string[] Stops={"普通战斗","精英战斗","伙伴挑战","小游戏","雨夜杂货铺","电话亭","奖励关","随机事件","最终首领"};
+        public static readonly string[] Icons={"sword","broken","heart","truck","shop","plus","package","info","umbrella"};
+        public static IEnumerable<CardData> Mail(){
+            string[] names={"淋湿的信件","错误地址","破损包裹","催收通知","墨水污染","无法寄出的信","厄运明信片","欠费通知单","午夜诅咒","沉重的包裹"};
+            string[] effects={"打出后消耗","无法打出","留手受 3 伤害，打出消耗","留手失去 4 盾，打出消耗","抽到失去 1 行动力，每轮一次","无法打出","抽到失去 2 生命","抽到失去 3 星邮币，每战一次","留手失去 4 生命","本轮首次攻击伤害 -3"};
+            for(int i=0;i<10;i++)yield return new CardData{id=16+i,title=names[i],description=effects[i],
+                cost=i==0||i==2||i==3?1:0,exhaust=true,effects=new[]{new EffectData{kind="Clear"}}};
+        }
+        public static IEnumerable<EnemyData> Monsters(){
+            EnemyData Make(string title,int hp,int a,int b,int shield,int c,int threshold=0)=>
+                new EnemyData{title=title,hp=hp,turns=new[]{new Intent{attack=a},new Intent{attack=b,guard=shield},new Intent{attack=c}},
+                manifests=new[]{0,1,2,3,4,5},threshold=threshold,extraAttack=5,secondPhase=new[]{5,3,0}};
+            yield return Make("暴走垃圾桶",32,5,5,7,8);
+            yield return Make("血色纸飞机",26,8,8,0,10);
+            yield return Make("迷途信使",35,5,6,2,8);
+            yield return Make("禁忌之书",60,8,9,5,11);
+            yield return Make("无头骑士",75,8,3,8,18);
+            yield return Make("雨幕处刑者",120,10,8,10,15,60);
+        }
+    }
+}

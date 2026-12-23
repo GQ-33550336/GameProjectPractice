@@ -13,8 +13,81 @@ namespace RainPost
             if (!result) throw new InvalidOperationException(label);
         }
 
+        static void NightTests(){
+            for(int seed=0;seed<128;seed++){
+                var r=NightRoute.New(seed);r.phase="Map";
+                int games=0,friends=0,shops=0;
+                for(int level=0;level<Journey.Floors;level++){
+                    int w=NightRoute.Width(r,level);
+                    for(int k=0;k<w;k++){
+                        if(level>0)Check(Enumerable.Range(0,NightRoute.Width(r,level-1)).Any(p=>NightRoute.Edge(r,level,p,k)),"orphan");
+                        if(level<Journey.Floors-1)Check(Enumerable.Range(0,NightRoute.Width(r,level+1)).Any(p=>NightRoute.Edge(r,level+1,k,p)),"dead end");
+                        var kind=NightRoute.Kind(r,level,k);
+                        if(kind==Stop.Friend)friends++;
+                        if(kind==Stop.Shop)shops++;
+                        if(kind==Stop.Game)games++;
+                    }
+                }
+                Check(games>=4&&friends==2&&shops>=3,"route mix");
+            }
+            var run=NightRoute.New(214);
+            run.phase="Map";
+            run.trip.charms.AddRange(new[]{8,10,11,12});
+            run.deck=Enumerable.Repeat(1,10).ToList();
+            run.trip.partner=2;run.trip.team=7;
+            run.trip.items.AddRange(new[]{6,6,6});
+            while(run.phase=="Map"){
+                int col=Enumerable.Range(0,NightRoute.Width(run,run.step)).First(i=>NightRoute.Open(run,i));
+                run=NightRoute.Enter(run,col);
+                run.Validate(run.id,0);
+                switch(NightRoute.Screen(run.trip.stop)){
+                    case View.Fight:
+                        var f=BattleManager.Start(run);
+                        while(!f.Done&&f.Turn<40){
+                            if(f.Enemy==8)while(!f.Done&&f.Trip.items.Count>0)f.UseItem(0);
+                            if(!f.Done&&!f.Signed)f.Sign(0,false);
+                            while(!f.Done&&f.Hand.Contains(1)&&f.Play(f.Hand.IndexOf(1))){}
+                            if(!f.Done)f.EndTurn();
+                        }
+                        Check(f.Won,"night combat "+f.Enemy);
+                        run=BattleManager.Resolve(run,f);
+                        if(run.phase=="Choose")run=BattleManager.TakeReward(run,View.Choose,-1);
+                        if(run.phase=="Relic")run=BattleManager.TakeReward(run,View.Relic,0);
+                        break;
+                    case View.SideRules:
+                        var mini=MiniGameManager.Start(run.route,run.seed);
+                        mini.Advance(34,0,-1);
+                        run=MapManager.Receipt(run,mini);run.phase="Map";break;
+                    default:Check(Market.Act(run,run.trip.stop==Stop.Phone?0:-1),"exit");break;
+                }
+                run=JsonUtility.FromJson<Run>(JsonUtility.ToJson(run));
+                run.Validate(run.id,0);
+            }
+            Check(run.phase=="Letter"&&run.step==15,"terminal");
+            var t=new Journey();
+            var b=new Combat(3,214,new[]{21,23,20,22,16},trip:t);
+            Check(b.Ap==2&&b.Hp==48&&b.Trip.money==27&&t.money==30&&b.UseTicket(0)&&b.Tickets==0,"curses + free");
+            Check(!b.Play(b.Hand.IndexOf(21))&&b.Play(b.Hand.IndexOf(16)),"junk");
+            var stock=NightRoute.New(52);
+            stock.phase="Inside";stock.trip.stop=Stop.Shop;stock.trip.money=1000;
+            Check(Market.Buy(stock,0)&&Market.Buy(stock,1)&&Market.Buy(stock,2),"three items");
+            Check(Market.Buy(stock,8)&&!Market.Buy(stock,0),"inventory limit");
+            Check(Market.Buy(stock,3)&&Market.Buy(stock,5),"charm and card");
+            stock.deck.Add(24);
+            Check(Market.Buy(stock,stock.deck.Count+9)&&!stock.deck.Contains(24),"cleanse");
+            stock.trip.stop=Stop.Friend;stock.trip.enemy=0;
+            stock.trip.items=new System.Collections.Generic.List<int>{6,6,6};
+            var friend=BattleManager.Start(stock);
+            while(!friend.Done&&friend.Trip.items.Count>0)friend.UseItem(0);
+            Check(friend.Won&&BattleManager.Resolve(stock,friend).trip.team==3,"recruit");
+            var phone=NightRoute.New(10);
+            phone.phase="Inside";phone.trip.stop=Stop.Phone;phone.hp=5;
+            Check(Market.Act(phone,0)&&phone.hp==20&&phone.step==1,"phone");
+            Debug.Log("NIGHT_ROUTE_OK");
+        }
         public static void RunAll()
         {
+            NightTests();
             var config = Resources.Load<GameConfig>("GameConfig");
             try
             {

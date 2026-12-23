@@ -7,6 +7,8 @@ namespace RainPost
     {
         public static void Install(CardData[] cards, EnemyData[] enemies, RelicData[] relics, EventData[] events)
         {
+            cards=cards.Concat(NightData.Mail()).ToArray();
+            enemies=enemies.Concat(NightData.Monsters()).ToArray();
             foreach (var card in cards)
                 foreach (var effect in card.effects) CardEffects.Validate(effect);
             foreach (var enemy in enemies)

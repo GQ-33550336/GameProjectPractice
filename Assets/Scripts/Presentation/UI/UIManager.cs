@@ -14,6 +14,9 @@ namespace RainPost
         readonly Dictionary<Type, Func<IMiniGame,Action<bool>>> panels = new Dictionary<Type, Func<IMiniGame,Action<bool>>>();
         Action<bool> mini;
         Action drawScreen;
+        float paidAt=-10;
+        int gain,previous;
+        string runID;
 
         public void RegisterMini<T>(Func<T,Action<bool>> create) where T : IMiniGame
             => panels.Add(typeof(T), model => create((T)model));
@@ -26,7 +29,10 @@ namespace RainPost
             var fight = new FightView(game,pages);
             Register(View.Home, new MainMenuPanel(pages).Draw);
             Register(View.Intro, new DialoguePanel(pages).Draw);
-            Register(View.Map, new MapPanel(pages).Draw);
+            var night=new NightPanel(pages);
+            var oldMap=new MapPanel(pages);
+            Register(View.Map,()=>{if(game.run.trip==null)oldMap.Draw();else night.DrawMap();});
+            Register(View.Station,night.Draw);
             Register(View.Fight, fight.DrawFight);
             Register(View.Event, new EventPanel(pages).Draw);
             Register(View.Choose, new RewardPanel(pages).Draw);
@@ -45,6 +51,12 @@ namespace RainPost
 
         void Activate(View screen)
         {
+            var trip=game.run?.trip;
+            if(trip!=null){
+                gain=screen!=View.Station&&runID==game.run.id?trip.money-previous:0;
+                previous=trip.money;runID=game.run.id;
+                if(gain>0)paidAt=game.now;
+            }else {runID=null;gain=0;}
             mini = screen == View.Side ? panels[game.side.GetType()](game.side) : null;
             drawScreen = screens[screen];
         }
@@ -57,6 +69,16 @@ namespace RainPost
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
             pages.Background();
             drawScreen();
+            if(gain>0&&game.now-paidAt<1.3f&&overlay==Modal.None){
+                float age=game.now-paidAt;
+                for(int i=0;i<9;i++){
+                    float p=Mathf.SmoothStep(0,1,Mathf.Clamp01((age-.04f*i)*1.65f));
+                    if(p<=0||p>=1)continue;
+                    float x=Mathf.Lerp(783+i*12,515,p),y=Mathf.Lerp(414,50,p)-Mathf.Sin(p*Mathf.PI)*(90+i*9);
+                    Box(x-12,y-12,24,24,Gold,12);Star(x,y,9,Night);
+                }
+                Box(450,24,196,54,Night,8);Txt(393,25,305,56,"星邮币  +"+gain,22,Gold);
+            }
             if(game.Running&&Shortcut(1496,14,"pause","Esc"))game.Open(Modal.Pause);
             if(game.toastEnd>game.now&&game.modal==Modal.None){
                 float w=Mathf.Min(1100,60+game.toast.Length*24);

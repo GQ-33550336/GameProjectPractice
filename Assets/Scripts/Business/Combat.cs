@@ -7,7 +7,7 @@ namespace RainPost
     /// One battle. The map owns the permanent deck and commits the final HP and
     /// tickets once. Only a successful command changes gameplay state.
     /// </summary>
-    public sealed class Combat : BattleState
+    public sealed partial class Combat : BattleState
     {
         // Enemy IDs: 0 = 夏弥, 1 = 失控验票机, 2 = 弥生. The other IDs start at 1.
         public const int Black = 1, Postcard = 2, Umbrella = 3, Star = 4;
@@ -43,9 +43,9 @@ namespace RainPost
         }
 
         public string EnemyName => Opponent.title;
-        public int EnemyMax => Opponent.hp;
+        public int EnemyMax => Opponent.hp+(Trip?.bonus>0?(Opponent.hp+4)/5:0);
 
-        public int MaxHp => 50;
+        public int MaxHp => Trip?.max??50;
 
         public bool Won => EnemyHp == 0;
         public bool Done => Won || Hp == 0;
@@ -62,8 +62,9 @@ namespace RainPost
         int phaseTurns;
 
         public Combat(int enemy, int seed, IEnumerable<int> deck = null, int hp = 50, int tickets = 0,
-                      int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0)
+                      int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0, Journey trip=null)
         {
+            Trip=trip?.Copy();
             if (enemy < 0 || enemy >= RainPost.Catalog.Enemies.Count) throw new ArgumentOutOfRangeException(nameof(enemy));
             if (hp <= 0 || hp > MaxHp) throw new ArgumentOutOfRangeException(nameof(hp));
             if (tickets < 0 || tickets > 3) throw new ArgumentOutOfRangeException(nameof(tickets));
@@ -81,11 +82,11 @@ namespace RainPost
 
             // Remove all five copies BEFORE shuffling the remainder. Skipping
             // the tutorial only changes the UI, never the first hand.
-            if (Opponent.tutorial)
+            if (Opponent.tutorial && Trip==null)
                 foreach (int id in TeachingHand)
                     if (!draw.Remove(id)) throw new ArgumentException("教学缺少起始牌", nameof(deck));
             deckStream.Shuffle(draw);
-            if (Opponent.tutorial)
+            if (Opponent.tutorial && Trip==null)
                 for (int i = TeachingHand.Length - 1; i >= 0; i--) draw.Add(TeachingHand[i]);
             BeginTurn(bonusShield, bonusDraw, bonusAp);
         }
@@ -102,6 +103,7 @@ namespace RainPost
             EnemyShield = intent.guard + NextShield;
             NextShield = 0;
             Attack = intent.attack + (Phase ? Opponent.extraAttack : 0);
+            RoundPowers();
             Draw(5 + bonusDraw);
             DealParcels();
             if (Equipment.inspect) Inspect(Roll(5, 3));
@@ -120,6 +122,7 @@ namespace RainPost
                 }
                 int last = draw.Count - 1;
                 CardsInHand.Add(draw[last]);
+                OnDraw(draw[last]);
                 draw.RemoveAt(last);
             }
         }
@@ -130,6 +133,7 @@ namespace RainPost
             if (Done) return "对决已结束";
             if (handIndex < 0 || handIndex >= Hand.Count) return "请选择手牌";
             int id = Hand[handIndex];
+            if(id==17||id>=20&&id<=25)return "异常邮件无法打出";
             if (Signed && (Targeted(id) || Card(id).Has("Protect"))) return "本轮已签收";
             if (Card(id).requiresForward && (!Signed || Self)) return "需要先转交包裹";
             if (Targeted(id) && Known.IndexOf(0) < 0) return "包裹已全部公开";
@@ -141,7 +145,7 @@ namespace RainPost
         {
             if (Done) return "对决已结束";
             if (Signed) return "本轮已签收";
-            if (Tickets == 0) return "没有查验券";
+            if (Tickets == 0&&!FreeCheck) return "没有查验券";
             if (Known.IndexOf(0) < 0) return "包裹已全部公开";
             return "";
         }
@@ -162,7 +166,7 @@ namespace RainPost
             string error = TicketBlock();
             if (error.Length == 0) error = TargetBlock(target);
             if (error.Length != 0) return Reject(error);
-            Tickets--;
+            if(FreeCheck){freeUsed=true;Pulse++;}else Tickets--;
             Inspect(target);
             Message = $"查验券 · {target + 1} 号是{ItemName(Known[target])}";
             return true;
@@ -184,12 +188,15 @@ namespace RainPost
             Ap -= Cost(id);
             int oldHp = Hp, oldShield = Shield, oldHand = Hand.Count;
             int oldEnemy = EnemyHp + EnemyShield;
+            playing=true;
             CardEffects.Execute(Card(id), this, target);
+            playing=false;
             if (Card(id).exhaust) ExileCount++;
             else discard.Add(id);
 
             string feedback;
-            if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
+            if(id>=16&&id<=25)feedback="异常邮件已清理";
+            else if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
             else if (Card(id).Has("Protect")) feedback = "护盾 +3，自收黑信免伤";
             else if (Card(id).Has("Draw")) feedback = $"抽到 {Hand.Count - oldHand} 张牌";
             else if (Card(id).Has("Heal")) feedback = $"生命 +{Hp - oldHp}";
@@ -257,6 +264,7 @@ namespace RainPost
         {
             if (Done) return Reject("对决已结束");
             if (!Signed) return Reject("还差一份签收");
+            EndPowers();
             discard.AddRange(Hand);
             CardsInHand.Clear();
             int before = Hp;
@@ -268,6 +276,7 @@ namespace RainPost
         void HitPlayer(int amount)
         {
             int absorbed = Math.Min(Shield, amount);
+            if(amount>absorbed&&radio){amount=Math.Max(absorbed,amount-2);radio=false;}
             Shield -= absorbed;
             Hp = Math.Max(0, Hp - (amount - absorbed));
         }
@@ -280,6 +289,11 @@ namespace RainPost
         internal event Action<int,int,bool> EnemyHit;
         internal void HitEnemy(int amount)
         {
+            if(playing&&!attacked){
+                attacked=true;
+                if(Trip?.partner==1){amount+=3;Pulse++;}
+                if(heavy)amount=Math.Max(0,amount-3);
+            }
             int before=EnemyHp;
             int absorbed = Math.Min(EnemyShield, amount);
             EnemyShield -= absorbed;
@@ -347,7 +361,7 @@ namespace RainPost
             Array.Clear(Revealed, 0, 3);
             for (int i = 0; i < 3; i++) Labels[i] = "普通包装";
             int m;
-            bool teaching = Opponent.tutorial && Turn == 1;
+            bool teaching = Trip==null && Opponent.tutorial && Turn == 1;
             if (teaching) m = 0;
             else if (Phase) m = Opponent.secondPhase[phaseTurns++ % Opponent.secondPhase.Length];
             else m = Opponent.Manifest(Roll(1, Opponent.manifests.Length));
