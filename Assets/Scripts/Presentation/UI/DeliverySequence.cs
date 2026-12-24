@@ -95,7 +95,7 @@ namespace RainPost {
         }
         const float PortraitHold=.43f,PortraitReady=.68f;
         void RevealPortrait(int who,float light){
-            var art=pages.Skin(who)??pages.Art(who);
+            var art=pages.Skin(who);
             // Keep the same top-anchored framing throughout the reveal.
             float width=730f,height=width*art.height/art.width;
             ImageUV(new Rect(800-width*.5f,52,width,height),art,new Rect(0,0,1,1),

@@ -70,7 +70,8 @@ namespace RainPost
 #if RAINPOST_TESTS
             if (captureStrike) delta=1f/30;
 #endif
-            game.Tick(delta, Input.GetKeyDown(KeyCode.Escape), Input.GetKeyDown(KeyCode.M),
+            if(!ui.Reading||game.modal!=Modal.None||game.Busy||Input.GetKeyDown(KeyCode.Escape))
+                game.Tick(delta, Input.GetKeyDown(KeyCode.Escape), Input.GetKeyDown(KeyCode.M),
                 (right ? 1 : 0) - (left ? 1 : 0), button, Input.GetMouseButtonDown(1), Input.GetKeyDown(KeyCode.Space));
             if(closing && game.modal!=Modal.QuitRun && game.modal!=Modal.Problem){
                 closing=false;

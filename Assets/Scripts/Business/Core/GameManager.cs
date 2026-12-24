@@ -53,13 +53,19 @@ namespace RainPost {
             for(int i=0;i<count;i++)results[i]=CollectionRules.Draw(next,draws);
             ApplyCollection(next,results);
         }
+        public void Dress(int who,int id){
+            if(modal!=Modal.Characters||Running||who<0||who>2||id < -1||id>=NightData.Outfits.Length)return;
+            if(id>=0&&(id%3!=who||!Collection.OwnsSkin(id)))return;
+            var next=Collection.Copy();
+            for(int n=who;n<NightData.Outfits.Length;n+=3)next.wearing&=~(1<<n);
+            if(id>=0)next.wearing|=1<<id;
+            ApplyCollection(next);
+        }
         public void Improve(int i,bool skin){
             if(modal!=Modal.Characters||Running||i<0||i>2||!Unlocked(i))return;
+            if(skin){Dress(i,Collection.Dressed(i)?-1:i);return;}
             var next=Collection.Copy();
-            if(skin){
-                if(!next.OwnsSkin(i))return;
-                next.wearing^=1<<i;
-            }else{
+            {
                 int cost=CollectionRules.Cost(next.levels[i]);
                 if(next.levels[i]>=CollectionRules.MaxLevel||next.pages<cost)return;
                 next.pages-=cost;next.levels[i]++;

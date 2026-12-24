@@ -27,8 +27,10 @@ namespace RainPost {
             int roll=rng.Next(++c.pity>=10?20:100);
             if(roll>=20){c.pages+=3;return new DrawAward(0);}
             c.pity=0;
-            int i=rng.Next(3),bit=1<<i;
+            int i=rng.Next(3);
             bool weapon=roll<12;
+            if(!weapon)i+=3*rng.Next(NightData.WardrobeSize(i));
+            int bit=1<<i;
             bool duplicate=weapon?c.OwnsWeapon(i):c.OwnsSkin(i);
             if(weapon)c.weapons|=bit;else c.skins|=bit;
             if(duplicate)c.pages+=10;

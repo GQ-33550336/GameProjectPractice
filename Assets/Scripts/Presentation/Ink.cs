@@ -68,8 +68,26 @@ namespace RainPost {
         static TMP_FontAsset CreateFont(string name) => TMP_FontAsset.CreateFontAsset(
             Resources.Load<Font>("Fonts/"+name),64,6,UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,2048,2048);
 
+        static RenderTexture background;
+        static Texture lastScene;
+        public static void Scenery(int id,bool soften){
+            var art=Tex("ScenesRain/"+id);
+            if(!art)return;
+            Texture image=art;
+            if(soften){
+                if(!background)background=new RenderTexture(640,360,0);
+                if(lastScene!=art||!background.IsCreated()){
+                    Graphics.Blit(art,background);
+                    lastScene=art;
+                }
+                image=background;
+            }
+            ImageUV(new Rect(0,0,1600,900),image,new Rect(0,0,1,1),Color.white);
+        }
         public static void Dispose()
         {
+            if(background){background.Release();UnityEngine.Object.Destroy(background);}
+            lastScene=null;
             foreach(var sprite in shapes.Values){
                 UnityEngine.Object.Destroy(sprite.texture);
                 UnityEngine.Object.Destroy(sprite);

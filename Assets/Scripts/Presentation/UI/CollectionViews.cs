@@ -8,11 +8,12 @@ namespace RainPost {
         static readonly Color[] Light={Hex("83c8f9"),Hex("f7ae78"),Hex("e58fa7")};
         static readonly string[] Categories={"全部","材料","专武","时装"};
         static readonly string[] Symbols={"package","book","sword","coat"};
-        int hero;
+        int hero,bagPage;
+        int[] previewSuit={-1,-1,-1};
         CollectionData C=>game.Collection;
         static readonly string[] Stories={
-            "午夜邮局的夜班局长。再模糊的邮戳，她也认得。",
-            "守在便利店门前的少女。比起按时送达，她更喜欢给收件人一点惊喜。",
+            "第零号邮局的夜班邮递员。再模糊的邮戳，她也认得。",
+            "在十字路口等你的快递员。比起按时送达，她更喜欢给收件人一点惊喜。",
             "雨幕剧场的主人。只要帷幕还没落下，她就能改写信封上的名字。"
         };
         static readonly string[] Traits={"每轮行动力 +1","转交黑信额外 +6 伤害","每轮开始获得 6 护盾"};
@@ -55,13 +56,13 @@ namespace RainPost {
             if(!enabled||!Click(x,y,w,64))return false;
             game.Sfx("click");return true;
         }
-        void Portrait(int h,float x,float y,float w,float height,float alpha=1){
-            var art=pages.Art(h);
+        void Portrait(int h,float x,float y,float w,float height,int suit,float alpha=1){
+            var art=pages.Variant(h,suit);
             float v=height/w*art.width/art.height;
             ImageUV(new Rect(x,y,w,height),art,new Rect(0,1-v,1,v),Fade(Color.white,alpha));
         }
-        void Face(int h,float x,float y,float w,float height){
-            var art=pages.Art(h);
+        void Face(int h,float x,float y,float w,float height,int suit=-1){
+            var art=suit<0?pages.Art(h):pages.Skin(suit);
             float u=.41f,v=u*height/w*art.width/art.height;
             ImageUV(new Rect(x,y,w,height),art,new Rect(.5f-u/2,.865f-v/2,u,v),Color.white);
         }
@@ -73,7 +74,7 @@ namespace RainPost {
                 float a=j*Mathf.PI/18+Time.unscaledTime*.025f;
                 Star(1010+337*Mathf.Cos(a),484+337*Mathf.Sin(a),j%6==0?9:2,Fade(Gold,.56f));
             }
-            Portrait(h,644,116+3*Mathf.Sin(Time.unscaledTime*1.4f),730,808);
+            Portrait(h,644,116+3*Mathf.Sin(Time.unscaledTime*1.4f),730,808,previewSuit[h]);
             Shade(0,754,1600,146,Fade(Night,.57f),true,true);
             Header("drama","同行伙伴");
             int level=C.levels[h],cost=CollectionRules.Cost(level);
@@ -94,9 +95,20 @@ namespace RainPost {
             Txt(108,693,510,40,Traits[h],21,Paper,Left);
             if(ActionButton(100,780,244,level==5?"等级已满":"升级  ·  "+cost+" 书页",unlocked&&level<5&&C.pages>=cost))
                 game.Queue(()=>game.Improve(h,false));
-            if(ActionButton(367,780,234,C.Dressed(h)?"切回原画":"装备时装",unlocked&&C.OwnsSkin(h),false))
-                game.Queue(()=>game.Improve(h,true));
-            Txt(106,735,540,36,Outfits[h]+(!C.OwnsSkin(h)?"   ·   未获得":pages.Skin(h)?"":"   ·   立绘待补，暂用原画"),18,Muted,Left);
+            int suit=previewSuit[h];
+            bool owned=suit<0||C.OwnsSkin(suit),equipped=C.Equipped(h)==suit;
+            if(ActionButton(367,780,234,equipped?"已装备":owned?"装备时装":"未获得",owned&&!equipped,false))
+                game.Queue(()=>game.Dress(h,suit));
+            Txt(106,735,540,36,suit<0?"初始服装":Outfits[suit],20,Gold,Left);
+            int total=WardrobeSize(h)+1;
+            for(int j=0;j<total;j++){
+                int id=j==0?-1:h+3*(j-1);
+                float x=1010-total*69+j*138;
+                Box(x,787,133,54,Night,6);
+                if(suit==id)Border(x,787,133,54,Gold,6,2);
+                Txt(x,787,133,54,id<0?"原装":Outfits[id],19,suit==id?Gold:Paper);
+                if(Click(x,787,133,54))previewSuit[h]=id;
+            }
             for(int i=0;i<3;i++){
                 float y=234+i*144;
                 bool on=i==h;
@@ -114,7 +126,7 @@ namespace RainPost {
         int Count(int id)=>id==0?C.pages:id==1?C.stamps:(id<5?C.OwnsWeapon(id-2):C.OwnsSkin(id-5))?1:0;
         static Color Tone(int id)=>id<2?Hex("6d9dc3"):id<5?Hex("c88c51"):Hex("9974bc");
         void ItemArt(int id,float x,float y,float size){
-            if(id>=5){Face(id-5,x,y,size,size);return;}
+            if(id>=5){Face((id-5)%3,x,y,size,size,id-5);return;}
             // All measurements below use a 100-unit square, shared by grid and reward cards.
             float u=size*.01f;
             void Stroke(float a,float b,float c,float d,float width,Color tint)=>
@@ -180,12 +192,14 @@ namespace RainPost {
                 if(on||Hover(34,y,111,100))Box(34,y,111,100,on?Ivory:Panel,10);
                 Icon(Symbols[i],68,y+13,43,on?InkBlue:Paper);
                 Txt(34,y+56,111,39,Categories[i],18,on?InkBlue:Paper);
-                if(Click(34,y,111,100)){category=i;selected=i<2?0:i==2?2:5;game.Sfx("select");}
+                if(Click(34,y,111,100)){category=i;bagPage=0;selected=i<2?0:i==2?2:5;game.Sfx("select");}
             }
             int n=0;
-            for(int id=0;id<8;id++){
+            for(int id=0;id<5+Outfits.Length;id++){
                 if(category!=0&&Category(id)!=category)continue;
-                float x=201+n%4*199,y=179+n/4*245;n++;
+                int index=n++-bagPage*8;
+                if(index<0||index>=8)continue;
+                float x=201+index%4*199,y=179+index/4*245;
                 bool on=selected==id,hot=Hover(x,y,177,217);
                 Box(x,y,177,217,InkBlue,9);
                 Shade(x,y,177,175,Fade(Tone(id),.94f),true,true);
@@ -199,6 +213,9 @@ namespace RainPost {
                 if(on||hot)Border(x-4,y-4,185,225,on?Gold:Paper,11,on?4:2);
                 if(Click(x,y,177,217)){selected=id;game.Sfx("select");}
             }
+            if(n>8&&ActionButton(460,706,235,bagPage==0?"下一页":"上一页",true,false)){
+                bagPage=1-bagPage;selected=(category==3?5:0)+8*bagPage;
+            }
             int k=selected,h=k<2?0:(k-2)%3;
             Box(1032,176,493,580,Ivory,8);
             Box(1032,176,493,291,InkBlue,7);
@@ -210,13 +227,13 @@ namespace RainPost {
             string info=k==0?"用于提升伙伴等级，强化同行技能。每完成一层获得 1 页，通关额外获得 5 页。":
                 k==1?"在星夜邮递中使用，每抽消耗 1 张。每通过两层获得 1 张，通关额外获得 3 张。":
                 k<5?Partners[h]+"的专属武器。获得后自动装备，同行时"+Traits[h]+"。":
-                Partners[h]+"的专属时装。可在角色页切换。"+(pages.Skin(h)?"":"新立绘待补，暂时展示原画。");
+                Partners[h]+"的专属时装。可在角色页切换。";
             Txt(1068,478,420,147,info,22,InkBlue,Left);
             Line(1068,642,1489,642,1,Fade(InkBlue,.27f));
             Txt(1068,651,410,88,k<2?"胜负结算时带回邮局，放弃新局不结算。":"通过星夜邮递获得，重复时转为 10 书页。",19,InkBlue,Left);
             bool draw=k==1||k>=2&&Count(k)==0;
             if(ActionButton(1118,788,325,draw?"前往抽卡":"查看角色")){
-                hero=h;game.Open(draw?Modal.Draw:Modal.Characters);
+                hero=h;if(k>=5)previewSuit[h]=k-5;game.Open(draw?Modal.Draw:Modal.Characters);
             }
         }
 
@@ -256,7 +273,7 @@ namespace RainPost {
                     float x=762+i*397%732,y=179+i*101%480;
                     Star(x,y,i%4==0?7:3,Fade(Paper,.6f+.35f*Mathf.Sin(i+Time.unscaledTime)));
                 }
-                Portrait(h,695,165,808,529);
+                Portrait(h,695,165,808,529,h);
                 Shade(209,548,1318,146,Fade(Black,.82f),true,true);
                 Border(209,158,1318,536,Fade(Ivory,.72f),5,2);
                 Txt(282,220,440,41,"常 驻 招 募      /      时 装 预 览",21,Gold,Left,true);
@@ -264,7 +281,7 @@ namespace RainPost {
                 Line(287,428,680,428,1,Gold);Star(688,428,7,Gold);
                 Txt(286,456,540,58,Partners[h]+"   ·   专武「"+Weapons[h]+"」",28,Paper,Left,true);
                 Txt(286,514,540,53,Traits[h],24,Light[h],Left);
-                Txt(286,606,640,53,"切换展示不改变奖池或概率。时装暂以原画展示。",18,Paper,Left);
+                Txt(286,606,640,53,"切换展示不改变奖池或概率。含圣诞系列时装。",18,Paper,Left);
             }else{
                 if(ActionButton(651,137,298,"返回奖池",true,false))game.Open(Modal.Draw);
                 for(int i=0;i<results.Length;i++){

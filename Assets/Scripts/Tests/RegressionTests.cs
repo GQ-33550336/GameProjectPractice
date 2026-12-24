@@ -223,7 +223,7 @@ namespace RainPost
             data.Finish(letter);
             Check(data.Load().id==next.id&&data.StoryCleared(),"repeated signature preserves challenge");
             var profile=data.Collection();
-            profile.weapons=profile.skins=7;
+            profile.weapons=7;profile.skins=(1<<NightData.Outfits.Length)-1;
             profile.pity=9;
             CollectionRules.Draw(profile,new System.Random(145));
             Check(profile.stamps==9&&profile.pity==0&&profile.pages==10,"guaranteed duplicate");

@@ -211,8 +211,17 @@ namespace RainPost {
         game.Escape();
         var owned=store.Collection();owned.skins=7;owned.weapons=7;owned.revision++;
         store.SaveCollection(owned);game.Home();game.Open(Modal.Characters);
-        yield return Press(459,810);
+        yield return Press(876,810);yield return Press(459,810);
         if(!store.Collection().Dressed(0))throw new Exception("skin");
+        owned=store.Collection();owned.skins=1023;owned.revision++;store.SaveCollection(owned);
+        game.Home();game.Open(Modal.Characters);
+        for(int suit=0;suit<10;suit++){
+            game.Dress(suit%3,suit);
+            if(store.Collection().Equipped(suit%3)!=suit)throw new Exception("wardrobe "+suit);
+        }
+        game.Dress(0,-1);
+        if(store.Collection().Dressed(0))throw new Exception("original");
+        Debug.Log("WARDROBE_OK");
         game.Escape();game.StartMode(RunMode.Challenge);game.Travel(0);
         if(game.fight.Ap!=4||game.fight.Manifest==""||!game.fight.UseTicket(0)||game.fight.Shield!=2)throw new Exception("bai skill");
         game.Home();game.StartMode(RunMode.Challenge);game.Equip(2);game.Travel(0);
@@ -235,6 +244,16 @@ namespace RainPost {
         }
         throw new Exception("no black");
     }
+    IEnumerator ReadStory(){
+        if(!ui.Reading)throw new Exception("missing story "+game.view);
+        for(int i=0;i<230&&ui.Reading;i++){
+            Ink.TestPointer=new Vector2(800,478);Ink.TestClick=true;
+            yield return null;
+        }
+        Ink.TestPointer=null;
+        if(ui.Reading)throw new Exception("story stalled");
+        yield return null;
+    }
     IEnumerator ModeTests(){
         var store=new DataManager(new PostStore(dbPath));
         yield return Press(320,584);
@@ -243,7 +262,7 @@ namespace RainPost {
         game.StartMode(RunMode.Challenge);
         if(game.Running||game.ChallengeUnlocked)throw new Exception("early challenge");
         yield return Press(560,597);
-        CheckScreen(View.Intro);game.ExitIntro(false);
+        CheckScreen(View.Intro);yield return ReadStory();
         yield return Snap(View.Map,"Story");
         game.ReturnHome();
         string old=game.available.id;
@@ -273,7 +292,13 @@ namespace RainPost {
                 if(game.run.trip.team!=3||game.ChallengeUnlocked)throw new Exception("local recruitment");
                 game.Equip(1);yield return Snap(View.Map,"Recruited");
             }
+            if(ui.Reading)yield return ReadStory();
             game.Travel(level==2?1:0);
+            if(level==1||level==7){
+                yield return new WaitForSecondsRealtime(1.4f);
+                yield return Snap(game.view,"Dialogue"+level);
+            }
+            yield return ReadStory();
             switch(game.view){
                 case View.Fight:
                     if(level==1)yield return Snap(View.Fight,"StoryXia");
@@ -289,8 +314,9 @@ namespace RainPost {
             }
         }
         CheckScreen(View.Letter);
+        yield return ReadStory();
         if(store.StoryCleared()||game.run.trip.enemy!=2)throw new Exception("before signature");
-        game.SignLetter();yield return Snap(View.End,"Story");
+        game.SignLetter();yield return ReadStory();yield return Snap(View.End,"Story");Debug.Log("DIALOGUE_OK");
         game.Home();
         if(!store.StoryCleared()||!game.ChallengeUnlocked||game.available.id!=replacement||game.available.trip.team!=7)
             throw new Exception("permanent unlock or preserved slot");

@@ -8,10 +8,10 @@ namespace RainPost
         public LetterPanel(PostViews pages) : base(pages) { }
 
         public override void Draw(){
-            pages.Actor(2,105,61,656);
+            pages.Actor(game.run.trip?.mode==RunMode.Story?1:2,105,61,656);
             Sheet(711,151,773,598);
             Obj("letter",1013,201,156);
-            Txt(745,373,715,72,"“你一路都在替别人找收件人。”",26,Muted);
+            Txt(745,373,715,72,game.run.trip?.mode==RunMode.Story?"寄件人    /    夏弥":"“你一路都在替别人找收件人。”",26,Muted);
             Brush(730,459,740,117,"收件人：我自己",72,Gold);
             if((game.run.version==3||game.run.trip?.mode==RunMode.Story)&&!game.ChallengeUnlocked)
                 Txt(735,563,724,40,"签收后，夏弥、弥生和挑战模式将永久解锁。",20,Jade);

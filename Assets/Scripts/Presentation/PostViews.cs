@@ -7,8 +7,14 @@ namespace RainPost {
     internal PagePresenter Actions { get; }
     readonly GameManager game;
     readonly Texture2D[] cast;
-    internal Texture2D Skin(int who)=>Tex("Skins/P"+who);
-    internal Texture2D Art(int who)=>game.Collection.Dressed(who)&&Skin(who)?Skin(who):cast[who];
+    static readonly string[] Names={"baikan","xiami","yayoi"};
+    internal Texture2D Variant(int who,int id,string pose="standard"){
+        string name=Names[who],style=id<0?"original":NightData.Costumes[id];
+        string root="CharacterVariants/"+name+"/"+name+"_"+style+"_";
+        return Tex(root+pose)??(pose=="expr_relieved"?Tex(root+"expr_gentle"):null)??Tex(root+"standard")??cast[who];
+    }
+    internal Texture2D Skin(int id)=>Variant(id%3,id);
+    internal Texture2D Art(int who,string pose="standard")=>Variant(who,game.Collection.Equipped(who),pose);
     internal readonly PortraitDirector portraits;
     public PostViews(GameManager game, Texture2D[] cast){
         this.game=game;
@@ -18,11 +24,16 @@ namespace RainPost {
 
     }
     internal Texture2D EnemyArt(int enemy) => enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
+    float greeted=-10;
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
 
         if(Art(who)!=cast[who]){
-            ImageUV(new Rect(x,y,w,w*1.5f*fraction),Art(who),new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
+            bool home=game.view==View.Home;
+            if(home&&Click(815,149,490,648))greeted=Time.unscaledTime;
+            float age=Time.unscaledTime-greeted;
+            var art=Art(who,home&&age<1.6f?"action_greeting":home&&Mathf.Repeat(Time.unscaledTime,9)>6?"expr_relieved":"standard");
+            ImageUV(new Rect(x,y+4*Mathf.Sin(Time.unscaledTime*1.8f),w,w*art.height/art.width*fraction),art,new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
             return;
         }
         portraits.Draw(who,cast[who],new Rect(x,y,w,w*1.5f*fraction),0,Color.clear,alpha,fraction);
@@ -37,10 +48,14 @@ namespace RainPost {
             fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
             map&&game.run.step>=3?"Rail":"City";
         string path=Tex("LocalArt/"+scene)?"LocalArt/"+scene:"Art/"+scene;
+        if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.SideRules||game.view==View.Letter)){
+            Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
+        }else{
         if(scene=="Shop"&&Tex("LocalArt/Shop"))
             ImageUV(new Rect(0,0,1600,900),Tex(path),new Rect(0,.134f,1,.844f),Color.white);
         else Photo(path,0,0,1600,900,Color.white);
         Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
+        }
         Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);
         if(main)Shade(0,0,970,900,Fade(Black,game.view==View.Home?.65f:1f));

@@ -48,7 +48,9 @@ namespace RainPost {
         public static readonly string[] Partners={"白栞","夏弥","弥生"};
         public static readonly string[] Skills={"洞察邮戳","恶作剧快递","命运改签"};
         public static readonly string[] Weapons={"月光放大镜","晴空信号弹","终幕假面"};
-        public static readonly string[] Outfits={"月下归信","晴雨之间","剧场余晖"};
+        public static readonly string[] Outfits={"月下归信","晴雨之间","剧场余晖","雨夜邮差","街角店员","雨夜咖啡馆","冬日来信","圣诞惊喜","圣夜舞曲","午夜分拣员"};
+        public static readonly string[] Costumes={"gala","rider","rehearsal","rain","clerk","cafe","xmas","xmas","xmas","sort"};
+        public static int WardrobeSize(int who)=>(Outfits.Length-1-who)/3+1;
         public static readonly string[] Names={"温热罐装咖啡","应急雨衣","能量汽水","特制放大镜","加急邮票","修正液","晴天玻璃瓶","备用急救箱",
             "停摆的怀表","幸运邮戳","防水邮包","旧式收音机","星光吊坠","黑猫挂件","泛黄的车票"};
         public static readonly string[] Effects={"恢复 10 生命","获得 15 护盾","行动力 +2","公开首件未知包裹","抽取 2 张牌","本战移除手中首张异常牌","造成 18 点伤害","恢复 20 生命",

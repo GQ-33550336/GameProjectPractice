@@ -10,6 +10,8 @@ namespace RainPost
         readonly GameManager game;
         readonly PostViews pages;
         readonly OverlayPanel overlayPanel;
+        readonly StoryPanel story;
+        public bool Reading=>story.Reading;
         readonly Dictionary<View,Action> screens = new Dictionary<View,Action>();
         readonly Dictionary<Type, Func<IMiniGame,Action<bool>>> panels = new Dictionary<Type, Func<IMiniGame,Action<bool>>>();
         Action<bool> mini;
@@ -26,6 +28,7 @@ namespace RainPost
             this.game = game;
             pages = new PostViews(game,cast);
             overlayPanel = new OverlayPanel(pages);
+            story=new StoryPanel(pages);
             var fight = new FightView(game,pages);
             var menu=new MainMenuPanel(pages);
             Register(View.Title,menu.Title);
@@ -61,6 +64,7 @@ namespace RainPost
             }else {runID=null;gain=0;}
             mini = screen == View.Side ? panels[game.side.GetType()](game.side) : null;
             drawScreen = screens[screen];
+            story.Enter(screen);
         }
         public void Register(View screen, Action draw) => screens.Add(screen, draw);
 
@@ -75,6 +79,11 @@ namespace RainPost
                 return;
             }
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
+            if(Reading){
+                story.Draw();
+                if(overlay!=Modal.None){Active=!game.Busy;overlayPanel.Draw();}
+                End();return;
+            }
             if(game.view!=View.Title)pages.Background();
             drawScreen();
             if(gain>0&&game.now-paidAt<1.3f&&overlay==Modal.None){
