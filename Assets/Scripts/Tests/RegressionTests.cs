@@ -178,6 +178,19 @@ namespace RainPost
             data.Finish(copy);
             Check(data.History().Count()==1 && data.Load().id!="legacy","idempotent finish");
 
+            var legacyStore=new PostStore(Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".sqlite"));
+            var legacyData=new DataManager(legacyStore);
+            legacyData.Start(new Run(),false);
+            var savedId=legacyData.Load().id;
+            var signed=old.Copy();
+            signed.step=5;signed.phase="Letter";
+            legacyStore.Finish(signed.id,UnityEngine.JsonUtility.ToJson(signed),pending:true);
+            Check(!legacyData.StoryCleared(),"unsigned old letter");
+            signed.id="legacy-win";signed.win=true;
+            legacyStore.Finish(signed.id,UnityEngine.JsonUtility.ToJson(signed),pending:true);
+            Check(legacyData.StoryCleared()&&legacyData.StoryCleared()&&legacyData.Load().id==savedId
+                &&legacyData.History().Count()==2,"v3 signature migration preserves slot and history");
+
             // One active checkpoint, even when a different run ends without being saved.
             string active=data.Load().id;
             var failed=NightRoute.Start(10,RunMode.Story,false);

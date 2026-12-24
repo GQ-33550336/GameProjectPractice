@@ -14,8 +14,10 @@ namespace RainPost {
         public bool skip,win;
         public float seconds;
         public Journey trip;
-        public bool StoryClear => version==5 && trip?.mode==RunMode.Story && win && phase=="Letter" &&
-            step==StoryRoute.Length-1 && trip.stop==Stop.Boss && trip.enemy==StoryRoute.MiSheng;
+        public bool StoryClear => win && phase=="Letter" && (
+            (version==3 && step==5) ||
+            (version==5 && trip?.mode==RunMode.Story && step==StoryRoute.Length-1 &&
+             trip.stop==Stop.Boss && trip.enemy==StoryRoute.MiSheng));
         public Run Copy()
         {
             var copy = (Run)MemberwiseClone();

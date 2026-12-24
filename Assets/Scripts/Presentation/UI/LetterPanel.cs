@@ -13,7 +13,7 @@ namespace RainPost
             Obj("letter",1013,201,156);
             Txt(745,373,715,72,"“你一路都在替别人找收件人。”",26,Muted);
             Brush(730,459,740,117,"收件人：我自己",72,Gold);
-            if(game.run.trip?.mode==RunMode.Story&&!game.ChallengeUnlocked)
+            if((game.run.version==3||game.run.trip?.mode==RunMode.Story)&&!game.ChallengeUnlocked)
                 Txt(735,563,724,40,"签收后，夏弥、弥生和挑战模式将永久解锁。",20,Jade);
             if(Btn(937,613,310,78,"最后一次签收","stamp",1))game.Queue(game.SignLetter);
         }

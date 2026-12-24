@@ -489,11 +489,30 @@ namespace RainPost {
             game.GoOut();yield return Snap(View.Fight,"Station");BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);
             game.Select(0);game.TakeChoice();game.GoOut();yield return Snap(View.Fight,"Boss");BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
             game.SignLetter();yield return Snap(View.End);
+            yield return Press(525,665);CheckScreen(View.Map);
+            if(game.run.trip.mode!=RunMode.Challenge)throw new Exception("legacy result challenge");
             game.Home();if(game.available!=null)throw new Exception("save retained");
             game.ShowHistory();yield return Snap(View.History);
             if(game.history.Count!=branch-1)throw new Exception("history");
             game.Home();
         }
+        // Separate the completed legacy runs from the fresh-profile lock tests.
+        if(!game.ChallengeUnlocked)throw new Exception("legacy signature");
+        File.Move(dbPath,dbPath+".completed");
+        var fixture=Environment.GetEnvironmentVariable("RAINPOST_LEGACY_FIXTURE");
+        if(!string.IsNullOrEmpty(fixture)){
+            File.Copy(fixture,dbPath);
+            game.Home();
+            if(!game.ChallengeUnlocked)throw new Exception("legacy migration "+game.loadError);
+            game.Home();
+            game.StartRequested();yield return CaptureModal(Modal.Modes,"LegacyUnlocked");
+            yield return Press(1036,597);CheckScreen(View.Map);
+            if(game.run.trip.mode!=RunMode.Challenge||game.run.trip.Length!=16||game.run.trip.team!=7)
+                throw new Exception("migrated challenge");
+            File.Move(dbPath,dbPath+".migrated");
+            Debug.Log("LEGACY_MIGRATION_OK");
+        }
+        game.Home();
         yield return ModeTests();
         yield return OfficeTests();
         Debug.Log("SMOKE_OK");Application.Quit();

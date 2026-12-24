@@ -127,11 +127,7 @@ namespace RainPost
                         if (db.Changes != 1) throw Conflict();
                     }
                     if (rewards!=null) WriteCollection(db,rewards);
-                    if (storyClear)
-                    {
-                        db.Exec("CREATE TABLE IF NOT EXISTS milestones(name TEXT PRIMARY KEY)");
-                        db.Exec("INSERT OR IGNORE INTO milestones(name) VALUES('story')");
-                    }
+                    if (storyClear) UnlockStory(db);
                 });
             }
         }
@@ -173,15 +169,42 @@ namespace RainPost
             db.Exec("INSERT OR REPLACE INTO collection VALUES(1,?,?,?)",value.revision,json,Digest("collection",value.revision,json));
         }
 
+        static void UnlockStory(Database db)
+        {
+            db.Exec("CREATE TABLE IF NOT EXISTS milestones(name TEXT PRIMARY KEY)");
+            db.Exec("INSERT OR IGNORE INTO milestones(name) VALUES('story')");
+        }
+
+        // Older clients recorded the final signature only in the results ledger.
+        static bool HasLegacyVictory(Database db)
+        {
+            using (var rows=db.Query("SELECT run_id,payload,digest FROM history ORDER BY seq DESC"))
+            {
+                while(rows.Next())
+                {
+                    string id=rows.Text(0),json=rows.Text(1);
+                    if(rows.Text(2)!=Digest(id,-1,json))continue;
+                    Run r;
+                    try{r=UnityEngine.JsonUtility.FromJson<Run>(json);}
+                    catch(ArgumentException){continue;}
+                    if(r!=null && r.id==id && r.version==3 && r.StoryClear)return true;
+                }
+            }
+            return false;
+        }
+
         public bool StoryCleared()
         {
             lock (Gate)
             using (var db = new Database(path))
             {
                 using (var table = db.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='milestones'"))
-                    if (!table.Next()) return false;
-                using (var row = db.Query("SELECT 1 FROM milestones WHERE name='story'"))
-                    return row.Next();
+                    if (table.Next())
+                        using (var row = db.Query("SELECT 1 FROM milestones WHERE name='story'"))
+                            if(row.Next())return true;
+                if(!HasLegacyVictory(db))return false;
+                db.Write(()=>UnlockStory(db));
+                return true;
             }
         }
 
