@@ -31,6 +31,45 @@ namespace RainPost
             Txt(335,636,930,38,"金色为已选站点，白色可选。每前进一层，雨幕便揭开下一段路线。",19,Jade);
         }
 
+        void Modes(){
+            Brush(320,122,960,92,"选择投递路线",56,Gold);
+            Line(800,250,800,592,1,Fade(Gold,.42f));
+            Star(800,247,6,Gold);Star(800,596,6,Gold);
+            bool open=game.ChallengeUnlocked;
+            Obj("letter",498,232,132);
+            Obj("umbrella",970,232,132,open?1:.48f);
+            Brush(345,364,438,84,"剧情模式",49,Paper);
+            Brush(817,364,438,84,"挑战模式",49,open?Paper:Muted);
+            Txt(345,454,438,43,"8 层    ·    两处分岔    ·    雨幕剧场",20,Jade);
+            Txt(817,454,438,43,"16 层    ·    随机路线    ·    雨幕处刑者",20,open?Jade:Muted);
+            Txt(345,500,438,49,open?"与伙伴重走雨夜的投递路":"第 2 关遇见夏弥，终点迎战弥生",19,Paper);
+            Txt(817,500,438,49,open?"任选一位伙伴，挑战新的雨夜":"完成剧情的最后一次签收后开启",19,Paper);
+            if(Btn(393,565,342,66,"开始剧情","mail",1))game.Queue(()=>game.StartMode(RunMode.Story));
+            if(Btn(865,565,342,66,open?"开始挑战":"尚未解锁","sword",open?1:0,open))
+                game.Queue(()=>game.StartMode(RunMode.Challenge));
+            Txt(337,649,926,44,open?"夏弥和弥生已永久加入，可在地图中切换同行伙伴。":"首次通关剧情，永久解锁夏弥、弥生和挑战模式。",19,Gold);
+            if(Btn(671,704,258,53,"返回","back"))game.Escape();
+        }
+
+        void QuitPrompt(){
+            bool pending=game.PendingSave,replace=game.available!=null||game.broken;
+            Brush(320,153,960,92,pending?"保留本次进度？":"返回主菜单？",55,Gold);
+            Obj("letter",731,264,138);
+            Txt(338,414,924,59,DisplayText.Checkpoint(game.run)+"   ·   "+DisplayText.Clock(game.elapsed),26,Jade);
+            string hint=game.broken?"保留时会先备份无法读取的旧存档。":game.available!=null?
+                "保留后将覆盖原进度（"+DisplayText.Checkpoint(game.available)+"）。":"保留后可在主菜单继续本次游戏。";
+            Txt(332,489,936,49,pending?hint:"当前进度将自动保存。",23,Paper);
+            Txt(332,546,936,47,"未完成的战斗或小游戏会从本关入口重新开始。",20,Muted);
+            if(pending){
+                if(Btn(361,657,220,65,"取消"))game.Escape();
+                if(Btn(607,657,246,65,"不保留"))game.Queue(game.Home);
+                if(Btn(879,657,357,65,replace?"保留并覆盖":"保留进度","check",1))game.Queue(game.ReturnHome);
+            }else{
+                if(Btn(490,657,275,65,"取消"))game.Escape();
+                if(Btn(830,657,275,65,"保存并返回","check",1))game.Queue(game.ReturnHome);
+            }
+        }
+
         int deckPage;
         public override void Draw(){
             Box(0,0,1600,900,Fade(Black,.82f));
@@ -61,17 +100,14 @@ namespace RainPost
                     break;
                 case Modal.Credits:title="午夜邮局  /  制作与素材";body="角色立绘    GQ-33550336 / GameProjectPractice\n星夜界面    Otoke Neko  /  @otokeneko\n夜景背景    Neon Hazard\n场景摄影    Unsplash\n竖版卡画    AI 辅助绘制    /    图标    Game-icons.net  ·  Lorc / Delapouite / Sbed\n界面与物件    Lucide  ·  Microsoft Fluent Emoji\n中文字体    马善政毛笔楷书  ·  Noto Sans SC\n交互音效    Kenney\n\n完整署名、素材链接和许可收录于游戏目录 Notices。";break;
                 case Modal.Problem:title="存档读写遇到问题";body=game.error+"\n\n"+(game.retry==null?"请检查文件和磁盘后重试。":"本次操作未确认，请重试保存。");break;
-                case Modal.QuitRun:title="返回主菜单？";body="关卡进行中退出，下次从本关入口重开。\n已确定的路线、事件与奖励选择会保留。";break;
-                case Modal.Replace:title="开始新的投递？";body=game.broken?"旧档无法读取，将先备份再新建。":"未完成的进度会被覆盖，历史成绩仍然保留。";break;
+                case Modal.Modes:Modes();return;
+                case Modal.QuitRun:QuitPrompt();return;
             }
             Brush(334,130,930,90,title,54,Gold);
             Txt(357,235,890,420,body,21,Paper,Left);
             if(game.modal==Modal.Rules){
                 if(Btn(467,698,314,61,legend?"战斗指南":"地图图鉴","book"))legend=!legend;
                 if(Btn(819,698,314,61,"返回","back",1))game.Escape();
-            }else if(game.modal==Modal.QuitRun||game.modal==Modal.Replace){
-                if(Btn(490,686,275,66,"取消"))game.Escape();
-                if(Btn(830,686,275,66,"确认","check",1))game.Queue(game.modal==Modal.Replace?(Action)game.Fresh:game.ReturnHome);
             }else if(game.modal==Modal.Problem){
                 if(Btn(632,686,335,66,game.retry==null?"返回主菜单":"重试保存","retry",1))game.Queue(game.retry??game.Home);
             }else if(Btn(632,686,335,66,"返回","back",1))game.Escape();

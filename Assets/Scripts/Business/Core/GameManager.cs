@@ -27,6 +27,8 @@ namespace RainPost {
         public readonly List<Run> history=new List<Run>();
         public string error="",loadError="",toast="";
         public bool broken,muted;
+        public bool PendingSave { get; private set; }
+        public bool ChallengeUnlocked { get; private set; }
         public bool finishing => clock.Finishing;
         public float now => clock.Now;
         public float elapsed => clock.Elapsed;
@@ -62,10 +64,13 @@ namespace RainPost {
             UI.Show(next, run?.step == 2 ? 2 : 0);
         }
         public void Home(){
+            PendingSave=false;ChallengeUnlocked=false;
             State.Publish(null);available=null;broken=false;loadError="";clock.ClearResult();
             Go(View.Home);
             try{
+                ChallengeUnlocked=data.StoryCleared();
                 available = data.Load();
+                if(ChallengeUnlocked && available?.trip?.mode==RunMode.Story)available.trip.team=7;
             }catch(Exception ex){broken=ex is InvalidDataException||ex is ArgumentException;loadError=ex.Message;}
         }
         public void ShowHistory(){
@@ -74,11 +79,19 @@ namespace RainPost {
             catch(Exception e){Problem(e,null);}
         }
         public void StartRequested(){
-            if(available!=null||broken)UI.SetOverlay(Modal.Replace);
-            else if(loadError!="")Home();
-            else Fresh();
+            if(Running)return;
+            if(loadError!=""&&!broken){Home();return;}
+            UI.SetOverlay(Modal.Modes);
         }
-        public void Fresh()=>StartRun(true);
+        public void StartMode(RunMode mode){
+            if(Running||!NightRoute.CanStart(mode,ChallengeUnlocked))return;
+            var r=NightRoute.Start(Guid.NewGuid().GetHashCode()&int.MaxValue,mode,ChallengeUnlocked);
+            PendingSave=true;
+            Resume(r);
+            Sfx("open");
+        }
+#if UNITY_EDITOR || RAINPOST_TESTS
+        // Only the compatibility suite creates v3/v4 saves.
         public void StartRun(bool expanded){
             int seed=Guid.NewGuid().GetHashCode()&int.MaxValue;
             var r=expanded?NightRoute.New(seed):new Run {seed=seed,ev=new System.Random(seed^183).Next(Catalog.Events.Count)};
@@ -87,7 +100,9 @@ namespace RainPost {
             Resume(r);
             Sfx("open");
         }
+#endif
         public void Resume(Run r){
+            if(r==null||r.trip?.mode==RunMode.Challenge&&!ChallengeUnlocked)return;
             clock.Restore(r.seconds);
             State.Publish(r);
             var screen = Scenes.Resolve(r);
@@ -106,7 +121,10 @@ namespace RainPost {
             next.revision++;next.seconds=elapsed;
             Action save=null;
             save=()=>{
-                try{data.Save(next);}
+                try{
+                    if(PendingSave)next.Validate(next.id,next.revision);
+                    else data.Save(next);
+                }
                 catch(Exception ex){Problem(ex,save);return;}
                 if(after==null)Resume(next);
                 else { State.Publish(next); after(); }
@@ -150,8 +168,21 @@ namespace RainPost {
             ToMap(copy);
         }
         public void BackToMap() => ToMap(run.Copy());
-        public void ReturnHome() => Commit(run.Copy(),Home);
-        public void SignLetter() => Finish(run.Copy(),true);
+        public void ReturnHome(){
+            if(!PendingSave){Commit(run.Copy(),Home);return;}
+            var checkpoint=run.Copy();
+            checkpoint.seconds=elapsed;
+            Action save=null;
+            save=()=>{
+                try{data.Start(checkpoint,broken);}
+                catch(Exception ex){Problem(ex,save);return;}
+                Home();
+            };
+            save();
+        }
+        public void SignLetter(){
+            if(view==View.Letter)Finish(run.Copy(),true);
+        }
         public void FinishCombat(){
             clock.ClearResult();
             var result = BattleManager.Resolve(run, fight);
@@ -170,9 +201,12 @@ namespace RainPost {
             r.win=win;r.seconds=elapsed;r.when=DateTime.Now.ToString("yyyy.MM.dd  HH:mm");
             Action finish=null;
             finish=()=>{
-                try{data.Finish(r);}
+                try{data.Finish(r,PendingSave);}
                 catch(Exception ex){Problem(ex,finish);return;}
-                State.Publish(r);available=null;Go(View.End);Sfx(win?"win":"lose");
+                ChallengeUnlocked|=r.StoryClear;
+                if(!PendingSave)available=null;
+                PendingSave=false;
+                State.Publish(r);Go(View.End);Sfx(win?"win":"lose");
             };
             finish();
         }

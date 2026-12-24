@@ -14,6 +14,8 @@ namespace RainPost {
         public bool skip,win;
         public float seconds;
         public Journey trip;
+        public bool StoryClear => version==5 && trip?.mode==RunMode.Story && win && phase=="Letter" &&
+            step==StoryRoute.Length-1 && trip.stop==Stop.Boss && trip.enemy==StoryRoute.MiSheng;
         public Run Copy()
         {
             var copy = (Run)MemberwiseClone();
@@ -24,8 +26,11 @@ namespace RainPost {
             return copy;
         }
         public void Validate(string key,int rev) {
-            if(version==4){
-                if(trip==null||!trip.Valid()||id!=key||revision!=rev||step<0||step>=Journey.Floors||
+            if(version==4||version==5){
+                if(trip==null||!trip.Valid()||id!=key||revision!=rev||step<0||step>=trip.Length||
+                   (version==4)!=(trip.mode==RunMode.Legacy)||
+                   trip.mode==RunMode.Challenge&&(trip.stop==Stop.Friend||trip.team!=7)||
+                   phase=="Letter"&&(step!=trip.Length-1||trip.stop!=Stop.Boss)||
                    hp<1||hp>trip.max||tickets<0||tickets>3||relic<0||relic>=Catalog.Relics.Count||
                    rounds?.Length!=Journey.Floors||deck==null||deck.Count<5||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||
                    !new HashSet<string>{"Intro","Map","Inside","Choose","Letter","Receipt","Relic"}.Contains(phase)||

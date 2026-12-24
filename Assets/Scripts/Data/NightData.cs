@@ -3,10 +3,30 @@ using System.Collections.Generic;
 using System.Linq;
 
 namespace RainPost {
+    public enum RunMode { Legacy, Story, Challenge }
     public enum Stop { Battle, Elite, Friend, Game, Shop, Phone, Gift, Event, Boss }
+    // One entry per floor. Each column binds its icon and its combat encounter together.
+    public static class StoryRoute {
+        public const int XiaMi=0, Inspector=1, MiSheng=2, Bin=3, Plane=4;
+        static readonly (Stop stop,int enemy)[][] Floors={
+            new[]{(Stop.Battle,Bin)},
+            new[]{(Stop.Friend,XiaMi)},
+            new[]{(Stop.Game,0),(Stop.Gift,0)},
+            new[]{(Stop.Shop,0)},
+            new[]{(Stop.Elite,Inspector)},
+            new[]{(Stop.Game,0),(Stop.Battle,Plane)},
+            new[]{(Stop.Phone,0)},
+            new[]{(Stop.Boss,MiSheng)}
+        };
+        public static int Length=>Floors.Length;
+        public static int Width(int floor)=>Floors[floor].Length;
+        public static (Stop stop,int enemy) Node(int floor,int column)=>Floors[floor][column];
+    }
     [Serializable]
     public class Journey {
         public const int Floors=16;
+        public RunMode mode;
+        public int Length=>mode==RunMode.Story?StoryRoute.Length:Floors;
         public int money=30,max=50,team=1,partner,enemy,revisionShop,sold,bonus,earned,variant;
         public Stop stop;
         public int[] path=new int[Floors];
@@ -18,7 +38,7 @@ namespace RainPost {
             j.charms=new List<int>(charms);
             return j;
         }
-        public bool Valid()=>money>=0 && max>=50 && team>=1 && team<=7 && partner>=0 && partner<3 &&
+        public bool Valid()=>Enum.IsDefined(typeof(RunMode),mode) && money>=0 && max>=50 && team>=1 && team<=7 && partner>=0 && partner<3 &&
             (team&(1<<partner))!=0 && enemy>=0 && enemy<9 && path?.Length==Floors &&
             path.All(x=>x>=0&&x<5) && items!=null && items.Count<=3 && items.All(x=>x>=0&&x<8) &&
             charms!=null && charms.All(x=>x>=8&&x<15) && Enum.IsDefined(typeof(Stop),stop);

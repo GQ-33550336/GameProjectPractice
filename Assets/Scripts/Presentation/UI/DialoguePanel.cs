@@ -15,6 +15,7 @@ namespace RainPost
             if(!Ornament("namebox",166,542,356,70))Sheet(166,542,356,70);
             Txt(166,542,356,70,"白栞  /  夜班局长",22,Gold,Center,true);
             string[] lines={"清单写着两封坏消息，一封好消息。你想让谁先拆？","邮戳上的线索一定是真的。每轮三件，只选一件签收。","先去便利店找夏弥。别忘了，你也可以把有用的包裹留给自己。"};
+            if(game.run.trip?.mode==RunMode.Story)lines[2]="先清理街口的路障，再去便利店找夏弥。弥生在雨幕剧场等你。";
             Txt(186,643,1200,65,lines[game.UI.Dialog],29,Paper,Left);
             if(Btn(1095,725,297,58,game.UI.Dialog==lines.Length-1?"打开路线图":"下一句","arrow",1)){
                 actions.NextLine(lines.Length);

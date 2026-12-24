@@ -104,7 +104,7 @@ namespace RainPost
         }
 
         /// <summary>A repeated finish never consumes a different, newer run.</summary>
-        public void Finish(string runId, string historyJson, int expectedRevision = -1)
+        public void Finish(string runId, string historyJson, int expectedRevision = -1, bool pending = false, bool storyClear = false)
         {
             Validate(runId, 0, historyJson);
             lock (Gate)
@@ -114,15 +114,36 @@ namespace RainPost
                 {
                     if (Finished(db, runId)) return;
                     string json, id;
-                    int revision;
-                    if (!ReadActive(db, out json, out id, out revision) || id != runId ||
-                        (expectedRevision >= 0 && expectedRevision != revision)) throw Conflict();
+                    int revision = expectedRevision;
+                    if (!pending && (!ReadActive(db, out json, out id, out revision) || id != runId ||
+                        (expectedRevision >= 0 && expectedRevision != revision))) throw Conflict();
 
                     db.Exec("INSERT INTO history(run_id,payload,digest) VALUES(?,?,?)",
                         runId, historyJson, Digest(runId, -1, historyJson));
-                    db.Exec("DELETE FROM active WHERE slot=1 AND run_id=? AND revision=?", runId, revision);
-                    if (db.Changes != 1) throw Conflict();
+                    // A new run has no claim on the previous checkpoint until explicitly saved.
+                    if (!pending)
+                    {
+                        db.Exec("DELETE FROM active WHERE slot=1 AND run_id=? AND revision=?", runId, revision);
+                        if (db.Changes != 1) throw Conflict();
+                    }
+                    if (storyClear)
+                    {
+                        db.Exec("CREATE TABLE IF NOT EXISTS milestones(name TEXT PRIMARY KEY)");
+                        db.Exec("INSERT OR IGNORE INTO milestones(name) VALUES('story')");
+                    }
                 });
+            }
+        }
+
+        public bool StoryCleared()
+        {
+            lock (Gate)
+            using (var db = new Database(path))
+            {
+                using (var table = db.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='milestones'"))
+                    if (!table.Next()) return false;
+                using (var row = db.Query("SELECT 1 FROM milestones WHERE name='story'"))
+                    return row.Next();
             }
         }
 

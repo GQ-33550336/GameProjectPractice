@@ -4,13 +4,26 @@ using System.Collections.Generic;
 namespace RainPost {
     public static class NightRoute {
         public static Run New(int seed)=>new Run{version=4,seed=seed,trip=new Journey(),rounds=new int[Journey.Floors]};
+        public static bool CanStart(RunMode mode,bool cleared)=>
+            mode==RunMode.Story || (mode==RunMode.Challenge && cleared);
+        public static Run Start(int seed,RunMode mode,bool cleared){
+            if(!CanStart(mode,cleared))
+                throw new InvalidOperationException("通关剧情后才能开始挑战。");
+            var r=New(seed);
+            r.version=5;
+            r.trip.mode=mode;
+            if(cleared)r.trip.team=7;
+            if(mode==RunMode.Challenge){r.phase="Map";r.skip=true;}
+            return r;
+        }
         public static int Seed(Run r,int level)=>unchecked(r.seed^(level+17)*739391);
-        public static int Width(Run r,int level)=>level==Journey.Floors-1?1:level==0?3:3+new Random(Seed(r,level)).Next(3);
+        public static int Width(Run r,int level)=>r.trip.mode==RunMode.Story?StoryRoute.Width(level):
+            level==Journey.Floors-1?1:level==0?3:3+new Random(Seed(r,level)).Next(3);
         public static bool Edge(Run r,int level,int from,int to){
             if(level==0)return true;
             int a=Width(r,level-1),b=Width(r,level);
             if(from<0||from>=a||to<0||to>=b)return false;
-            if(b==1)return true;
+            if(a==1||b==1)return true;
             // Map the wider row onto the narrower row monotonically, covering both.
             // One diagonal across a boundary creates a fork without crossing lanes.
             int n=Math.Max(a,b),m=Math.Min(a,b);
@@ -24,17 +37,19 @@ namespace RainPost {
                 return u+1<n&&Lane(u)==boundary&&Lane(u+1)==boundary+1&&v==boundary+1;
             return u>0&&Lane(u)==boundary+1&&Lane(u-1)==boundary&&v==boundary;
         }
-        public static int Horizon(Run r)=>Math.Min(Journey.Floors,r.step+5);
+        public static int Horizon(Run r)=>Math.Min(r.trip.Length,r.step+5);
         public static bool Open(Run r,int col)=>r.phase=="Map"&&col>=0&&col<Width(r,r.step)&&
             (r.step==0||Edge(r,r.step,r.trip.path[r.step-1],col));
         public static Stop Kind(Run r,int level,int col){
+            if(r.trip.mode==RunMode.Story)return StoryRoute.Node(level,col).stop;
             if(level==Journey.Floors-1)return Stop.Boss;
             var rng=new Random(Seed(r,level));
             int w=Width(r,level),slot=(col+rng.Next(w))%w;
             if(level==Journey.Floors-2)return slot%2==0?Stop.Phone:Stop.Gift;
             if(level==0)return Stop.Battle;
             if(slot==0){
-                if(level==5||level==10)return Stop.Friend;
+                if(level==5||level==10)return r.trip.mode==RunMode.Legacy?Stop.Friend:
+                    level==5?Stop.Battle:Stop.Elite;
                 if(level==3||level==8||level==12)return Stop.Shop;
                 if(level==6||level==11)return Stop.Phone;
                 return Stop.Game;
@@ -47,6 +62,7 @@ namespace RainPost {
                 level>=6&&level%3!=2&&n<36+(level>=11?45:20)?Stop.Elite:Stop.Battle;
         }
         public static int Enemy(Run r,int level,int col){
+            if(r.trip.mode==RunMode.Story)return StoryRoute.Node(level,col).enemy;
             var rng=new Random(Seed(r,level)+col*317);
             switch(Kind(r,level,col)){
                 case Stop.Boss:return 8;

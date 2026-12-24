@@ -120,7 +120,7 @@ namespace RainPost {
         string hint=f.Message;
         if(f.Enemy==8&&f.Phase)Shade(398,116,778,463,Fade(Red,.1f+.05f*Mathf.Sin(game.now*4)));
         if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
-        else if(f.Turn==1&&f.Enemy==0&&f.Trip==null&&!game.run.skip&&!f.Signed)
+        else if(f.Turn==1&&f.Tutorial&&!game.run.skip&&!f.Signed)
             hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";

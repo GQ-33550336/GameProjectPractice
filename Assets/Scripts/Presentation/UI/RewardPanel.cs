@@ -11,8 +11,9 @@ namespace RainPost
             bool gift=game.view==View.Relic;
             var j=game.run.trip;
             if(j!=null&&!gift){
-                pages.Heading(j.stop==Stop.Friend?NightData.Partners[j.enemy==0?1:2]+" 加入队伍":"投递成功",
-                    "星邮币 +"+j.earned+"    /    选择一张牌或跳过"+(j.stop==Stop.Friend?"    ·    地图中可切换同行伙伴":""));
+                bool joined=j.stop==Stop.Friend&&(j.mode==RunMode.Legacy||!game.ChallengeUnlocked);
+                pages.Heading(joined?NightData.Partners[j.enemy==0?1:2]+" 加入队伍":"投递成功",
+                    "星邮币 +"+j.earned+"    /    选择一张牌或跳过"+(joined?"    ·    地图中可切换同行伙伴":""));
             }else pages.Heading(gift?"末班车的赠礼":"投递成功","选择一件带往下一站   /   "+(gift?"道具立即装备":"卡牌加入本局牌组，也可以跳过"));
             for(int i=0;i<3;i++){
                 float x=160+i*440;bool sel=game.choice==i;int id=gift?i+1:game.run.offers[i];

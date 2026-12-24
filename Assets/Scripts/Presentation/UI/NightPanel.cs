@@ -19,6 +19,7 @@ namespace RainPost {
         }
         float X(int l,int col){
             int n=NightRoute.Width(R,l);
+            if(J.mode==RunMode.Story)return n==1?550+64*Mathf.Sin(l*1.6f):350+col*400;
             return n==1?560:153+col*814f/(n-1)+17*Mathf.Sin(l*7.3f+col*4.4f+R.seed%101);
         }
         float Y(int l){
@@ -60,7 +61,7 @@ namespace RainPost {
             if(party){Party();return;}
             int bottom=R.step,top=NightRoute.Horizon(R);
             Box(0,100,1080,800,Fade(Black,.26f));
-            if(top<Journey.Floors)Curtain();
+            if(top<J.Length)Curtain();
             for(int l=bottom+1;l<top;l++){
                 for(int i=0;i<NightRoute.Width(R,l-1);i++)
                 for(int k=0;k<NightRoute.Width(R,l);k++){
@@ -90,7 +91,7 @@ namespace RainPost {
                 }
             }
             Shade(1040,97,560,803,Fade(Black,.93f),true);
-            Brush(1090,119,460,72,"雨夜投递线",54,Paper);
+            Brush(1090,119,460,72,DisplayText.Mode(R),54,Paper);
             Txt(1080,198,482,39,"选择亮起的站点    /    金色虚线为去向",19,Muted);
             Txt(1090,247,460,54,$"第 {bottom+1} 层    ·    可见至第 {top} 层",23,Jade);
             var s=NightRoute.Kind(R,R.step,selected);
@@ -117,7 +118,7 @@ namespace RainPost {
             }
             bool can=(J.team&(1<<member))!=0;
             Txt(715,426,750,55,Powers[member],26,Gold);
-            if(Btn(868,485,436,55,can?(member==J.partner?"正在同行":"设为同行伙伴"):"第 "+(member==1?6:11)+" 层挑战胜利后解锁","",1,can&&member!=J.partner))game.Queue(()=>game.Equip(member));
+            if(Btn(868,485,436,55,can?(member==J.partner?"正在同行":"设为同行伙伴"):J.mode==RunMode.Story?(member==1?"剧情第 2 关获胜后加入":"通关剧情后永久解锁"):"第 "+(member==1?6:11)+" 层挑战胜利后解锁","",1,can&&member!=J.partner))game.Queue(()=>game.Equip(member));
             Txt(713,562,756,64,"背包   /   "+string.Join("    ",J.items.Select(i=>Names[i])),20,Paper);
             Txt(713,625,756,97,"遗物   /   "+string.Join("    ",J.charms.Select(i=>Names[i]))+"   "+Catalog.Relics[R.relic].title,20,Jade);
             if(Btn(945,734,294,52,"返回路线","back"))party=false;

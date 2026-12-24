@@ -26,12 +26,22 @@ namespace RainPost
             Ink.Setup(transform);
             Ink.Cue = sound.Play;
             ui = new UIManager(game,cast);
+            if(!Application.isEditor)Application.wantsToQuit+=ConfirmClose;
             StartTests();
         }
 
         partial void ConfigureTesting();
         partial void StartTests();
-        void OnDestroy() { sound?.Dispose(); Ink.Dispose(); }
+        bool closing;
+        bool ConfirmClose()
+        {
+            if(!game.Running||!game.PendingSave)return true;
+            if(game.Busy||game.finishing||game.modal==Modal.Problem)return false;
+            closing=true;
+            game.Open(Modal.QuitRun);
+            return false;
+        }
+        void OnDestroy() { Application.wantsToQuit-=ConfirmClose; sound?.Dispose(); Ink.Dispose(); }
         void OnApplicationFocus(bool focused) => game?.OnApplicationFocus(focused);
 
         void Update()
@@ -46,6 +56,10 @@ namespace RainPost
 #endif
             game.Tick(delta, Input.GetKeyDown(KeyCode.Escape), Input.GetKeyDown(KeyCode.M),
                 (right ? 1 : 0) - (left ? 1 : 0), button, Input.GetMouseButtonDown(1), Input.GetKeyDown(KeyCode.Space));
+            if(closing && game.modal!=Modal.QuitRun && game.modal!=Modal.Problem){
+                closing=false;
+                if(game.view==View.Home)Application.Quit();
+            }
         }
 
         void LateUpdate()

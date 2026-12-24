@@ -32,7 +32,8 @@ namespace RainPost
             }
             public void Recover(string id, int revision, string json) => throw new Exception();
             public int Finishes;
-            public void Finish(string id, string json, int revision) => Finishes++;
+            public void Finish(string id, string json, int revision, bool pending, bool storyClear) => Finishes++;
+            public bool StoryCleared()=>false;
             public List<string> ListHistory(int limit) => new List<string>();
         }
 
@@ -83,6 +84,16 @@ namespace RainPost
             game.Escape();
             game.Tick(2,false,false,0,-1,false,false);
             Check(game.elapsed == 3 && game.now == 3, "resume clock");
+            var staged=new GameManager(new DataManager(repository),new SilentAudio(),false);
+            staged.StartMode(RunMode.Story);
+            staged.ExitIntro(false);
+            Check(repository.Writes==2&&staged.PendingSave,"staged checkpoints");
+            repository.Fail=true;
+            staged.ReturnHome();
+            Check(staged.modal==Modal.Problem&&staged.PendingSave&&repository.Writes==2,"replacement failure");
+            repository.Fail=false;
+            staged.retry();
+            Check(!staged.PendingSave&&staged.view==View.Home&&repository.Writes==3,"replacement retry");
             var scene = new RainPost.SceneManager();
             scene.RegisterStation(7, View.Event);
             Check(scene.Resolve(new Run { phase="Inside", step=7 }) == View.Event, "station extension");

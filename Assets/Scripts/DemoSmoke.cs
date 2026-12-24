@@ -135,6 +135,88 @@ namespace RainPost {
         captureStrike=false;
         Ink.TestPointer=Vector2.zero;
     }
+    IEnumerator CaptureModal(Modal modal,string name){
+        if(game.modal!=modal)throw new Exception("expected "+modal+" got "+game.modal);
+        yield return new WaitForEndOfFrame();
+        var t=ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",name+".png"),t.EncodeToPNG());
+        Destroy(t);
+    }
+    IEnumerator Press(float x,float y){
+        Ink.TestPointer=new Vector2(x,y);Ink.TestClick=true;
+        yield return null;yield return null;
+        Ink.TestPointer=Vector2.zero;
+    }
+    IEnumerator ModeTests(){
+        var store=new DataManager(new PostStore(dbPath));
+        yield return Press(320,584);
+        yield return CaptureModal(Modal.Modes,"ModesLocked");
+        yield return Press(1036,597);
+        game.StartMode(RunMode.Challenge);
+        if(game.Running||game.ChallengeUnlocked)throw new Exception("early challenge");
+        yield return Press(560,597);
+        CheckScreen(View.Intro);game.ExitIntro(false);
+        yield return Snap(View.Map,"Story");
+        game.ReturnHome();
+        string old=game.available.id;
+        yield return Snap(View.Home,"Continue");
+        game.StartMode(RunMode.Story);game.ExitIntro(true);game.Travel(0);
+        if(ConfirmClose())throw new Exception("close without prompt");
+        yield return CaptureModal(Modal.QuitRun,"SavePrompt");
+        game.Escape();game.Escape();yield return null;
+        if(closing||game.view!=View.Fight||!game.PendingSave)throw new Exception("cancel exit");
+        game.Escape();yield return Press(800,655);yield return Press(730,688);
+        CheckScreen(View.Home);
+        if(game.available.id!=old||game.available.phase!="Map")throw new Exception("discard");
+        game.StartMode(RunMode.Story);game.ExitIntro(true);
+        string replacement=game.run.id;
+        game.Travel(0);game.Escape();yield return Press(800,655);yield return Press(1058,689);
+        CheckScreen(View.Home);
+        if(game.available.id!=replacement||game.available.phase!="Inside")throw new Exception("replace");
+        yield return Press(320,666);
+        BattleTest();game.TakeChoice();game.ReturnHome();
+        if(game.available.step!=1||store.StoryCleared())throw new Exception("continue checkpoint");
+        game.StartMode(RunMode.Story);
+        game.ExitIntro(false);
+        for(int level=0;level<8;level++){
+            CheckScreen(View.Map);
+            if(game.run.step!=level)throw new Exception("story step "+level);
+            if(level==2){
+                if(game.run.trip.team!=3||game.ChallengeUnlocked)throw new Exception("local recruitment");
+                game.Equip(1);yield return Snap(View.Map,"Recruited");
+            }
+            game.Travel(level==2?1:0);
+            switch(game.view){
+                case View.Fight:
+                    if(level==1)yield return Snap(View.Fight,"StoryXia");
+                    if(level==7)yield return Snap(View.Fight,"StoryFinal");
+                    BattleTest();
+                    if(game.view==View.Choose)game.TakeChoice();
+                    if(game.view==View.Relic){game.Select(0);game.TakeChoice();}
+                    break;
+                case View.SideRules:
+                    game.StartSide();game.side.Advance(35,0,-1);game.PaySide();game.BackToMap();break;
+                case View.Station:game.Visit(level==3?-1:level==2?1:0);break;
+                default:throw new Exception("story node "+game.view);
+            }
+        }
+        CheckScreen(View.Letter);
+        if(store.StoryCleared()||game.run.trip.enemy!=2)throw new Exception("before signature");
+        game.SignLetter();yield return Snap(View.End,"Story");
+        game.Home();
+        if(!store.StoryCleared()||!game.ChallengeUnlocked||game.available.id!=replacement||game.available.trip.team!=7)
+            throw new Exception("permanent unlock or preserved slot");
+        game.StartRequested();yield return CaptureModal(Modal.Modes,"ModesUnlocked");
+        yield return Press(1036,597);game.Equip(2);yield return Snap(View.Map,"Challenge");
+        game.ReturnHome();
+        if(!game.ChallengeUnlocked||game.available.trip.mode!=RunMode.Challenge||game.available.trip.partner!=2)
+            throw new Exception("persist challenge");
+        game.Resume(game.available);game.Travel(0);CheckScreen(View.Fight);
+        game.Home();game.StartMode(RunMode.Story);
+        if(game.run.trip.team!=7)throw new Exception("replay roster");
+        game.Home();
+        Debug.Log("MODES_SAVE_OK");
+    }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
@@ -156,7 +238,7 @@ namespace RainPost {
         yield return PosePreview();
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
         for(int i=16;i<=25;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
-        game.Fresh();game.ExitIntro(true);yield return Snap(View.Map,"Night");
+        game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");
         var firstMap=game.run;
         Ink.TestPointer=new Vector2(1310,473);Ink.TestClick=true;
         yield return null;yield return null;
@@ -291,6 +373,7 @@ namespace RainPost {
             if(game.history.Count!=branch-1)throw new Exception("history");
             game.Home();
         }
+        yield return ModeTests();
         Debug.Log("SMOKE_OK");Application.Quit();
     }
  }

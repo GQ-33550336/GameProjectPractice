@@ -15,6 +15,21 @@ namespace RainPost
 
         static void NightTests(){
             for(int seed=0;seed<128;seed++){
+                var story=NightRoute.Start(seed,RunMode.Story,false);
+                Check(story.trip.Length==8&&story.trip.team==1&&story.phase=="Intro","story setup");
+                var challenge=NightRoute.Start(seed,RunMode.Challenge,true);
+                Check(challenge.trip.Length==16&&challenge.trip.team==7&&challenge.phase=="Map","challenge setup");
+                for(int l=0;l<story.trip.Length;l++){
+                    story.step=l;
+                    int width=NightRoute.Width(story,l);
+                    Check(width==(l==2||l==5?2:1)&&NightRoute.Horizon(story)==Math.Min(l+5,8),"story width");
+                    for(int k=0;k<width;k++){
+                        if(l>0)Check(NightRoute.Edge(story,l,0,k),"story orphan");
+                        if(l<7)Check(NightRoute.Edge(story,l+1,k,0),"story dead end");
+                        Check((NightRoute.Kind(story,l,k)==Stop.Friend)==(l==1),"story recruitment");
+                    }
+                }
+                Check(NightRoute.Enemy(story,1,0)==0&&NightRoute.Enemy(story,7,0)==2&&NightRoute.Enemy(challenge,15,0)==8,"bosses");
                 var r=NightRoute.New(seed);r.phase="Map";
                 int games=0,friends=0,shops=0,single=0,forks=0;
                 for(int level=0;level<Journey.Floors;level++){
@@ -35,6 +50,8 @@ namespace RainPost
                         if(level>0)Check(Enumerable.Range(0,NightRoute.Width(r,level-1)).Any(p=>NightRoute.Edge(r,level,p,k)),"orphan");
                         if(level<Journey.Floors-1)Check(Enumerable.Range(0,NightRoute.Width(r,level+1)).Any(p=>NightRoute.Edge(r,level+1,k,p)),"dead end");
                         var kind=NightRoute.Kind(r,level,k);
+                        var type=NightRoute.Kind(challenge,level,k);
+                        Check(type!=Stop.Friend && (kind==Stop.Friend||kind==type) && NightRoute.Width(challenge,level)==w,"challenge layout");
                         if(kind==Stop.Friend)friends++;
                         if(kind==Stop.Shop)shops++;
                         if(kind==Stop.Game)games++;
@@ -43,7 +60,7 @@ namespace RainPost
                 Check(single>forks&&forks>0,"branch density");
                 Check(games>=4&&friends==2&&shops>=3,"route mix");
             }
-            var run=NightRoute.New(214);
+            var run=NightRoute.Start(214,RunMode.Challenge,true);
             run.phase="Map";
             run.trip.charms.AddRange(new[]{8,10,11,12});
             run.deck=Enumerable.Repeat(1,10).ToList();
@@ -160,6 +177,28 @@ namespace RainPost
             data.Start(new Run(),false);
             data.Finish(copy);
             Check(data.History().Count()==1 && data.Load().id!="legacy","idempotent finish");
+
+            // One active checkpoint, even when a different run ends without being saved.
+            string active=data.Load().id;
+            var failed=NightRoute.Start(10,RunMode.Story,false);
+            failed.phase="Inside";failed.hp=0;failed.step=7;
+            failed.trip.stop=Stop.Boss;failed.trip.enemy=2;
+            data.Finish(failed,true);
+            Check(!data.StoryCleared()&&data.Load().id==active,"failed story keeps old slot locked");
+            var cleared=NightRoute.Start(11,RunMode.Story,false);
+            cleared.step=7;cleared.phase="Letter";cleared.revision=21;
+            cleared.trip.stop=Stop.Boss;cleared.trip.enemy=2;
+            data.Start(cleared,false);
+            var letter=data.Load();
+            Check(letter.revision==21&&!data.StoryCleared(),"pending signature");
+            letter.win=true;
+            data.Finish(letter);
+            Check(data.StoryCleared()&&data.Load()==null,"continued victory consumes slot");
+            var next=NightRoute.Start(12,RunMode.Challenge,true);
+            data.Start(next,false);
+            data.Finish(letter);
+            Check(data.Load().id==next.id&&data.StoryCleared(),"repeated signature preserves challenge");
+            Debug.Log("STORY_SLOT_OK");
         }
     }
 }

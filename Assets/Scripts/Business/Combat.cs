@@ -42,6 +42,7 @@ namespace RainPost
             }
         }
 
+        public bool Tutorial => Trip==null?Opponent.tutorial:Trip.mode==RunMode.Story&&Enemy==StoryRoute.Bin;
         public string EnemyName => Opponent.title;
         public int EnemyMax => Opponent.hp+(Trip?.bonus>0?(Opponent.hp+4)/5:0);
 
@@ -82,11 +83,11 @@ namespace RainPost
 
             // Remove all five copies BEFORE shuffling the remainder. Skipping
             // the tutorial only changes the UI, never the first hand.
-            if (Opponent.tutorial && Trip==null)
+            if (Tutorial)
                 foreach (int id in TeachingHand)
                     if (!draw.Remove(id)) throw new ArgumentException("教学缺少起始牌", nameof(deck));
             deckStream.Shuffle(draw);
-            if (Opponent.tutorial && Trip==null)
+            if (Tutorial)
                 for (int i = TeachingHand.Length - 1; i >= 0; i--) draw.Add(TeachingHand[i]);
             BeginTurn(bonusShield, bonusDraw, bonusAp);
         }
@@ -361,7 +362,7 @@ namespace RainPost
             Array.Clear(Revealed, 0, 3);
             for (int i = 0; i < 3; i++) Labels[i] = "普通包装";
             int m;
-            bool teaching = Trip==null && Opponent.tutorial && Turn == 1;
+            bool teaching = Tutorial && Turn == 1;
             if (teaching) m = 0;
             else if (Phase) m = Opponent.secondPhase[phaseTurns++ % Opponent.secondPhase.Length];
             else m = Opponent.Manifest(Roll(1, Opponent.manifests.Length));

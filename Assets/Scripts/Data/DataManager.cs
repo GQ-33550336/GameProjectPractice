@@ -9,7 +9,8 @@ namespace RainPost
         bool Read(out string json, out string id, out int revision);
         void Save(string id, int revision, string json, bool newGame = false);
         void Recover(string id, int revision, string json);
-        void Finish(string id, string json, int revision);
+        void Finish(string id, string json, int revision, bool pending, bool storyClear);
+        bool StoryCleared();
         List<string> ListHistory(int limit);
     }
 
@@ -18,6 +19,8 @@ namespace RainPost
         readonly ISaveRepository store;
         public DataManager(ISaveRepository store) => this.store = store;
 
+        public bool StoryCleared()=>store.StoryCleared();
+
         public Run Load()
         {
             if (!store.Read(out var json, out var id, out var revision)) return null;
@@ -25,6 +28,8 @@ namespace RainPost
             if (saved == null) throw new InvalidDataException("无法读取当前进度。");
             if(saved.version==3)saved.trip=null;
             saved.Validate(id, revision);
+            if(saved.trip?.mode==RunMode.Challenge&&!StoryCleared())
+                throw new InvalidDataException("尚未通关剧情，无法继续挑战。");
             return saved;
         }
 
@@ -34,15 +39,16 @@ namespace RainPost
             {
                 var r = JsonUtility.FromJson<Run>(json);
                 if(r?.version==3)r.trip=null;
-                if (r != null && r.step >= 0 && r.step < (r.version==4?Journey.Floors:6)) yield return r;
+                if (r != null && r.step >= 0 && r.step < (r.trip?.Length??6)) yield return r;
             }
         }
 
         public void Start(Run run, bool recover)
         {
+            run.Validate(run.id,run.revision);
             var json = JsonUtility.ToJson(run);
-            if (recover) store.Recover(run.id, 0, json);
-            else store.Save(run.id, 0, json, true);
+            if (recover) store.Recover(run.id, run.revision, json);
+            else store.Save(run.id, run.revision, json, true);
         }
 
         public void Save(Run run)
@@ -51,6 +57,6 @@ namespace RainPost
             store.Save(run.id, run.revision, JsonUtility.ToJson(run));
         }
 
-        public void Finish(Run run) => store.Finish(run.id, JsonUtility.ToJson(run), run.revision);
+        public void Finish(Run run,bool pending=false) => store.Finish(run.id, JsonUtility.ToJson(run), run.revision, pending, run.StoryClear);
     }
 }

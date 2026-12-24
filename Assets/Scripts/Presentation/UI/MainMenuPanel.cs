@@ -19,12 +19,14 @@ namespace RainPost
             Star(548,226,15,Gold);
             Star(577,210,5,Paper);
             Txt(116,437,700,42,"一封没有地址的信，等你送到雨幕剧场。",23,Paper,Left);
-            if(Btn(104,548,431,74,"开 始 投 递","",1,true,28))game.Queue(game.StartRequested);
-            string cont=game.available==null?"继续游戏":"继续  ·  "+(game.available.phase=="Intro"?"午夜邮局":Node(game.available));
+            if(Btn(104,548,431,74,"新 的 游 戏","",1,true,28))game.Queue(game.StartRequested);
             bool resume=game.available!=null;
-            Txt(106,636,428,65,cont,24,!resume?Muted:Hover(106,636,428,65)?Gold:Paper);
-            if(resume&&Click(106,636,428,65))game.Queue(()=>game.Resume(game.available));
-            if(game.loadError!="")Txt(115,704,540,76,game.broken?"存档无法读取。新开时会先保留备份。":"读取失败，点击“开始投递”重试。",19,Red,Left);
+            Txt(106,641,428,50,"继续上一次的游戏",24,!resume?Muted:Hover(106,636,428,96)?Gold:Paper);
+            if(resume){
+                Txt(106,693,428,35,Checkpoint(game.available)+"   ·   "+Clock(game.available.seconds),18,Jade);
+                if(Click(106,636,428,96))game.Queue(()=>game.Resume(game.available));
+            }
+            if(game.loadError!="")Txt(115,704,540,76,game.broken?"存档无法读取。保存新进度时会先备份。":"读取失败，点击“新的游戏”重试。",19,Red,Left);
             if(Shortcut(1242,24,"history","H",KeyCode.H))game.Queue(game.ShowHistory);
             if(Shortcut(1326,24,"book","F1",KeyCode.F1))game.Open(Modal.Rules);
             if(Shortcut(1410,24,game.muted?"mute":"sound","M"))game.ToggleMute();
