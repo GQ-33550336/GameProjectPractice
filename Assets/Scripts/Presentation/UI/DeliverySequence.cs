@@ -34,6 +34,7 @@ namespace RainPost {
             if(Click(1350,30,202,58))game.SkipDelivery();
             else if(ClickAnywhere||Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.Return)){
                 if(rewardIndex<0)revealStart=now-Reveal;
+                else if(awards[rewardIndex].item>=5&&age<PortraitReady)itemStart=now-PortraitReady;
                 else if(age<.39f)itemStart=now-.42f;
                 else itemStart=now-3;
             }
@@ -92,21 +93,32 @@ namespace RainPost {
         static void Envelope(int layer,float x,float y,float w,float tilt,Color hue,float t,float flap){
             DeliveryLayer(layer,new Rect(x-w*1.125f,y-w*.9f,w*2.25f,w*1.8f),tilt,hue,t,flap);
         }
+        const float PortraitHold=.43f,PortraitReady=.68f;
+        void RevealPortrait(int who,float light){
+            var art=pages.Skin(who)??pages.Art(who);
+            // Keep the same top-anchored framing throughout the reveal.
+            float width=730f,height=width*art.height/art.width;
+            ImageUV(new Rect(800-width*.5f,52,width,height),art,new Rect(0,0,1,1),
+                Color.Lerp(new Color(.025f,.022f,.06f),Color.white,light));
+        }
         void ShowReward(DrawAward award,float t,float age,int count){
             int id=award.item;
             Color accent=Rarity(id);
-            float light=Ease((age-.17f)/.17f);
+            bool character=id>=5;
+            float light=character?Ease(Mathf.InverseLerp(PortraitHold,PortraitReady,age)):Ease((age-.17f)/.17f);
             DeliveryLayer(0,new Rect(0,0,1600,900),0,accent,t,0,age);
             for(int i=0;i<54;i++){
                 float angle=i*2.4f;
                 float r=(190+Mathf.Repeat(i*175f+age*135,535))*Ease(age*5+.31f);
                 Star(800+Mathf.Cos(angle)*r,405+Mathf.Sin(angle)*r,2+i%7,Fade(accent,.8f));
             }
-            float size=350+102*(1-Ease(age*3.6f));
-            ArtLight=light;
-            if(id>=5)Portrait(id-5,800-size*.96f,52,size*1.92f,813);
-            else ItemArt(id,800-size*.5f,393-size*.5f,size);
-            ArtLight=1;
+            if(character)RevealPortrait(id-5,light);
+            else{
+                float size=350+102*(1-Ease(age*3.6f));
+                ArtLight=light;
+                ItemArt(id,800-size*.5f,393-size*.5f,size);
+                ArtLight=1;
+            }
             Shade(0,565,1600,335,Fade(Black,.98f),true,true);
             float offset=39*(1-light);
             string kind=id==0?"成长材料":Partners[(id-2)%3]+"   /   "+Categories[Category(id)];
@@ -116,7 +128,7 @@ namespace RainPost {
             Txt(390,743+offset,820,41,desc,22,Fade(Paper,light));
             Txt(500,821,600,40,"点击继续     "+(rewardIndex+1)+" / "+count,19,Muted);
             for(int i=0;i<count;i++)Star(800+(i-(count-1)*.5f)*34,799,7,i<=rewardIndex?accent:Fade(Paper,.35f));
-            Box(0,0,1600,900,Fade(Paper,(rewardIndex==0?.95f:.31f)*(1-Ease(age/.16f))));
+            if(!character)Box(0,0,1600,900,Fade(Paper,(rewardIndex==0?.95f:.31f)*(1-Ease(age/.16f))));
         }
     }
 }
