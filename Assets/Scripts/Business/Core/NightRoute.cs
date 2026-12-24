@@ -18,7 +18,7 @@ namespace RainPost {
         }
         public static int Seed(Run r,int level)=>unchecked(r.seed^(level+17)*739391);
         public static int Width(Run r,int level)=>r.trip.mode==RunMode.Story?StoryRoute.Width(level):
-            level==Journey.Floors-1?1:level==0?3:3+new Random(Seed(r,level)).Next(3);
+            level==Journey.Floors-1?1:level==0?(r.trip.mode==RunMode.Challenge?1:3):3+new Random(Seed(r,level)).Next(3);
         public static bool Edge(Run r,int level,int from,int to){
             if(level==0)return true;
             int a=Width(r,level-1),b=Width(r,level);
@@ -39,7 +39,8 @@ namespace RainPost {
         }
         public static int Horizon(Run r)=>Math.Min(r.trip.Length,r.step+5);
         public static bool Open(Run r,int col)=>r.phase=="Map"&&col>=0&&col<Width(r,r.step)&&
-            (r.step==0||Edge(r,r.step,r.trip.path[r.step-1],col));
+            // Older challenge saves can still hold first-floor columns 1 or 2.
+            (r.step==0||Edge(r,r.step,r.step==1&&r.trip.mode==RunMode.Challenge?0:r.trip.path[r.step-1],col));
         public static Stop Kind(Run r,int level,int col){
             if(r.trip.mode==RunMode.Story)return StoryRoute.Node(level,col).stop;
             if(level==Journey.Floors-1)return Stop.Boss;

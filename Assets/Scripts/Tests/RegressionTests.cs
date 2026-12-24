@@ -19,6 +19,16 @@ namespace RainPost
                 Check(story.trip.Length==8&&story.trip.team==1&&story.phase=="Intro","story setup");
                 var challenge=NightRoute.Start(seed,RunMode.Challenge,true);
                 Check(challenge.trip.Length==16&&challenge.trip.team==7&&challenge.phase=="Map","challenge setup");
+                Check(NightRoute.Width(challenge,0)==1&&NightRoute.Open(challenge,0)
+                    &&NightRoute.Enter(challenge,1)==null&&NightRoute.Enter(challenge,2)==null,"single challenge start");
+                challenge.step=1;
+                int branches=NightRoute.Width(challenge,1);
+                Check(branches>=3&&branches<=5,"challenge second floor");
+                for(int previous=0;previous<3;previous++){
+                    challenge.trip.path[0]=previous;
+                    for(int col=0;col<branches;col++)
+                        Check(NightRoute.Edge(challenge,1,0,col)&&NightRoute.Open(challenge,col),"reachable second floor");
+                }
                 for(int l=0;l<story.trip.Length;l++){
                     story.step=l;
                     int width=NightRoute.Width(story,l);
@@ -50,8 +60,9 @@ namespace RainPost
                         if(level>0)Check(Enumerable.Range(0,NightRoute.Width(r,level-1)).Any(p=>NightRoute.Edge(r,level,p,k)),"orphan");
                         if(level<Journey.Floors-1)Check(Enumerable.Range(0,NightRoute.Width(r,level+1)).Any(p=>NightRoute.Edge(r,level+1,k,p)),"dead end");
                         var kind=NightRoute.Kind(r,level,k);
+                        if(level==0&&k>0)continue;
                         var type=NightRoute.Kind(challenge,level,k);
-                        Check(type!=Stop.Friend && (kind==Stop.Friend||kind==type) && NightRoute.Width(challenge,level)==w,"challenge layout");
+                        Check(type!=Stop.Friend && (kind==Stop.Friend||kind==type) && NightRoute.Width(challenge,level)==(level==0?1:w),"challenge layout");
                         if(kind==Stop.Friend)friends++;
                         if(kind==Stop.Shop)shops++;
                         if(kind==Stop.Game)games++;
