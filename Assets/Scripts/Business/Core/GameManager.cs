@@ -74,14 +74,14 @@ namespace RainPost {
         Action queued;
         public bool Busy => queued != null;
         public void Queue(Action command) { if (!Busy) queued = command; }
-        public GameManager(DataManager data, IAudioService sound, bool muted)
+        public GameManager(DataManager data, IAudioService sound, bool muted, bool showTitle=false)
         {
             this.data = data;
             this.sound = sound;
             this.muted = muted;
             battle = new BattlePresenter(this);
             sound.SetMuted(muted);
-            Home();
+            if(showTitle)Go(View.Title);else Home();
         }
 
         public void DelayResult(float extra=0) => clock.DelayResult(extra);
@@ -278,7 +278,8 @@ namespace RainPost {
             if(modal==Modal.Problem){if(retry==null)Home();return;}
             if(modal!=Modal.None){UI.SetOverlay(Modal.None);return;}
             if(view==View.History||view==View.End){Home();return;}
-            if(Running)UI.SetOverlay(Modal.Pause);
+            if(view==View.Home)Open(Modal.Settings);
+            else if(Running)UI.SetOverlay(Modal.Pause);
         }
         public void Open(Modal m){
             if(m==Modal.Draw)DrawResults=Array.Empty<string>();

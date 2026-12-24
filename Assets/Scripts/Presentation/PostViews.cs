@@ -43,7 +43,7 @@ namespace RainPost {
         Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
         Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);
-        if(main)Shade(0,0,970,900,Black);
+        if(main)Shade(0,0,970,900,Fade(Black,game.view==View.Home?.65f:1f));
         if(main||map){
             for(int i=0;i<44;i++){
                 float x=Mathf.Repeat(i*611.72f+85,1590),y=Mathf.Repeat(i*i*277.12f+46,690);
@@ -60,7 +60,7 @@ namespace RainPost {
             }
         }
         Shade(0,520,1600,380,Fade(Black,.78f),true,true);
-        if(game.view==View.Home)Actor(0,678,66,887);
+        if(game.view==View.Home)Actor(0,678,104,887);
     }
 
     public void Heading(string main,string sub){

@@ -2,7 +2,7 @@ using System;
 
 namespace RainPost
 {
-    public enum View {Home,Intro,Map,Fight,Choose,Relic,Event,SideRules,Side,Receipt,Letter,End,History,Station}
+    public enum View {Home,Intro,Map,Fight,Choose,Relic,Event,SideRules,Side,Receipt,Letter,End,History,Station,Title}
     public enum Modal {None,Pause,Rules,QuitRun,Modes,Problem,Deck,Credits,Characters,Bag,Draw,Settings,Redirect}
 
     public sealed class UIState

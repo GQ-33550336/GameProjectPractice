@@ -24,7 +24,7 @@ public static class DeliveryBuild {
         EditorSceneManager.SaveScene(scene,scenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         PlayerSettings.companyName="Shiomii";
-        PlayerSettings.productName="雨停前请签收";
+        PlayerSettings.productName="雨停前";
         PlayerSettings.bundleVersion="0.3.0";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
@@ -45,7 +45,7 @@ public static class DeliveryBuild {
         var dir=Environment.GetEnvironmentVariable("RAINPOST_OUTPUT");
         if(string.IsNullOrEmpty(dir)) dir="Build/Windows";
         Directory.CreateDirectory(dir);
-        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,"RainPost.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
+        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
         Directory.CreateDirectory(Path.Combine(dir,"Notices"));
         foreach(var file in Directory.GetFiles("Notices","*.txt"))

@@ -262,6 +262,30 @@ namespace RainPost {
         game.Home();
         Debug.Log("MODES_SAVE_OK");
     }
+    static void CheckRenamedSave(){
+        string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        string fresh=Path.Combine(root,"雨停前");
+        string previous=Path.Combine(root,"雨停前请签收","delivery-v3.sqlite");
+        string current=Path.Combine(fresh,"delivery-v3.sqlite");
+        Directory.CreateDirectory(fresh);
+        if(SavePath(fresh)!=current)throw new Exception("new save path");
+        var original=new DataManager(new PostStore(previous));
+        var run=NightRoute.Start(88,RunMode.Story,false);
+        original.Start(run,false);
+        var profile=original.Collection();
+        profile.levels[0]=3;profile.stamps=6;profile.weapons=1;profile.skins=2;profile.revision++;
+        original.SaveCollection(profile);
+        var reopened=new DataManager(new PostStore(SavePath(fresh)));
+        var result=reopened.Collection();
+        if(reopened.Load()?.id!=run.id||result.levels[0]!=3||result.stamps!=6||result.weapons!=1||result.skins!=2)
+            throw new Exception("old save compatibility");
+        new DataManager(new PostStore(current)).Start(new Run(),false);
+        if(SavePath(fresh)!=current)throw new Exception("prefer current save");
+        File.Delete(previous);File.Delete(current);
+        Directory.Delete(Path.GetDirectoryName(previous));Directory.Delete(fresh);Directory.Delete(root);
+        Debug.Log("RENAME_OK");
+    }
+
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
@@ -279,7 +303,16 @@ namespace RainPost {
         if(FightView.HandSlot(0,Vector2.zero)!=-1||FightView.HandSlot(5,new Vector2(800,580))!=-1)
             throw new Exception("outside fan");
         Debug.Log("REGRESSION_OK");
+        if(Application.productName!="雨停前")throw new Exception("product title");
+        CheckRenamedSave();
+        yield return Snap(View.Title);
+        // The opening click overlaps New Game, but must only dismiss the title.
+        yield return Press(320,584);
         yield return Snap(View.Home);
+        game.Escape();
+        if(game.modal!=Modal.Settings)throw new Exception("settings shortcut");
+        game.Escape();CheckScreen(View.Home);
+        Debug.Log("TITLE_OK");
         yield return PosePreview();
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
         for(int i=16;i<=25;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);

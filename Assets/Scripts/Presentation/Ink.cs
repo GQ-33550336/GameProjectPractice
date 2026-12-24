@@ -258,6 +258,7 @@ namespace RainPost {
             Photo("Objects/"+name,x,y,size,size,Fade(Color.white,alpha),ScaleMode.ScaleToFit);
         }
         public static bool Hover(float x,float y,float w,float h)=>Active&&Mouse.x>=x&&Mouse.y>=y&&Mouse.x<x+w&&Mouse.y<y+h;
+        public static bool ClickAnywhere=>Active&&pressed;
         public static bool Click(float x,float y,float w,float h){
             if(Hover(x,y,w,h)&&pressed){
                 pressed=false;return true;

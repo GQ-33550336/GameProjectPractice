@@ -27,7 +27,9 @@ namespace RainPost
             pages = new PostViews(game,cast);
             overlayPanel = new OverlayPanel(pages);
             var fight = new FightView(game,pages);
-            Register(View.Home, new MainMenuPanel(pages).Draw);
+            var menu=new MainMenuPanel(pages);
+            Register(View.Title,menu.Title);
+            Register(View.Home,menu.Draw);
             Register(View.Intro, new DialoguePanel(pages).Draw);
             var night=new NightPanel(pages);
             var oldMap=new MapPanel(pages);
@@ -67,7 +69,7 @@ namespace RainPost
             Begin();
             var overlay = game.modal;
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
-            pages.Background();
+            if(game.view!=View.Title)pages.Background();
             drawScreen();
             if(gain>0&&game.now-paidAt<1.3f&&overlay==Modal.None){
                 float age=game.now-paidAt;

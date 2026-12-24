@@ -8,17 +8,47 @@ namespace RainPost
     {
         public MainMenuPanel(PostViews pages) : base(pages) { }
 
+        public void Title(){
+            float t=game.now;
+            Color ink=Hex("1d3037"),blue=Hex("628b98");
+            Box(-2,-2,1604,904,Hex("fafbf6"));
+            Shade(0,0,1600,430,Fade(Hex("c8e2e7"),.43f),false,true);
+            Shade(0,575,1600,325,Fade(Hex("b7d6db"),.56f),true,true);
+            for(int i=0;i<72;i++){
+                float p=Mathf.Repeat(i*.618f+t*(.11f+.021f*(i%5)),1);
+                float x=Mathf.Repeat(119*i+52-64*p,1600);
+                float y=900*p;
+                float opacity=.19f*Mathf.Sin(p*Mathf.PI)*Mathf.Clamp01((Mathf.Abs(x-800)-230)/380);
+                Line(x,y,x-2,y+28+i%17,1,Fade(blue,opacity));
+            }
+            // Two fine wavelets under the ink lettering.
+            for(int ring=0;ring<2;ring++){
+                float phase=Mathf.Repeat(t*.19f+ring*.5f,1);
+                float radius=98+220*phase;
+                for(int i=0;i<80;i++){
+                    float a=i*Mathf.PI/40,b=(i+1)*Mathf.PI/40;
+                    Line(800+radius*Mathf.Cos(a),505+radius*.069f*Mathf.Sin(a),
+                         800+radius*Mathf.Cos(b),505+radius*.069f*Mathf.Sin(b),1.3f,
+                         Fade(blue,.48f*Mathf.Sin(phase*Mathf.PI)));
+                }
+            }
+            Brush(476,237,648,256,"雨停前",198,ink);
+            Line(1062,207,1062,290,1.3f,ink);
+            Star(1062,250,16,ink);
+            Star(503,432,9,blue);
+            Star(521,453,4,blue);
+            Star(800,502,6,blue);
+            Color prompt=Fade(ink,.72f+.23f*Mathf.Cos(t*2.1f));
+            Txt(500,682,600,62,"点击任意位置开始游戏",25,prompt);
+            Line(568,713,645,713,1,blue);Star(649,713,4,blue);
+            Line(955,713,1032,713,1,blue);Star(951,713,4,blue);
+            if(ClickAnywhere||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)){
+                game.Sfx("open");game.Queue(game.Home);
+            }
+        }
+
         public override void Draw(){
             Shade(0,730,1600,170,Black,true,true);
-            Icon("mail",110,107,30,Gold);
-            Txt(155,100,520,42,"汐 见 市     /     午 夜 邮 局",20,Gold,Left,true);
-            Line(428,121,594,121,1,Gold);
-            Star(601,121,9,Gold);
-            Brush(87,140,507,167,"雨停前",147,Paper,Left);
-            Brush(280,270,490,156,"请签收",136,Gold,Left);
-            Star(548,226,15,Gold);
-            Star(577,210,5,Paper);
-            Txt(116,437,700,42,"一封没有地址的信，等你送到雨幕剧场。",23,Paper,Left);
             if(Btn(104,548,431,74,"新 的 游 戏","",1,true,28))game.Queue(game.StartRequested);
             bool resume=game.available!=null;
             Txt(106,641,428,50,"继续上一次的游戏",24,!resume?Muted:Hover(106,636,428,96)?Gold:Paper);
@@ -27,15 +57,14 @@ namespace RainPost
                 if(Click(106,636,428,96))game.Queue(()=>game.Resume(game.available));
             }
             if(game.loadError!="")Txt(115,704,540,76,game.broken?"存档无法读取。保存新进度时会先备份。":"读取失败，点击“新的游戏”重试。",19,Red,Left);
-            if(Shortcut(1074,24,"drama","角色"))game.Open(Modal.Characters);
-            if(Shortcut(1158,24,"package","背包"))game.Open(Modal.Bag);
-            if(Shortcut(1242,24,"star","抽卡"))game.Open(Modal.Draw);
+            if(Shortcut(1074,24,"drama","C",KeyCode.C))game.Open(Modal.Characters);
+            if(Shortcut(1158,24,"package","B",KeyCode.B))game.Open(Modal.Bag);
+            if(Shortcut(1242,24,"star","F3",KeyCode.F3))game.Open(Modal.Draw);
             if(Shortcut(1326,24,"history","H",KeyCode.H))game.Queue(game.ShowHistory);
             if(Shortcut(1410,24,"book","F1",KeyCode.F1))game.Open(Modal.Rules);
-            if(Shortcut(1494,24,"gear","设置"))game.Open(Modal.Settings);
+            if(Shortcut(1494,24,"gear","Esc"))game.Open(Modal.Settings);
             if(Click(105,792,300,78))game.Open(Modal.Credits);
-            Txt(115,815,540,38,"制作与素材   /   DEMO   v0.3",17,Hover(105,792,300,78)?Gold:Muted,Left);
-            Txt(1040,815,475,38,"H  投递记录     F1  玩法说明     Alt + Enter  全屏",17,Paper,Right);
+            Txt(115,815,540,38,"制作与素材",17,Hover(105,792,300,78)?Gold:Muted,Left);
         }
     }
 }

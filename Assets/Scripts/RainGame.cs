@@ -12,16 +12,25 @@ namespace RainPost
         PostAudio sound;
         string dbPath;
 
+        // Windows uses the product name for the save directory. Keep the original
+        // SQLite database (and its journal) in place for returning players.
+        static string SavePath(string directory){
+            const string file="delivery-v3.sqlite";
+            string current=Path.Combine(directory,file);
+            string previous=Path.Combine(directory,"..","雨停前请签收",file);
+            return !File.Exists(current)&&File.Exists(previous)?Path.GetFullPath(previous):current;
+        }
+
         void Awake()
         {
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
             var config = Resources.Load<GameConfig>("GameConfig");
             GameRules.Install(config.cards,config.enemies,config.relics,config.events);
-            dbPath = Path.Combine(Application.persistentDataPath, "delivery-v3.sqlite");
+            dbPath = SavePath(Application.persistentDataPath);
             ConfigureTesting();
             sound = new PostAudio(gameObject);
-            game = new GameManager(new DataManager(new PostStore(dbPath)), sound, PlayerPrefs.GetInt("Mute", 0) == 1);
+            game = new GameManager(new DataManager(new PostStore(dbPath)), sound, PlayerPrefs.GetInt("Mute", 0) == 1,showTitle:true);
             game.MuteChanged += muted => { PlayerPrefs.SetInt("Mute", muted ? 1 : 0); PlayerPrefs.Save(); };
             AudioListener.volume=PlayerPrefs.GetInt("PostVolume",100)/100f;
 #if !RAINPOST_TESTS && !UNITY_EDITOR

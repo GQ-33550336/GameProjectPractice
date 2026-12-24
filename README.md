@@ -1,4 +1,6 @@
-# 雨停前请签收 · 星夜邮递
+# 雨停前
+
+点击启动页任意位置、按 Enter 或空格进入主菜单。右上角的快捷键依次为 C 角色、B 背包、F3 抽卡、H 投递记录、F1 玩法说明和 Esc 设置。再次按 Esc 可关闭面板。
 
 ## 角色、背包与招募
 
@@ -82,13 +84,13 @@
 
 ## 试玩
 
-Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 RainPost.exe。保留同目录下的数据文件夹和 DLL。
+Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 雨停前.exe。保留同目录下的数据文件夹和 DLL。
 
 - 鼠标点击手牌或包裹。先点查验牌或查验券，再点未知包裹，右键取消选择。
 - 教学首轮，1 号带医院邮戳，排除黑信。将 2 或 3 号转交夏弥，打出两张「加急投递」和一张「防水包装」，结束回合后生命应为 47，对手剩 12。
 - 空格结束回合，Esc 暂停，M 静音，Alt + Enter 切换全屏。
 - 从便利店经随机事件抵达岔路。分拣中心用 A / S / D，邮车用 A / D 或左右键。支线持续 30 秒，之后前往无人车站和雨幕剧场。
-- 自动存档保存在 %USERPROFILE%\AppData\LocalLow\Shiomii\雨停前请签收\delivery-v3.sqlite。中途退出可从当前节点开头继续，战斗和小游戏会重新开始。
+- 新存档保存在 %USERPROFILE%\AppData\LocalLow\Shiomii\雨停前\delivery-v3.sqlite。已有旧档时沿用原路径  %USERPROFILE%\AppData\LocalLow\Shiomii\雨停前请签收\delivery-v3.sqlite。中途退出可从当前节点开头继续，战斗和小游戏会重新开始。
 
 ## 工程
 
