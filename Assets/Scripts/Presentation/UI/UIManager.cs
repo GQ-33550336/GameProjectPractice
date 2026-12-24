@@ -28,6 +28,9 @@ namespace RainPost
             Register(View.Intro, new DialoguePanel(pages).Draw);
             Register(View.Map, new MapPanel(pages).Draw);
             Register(View.Fight, fight.DrawFight);
+            var stops=new NightPanel(pages);
+            Register(View.Flower, stops.Draw);
+            Register(View.Cafe, stops.Draw);
             Register(View.Event, new EventPanel(pages).Draw);
             Register(View.Choose, new RewardPanel(pages).Draw);
             Register(View.Relic, new RewardPanel(pages).Draw);

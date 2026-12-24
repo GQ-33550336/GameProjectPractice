@@ -1,10 +1,19 @@
-# 雨停前请签收 · v0.3
+# 雨停前请签收 · v0.4
 
 汐见市的最后一班邮差，每轮只能签收三件包裹中的一件。根据清单和邮戳找出黑信，决定交给谁，再用剩余行动力出牌。
 
+## 新版试玩
+
+[下载 Windows x64 八站版](RainPost-Windows-v0.4.zip)，完整解压后运行 RainPost.exe。选「开始投递」体验新增站点。已有 v0.3 存档选择「继续」仍沿用原来的五站流程，通关记录保留。开始新局会替换未完成的投递。请勿用旧版载入八站存档。
+
+1. 便利店胜利获得 3 枚邮票，街角事件结束另得 2 枚。深夜花店出售三张随机卡、花草药包、勿忘我花符，或可移除一张牌。花符在此后每场战斗前两轮各加 2 盾。库存和购买随进度保存，离店后无法返回。
+2. 分拣或邮车支线结束后，依次挑战无人车站和倒影街区。倒影有 48 点生命，基础攻击 6。每轮只记录最后成功打出的牌。伤害变成下轮追加攻击，防御变成下轮护盾，查验使下轮邮戳模糊一轮。用抽牌或治疗收尾可以避免反噬。
+3. 雨夜咖啡馆每局选一次。热可可恢复 15 点生命，整理邮包只强化所选牌的一张副本，报纸额外公开剧场首轮的一件包裹。听完店长的故事并收下信可恢复 5 点生命，同时改变最终对白。
+4. 最后一站是雨幕剧场。牌组页标明花符和强化效果，战斗中悬停带加号的牌查看加成。
+
 ## 星夜界面与三层架构
 
-[下载扇形手牌试玩版](RainPost-Windows-v0.3-Fan.zip)。本包使用仓库自带场景和控件，保留旧版 RainPost-Windows-v0.3.zip 供对照。
+[旧版扇形手牌试玩包](RainPost-Windows-v0.3-Fan.zip)。本包使用仓库自带场景和控件，保留旧版 RainPost-Windows-v0.3.zip 供对照。
 
 战斗中从底部扇形手牌选择一张。鼠标悬停可抬起并查看牌名、费用、效果和使用条件，点击出牌。查验牌需要再点包裹，右键可取消。战后选牌也支持悬停查看。
 
@@ -23,7 +32,7 @@ Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 RainPost.exe
 - 鼠标点击手牌或包裹。先点查验牌或查验券，再点未知包裹，右键取消选择。
 - 教学首轮，1 号带医院邮戳，排除黑信。将 2 或 3 号转交夏弥，打出两张「加急投递」和一张「防水包装」，结束回合后生命应为 47，对手剩 12。
 - 空格结束回合，Esc 暂停，M 静音，Alt + Enter 切换全屏。
-- 从便利店经随机事件抵达岔路。分拣中心用 A / S / D，邮车用 A / D 或左右键。支线持续 30 秒，之后前往无人车站和雨幕剧场。
+- 从便利店经随机事件和花店抵达岔路。分拣中心用 A / S / D，邮车用 A / D 或左右键。支线持续 30 秒，之后经无人车站、倒影街区和咖啡馆前往雨幕剧场。
 - 自动存档保存在 %USERPROFILE%\AppData\LocalLow\Shiomii\雨停前请签收\delivery-v3.sqlite。中途退出可从当前节点开头继续，战斗和小游戏会重新开始。
 
 ## 工程
@@ -58,6 +67,6 @@ Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 RainPost.exe
 
 ### 构建与验证
 
-使用 Unity 的命令行参数 `-batchmode -nographics -quit -projectPath <工程目录> -executeMethod DeliveryBuild.Smoke` 生成测试版。先把环境变量 RAINPOST_OUTPUT 设到独立的测试输出目录。运行其中的 RainPost.exe 会在后台跑两条支线、写入截图并退出。检查 Player.log 中的 Combat OK、LAYERS_OK、REGRESSION_OK、FAN_OK 和 SMOKE_OK。流程脚本读取隐藏包裹答案并推进时间，只验证可达性，无法衡量真实玩家胜率。
+使用 Unity 的命令行参数 `-batchmode -nographics -quit -projectPath <工程目录> -executeMethod DeliveryBuild.Smoke` 生成测试版。先把环境变量 RAINPOST_OUTPUT 设到独立的测试输出目录。运行其中的 RainPost.exe 会在后台跑两条支线、写入截图并退出。检查 Player.log 中的 Combat OK、LAYERS_OK、REGRESSION_OK、FAN_OK、NIGHT_OK 和 SMOKE_OK。流程脚本读取隐藏包裹答案并推进时间，只验证可达性，无法衡量真实玩家胜率。
 
 正式版清除 RAINPOST_OUTPUT 后通过菜单 Build Windows x64 构建，或用相同命令改为 DeliveryBuild.Build。发布前确认产物没有 RAINPOST_TESTS。角色来自本仓库，摄影、卡面、字体、音效和 TextMesh Pro 相关说明见 Notices。

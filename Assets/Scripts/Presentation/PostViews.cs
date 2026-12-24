@@ -25,7 +25,7 @@ namespace RainPost {
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
         string scene=main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
-            fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
+            fight?(game.fight.Enemy==3?"City":game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
             map&&game.run.step>=3?"Rail":"City";
         string path=Tex("LocalArt/"+scene)?"LocalArt/"+scene:"Art/"+scene;
         if(scene=="Shop"&&Tex("LocalArt/Shop"))
@@ -63,9 +63,9 @@ namespace RainPost {
         Icon("heart",73,39,26,Red);Txt(112,24,120,56,game.run.hp+" / 50",21,Paper,Left,true);
         Icon("ticket",257,39,26,Gold);Txt(294,24,168,56,"查验券  "+game.run.tickets+" / 3",20,Paper,Left);
         Txt(490,24,210,56,"道具  ·  "+Catalog.Relics[game.run.relic].title,20,Muted,Left);
-        string bonus=game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
+        string bonus=game.run.Flower?"邮票 × "+game.run.stamps:game.run.upgrade>0?Combat.Name(game.run.upgrade)+"＋":game.run.cafe==3?"首轮额外查验":game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
         Txt(688,24,210,56,bonus,19,Jade,Left);
-        Txt(916,24,300,56,"已投递  "+game.run.step+" / 5     ·     "+Clock(game.elapsed),20,Paper);
+        Txt(916,24,300,56,"已投递  "+game.run.Progress+" / "+game.run.Total+"     ·     "+Clock(game.elapsed),20,Paper);
         Txt(1215,24,182,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
         if(Shortcut(1405,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
     }

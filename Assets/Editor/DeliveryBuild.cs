@@ -25,7 +25,7 @@ public static class DeliveryBuild {
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         PlayerSettings.companyName="Shiomii";
         PlayerSettings.productName="雨停前请签收";
-        PlayerSettings.bundleVersion="0.3.0";
+        PlayerSettings.bundleVersion="0.4.0";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;

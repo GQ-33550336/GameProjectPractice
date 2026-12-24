@@ -1,3 +1,6 @@
 雨停前请签收 · 竖版卡牌
 Assets/Resources/PostalCards/1.png 至 15.png 为本项目使用 OpenAI 图像生成工具绘制的邮局主题插画。金边、星形角饰及悬停说明由游戏界面绘制。
 Cards.txt 对应原有图标及验票机图案。
+
+Art/NightStops.png 为项目使用 OpenAI 图像生成工具制作的深夜花店、倒影街区、雨夜咖啡馆插画。
+Art/Florist.png 为参考本项目白栞立绘风格重绘的花店店员，由 OpenAI 图像生成工具制作。

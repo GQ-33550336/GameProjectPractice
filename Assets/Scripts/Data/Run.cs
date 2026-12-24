@@ -12,6 +12,15 @@ namespace RainPost {
         public List<int> deck=new List<int>(Catalog.StarterDeck);
         public string id=Guid.NewGuid().ToString("N"),phase="Intro",route="",grade="",stats="",when="";
         public bool skip,win;
+        // Preserve the five original milestone IDs in SQLite. Stops inserted
+        // between milestones use flags, so an existing battle never changes.
+        public bool expanded,flowerDone,mirrorDone;
+        public int stamps,sold,removed,mirrorRounds,cafe,upgrade;
+        public bool Flower => expanded && step==2 && !flowerDone;
+        public bool Mirror => expanded && step==4 && !mirrorDone;
+        public bool Cafe => expanded && step==4 && mirrorDone && cafe==0;
+        public int Progress => step+(expanded?((flowerDone?1:0)+(mirrorDone?1:0)+(cafe>0?1:0)):0);
+        public int Total => expanded?8:5;
         public float seconds;
         public Run Copy()
         {
@@ -23,12 +32,18 @@ namespace RainPost {
         }
         public void Validate(string key,int rev) {
             if(version!=3||id!=key||revision!=rev||step<0||step>5||hp<1||hp>50||tickets<0||tickets>3
-               ||deck==null||deck.Count<10||deck.Count>12||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||ev<0||ev>=Catalog.Events.Count||relic<0||relic>=Catalog.Relics.Count
+               ||deck==null||deck.Count<(removed>0?9:10)||deck.Count>(expanded?15:12)||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||ev<0||ev>=Catalog.Events.Count||relic<0||relic>=Catalog.Relics.Count
                ||rounds==null||rounds.Length!=3||!new HashSet<string>{"Intro","Map","Inside","Choose","Relic","Letter","Receipt"}.Contains(phase)
                ||phase=="Choose"&&(offers==null||offers.Length!=3||Array.Exists(offers,a=>!Catalog.Cards.TryGetValue(a,out var card)||!card.reward))
                ||step==5&&phase!="Letter"||step>=3&&!Catalog.SupportsRoute(route))
                 throw new InvalidDataException("存档格式异常或版本不兼容。");
+            if(stamps<0||stamps>5||sold<0||sold>63||cafe<0||cafe>4||
+                removed!=0&&(!expanded||step<2||!Catalog.Cards.ContainsKey(removed))||
+                upgrade!=0&&(!deck.Contains(upgrade)||cafe!=2)||cafe==2&&upgrade==0||
+                expanded&&(step>2&&!flowerDone||step==5&&(!mirrorDone||cafe==0)||cafe>0&&!mirrorDone))
+                throw new InvalidDataException("站点或牌组记录异常。");
             var test=new List<int>(deck);
+            if(removed!=0)test.Add(removed);
             foreach(int card in Catalog.StarterDeck)if(!test.Remove(card))throw new InvalidDataException("存档的牌组不完整。");
         }
     }

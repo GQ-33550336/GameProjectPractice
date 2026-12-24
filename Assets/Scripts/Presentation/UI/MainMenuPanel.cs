@@ -30,7 +30,7 @@ namespace RainPost
             if(Shortcut(1410,24,game.muted?"mute":"sound","M"))game.ToggleMute();
             if(Shortcut(1494,24,"exit","退出"))Application.Quit();
             if(Click(105,792,300,78))game.Open(Modal.Credits);
-            Txt(115,815,540,38,"制作与素材   /   DEMO   v0.3",17,Hover(105,792,300,78)?Gold:Muted,Left);
+            Txt(115,815,540,38,"制作与素材   /   DEMO   v0.4",17,Hover(105,792,300,78)?Gold:Muted,Left);
             Txt(1040,815,475,38,"H  投递记录     F1  玩法说明     Alt + Enter  全屏",17,Paper,Right);
         }
     }

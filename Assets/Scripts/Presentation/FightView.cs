@@ -12,7 +12,11 @@ namespace RainPost {
         bool teaching=f.Turn==1&&f.Enemy==0&&!game.run.skip;
         bool inspect=battle.aim!=-1;
         Shade(0,0,479,525,Fade(Night,.64f));
-        if(f.Enemy==1)Photo("Cards/16",98,87,245,245,Gold);
+        if(f.Enemy==3){
+            ImageUV(new Rect(0,0,422,359),Tex("Art/NightStops"),new Rect(.335f,.493f,.33f,.505f),Color.white);
+            Box(430,333,1045,80,Fade(Black,.85f),8);
+        }
+        else if(f.Enemy==1)Photo("Cards/16",98,87,245,245,Gold);
         else pages.Actor(f.Enemy==0?1:2,-61,5,555,.52f);
         Shade(0,249,422,110,Night,true,true);
         Box(0,359,422,158,Night);
@@ -49,7 +53,10 @@ namespace RainPost {
         else if(teaching&&!f.Signed)hint="1 号没有黑信，选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
-        Txt(437,355,1028,55,hint,21,Paper);
+        if(f.Enemy==3){
+            Txt(441,333,1020,39,f.Forecast,22,Gold,Center,true);
+            Txt(441,371,1020,38,(f.Echo==""?"":"本轮倒影 · "+f.Echo+"     ")+hint,18,Paper);
+        }else Txt(437,355,1028,55,hint,21,Paper);
         if(Btn(463,424,280,60,"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,f.TicketBlock()=="")){battle.Ticket();}
         if(Btn(785,424,295,60,"自己签收","stamp",2,battle.parcel>=0))game.Queue(()=>battle.Sign(true));
         if(Btn(1101,424,335,60,"转交对手","arrow",1,battle.parcel>=0))game.Queue(()=>battle.Sign(false));
@@ -100,7 +107,8 @@ namespace RainPost {
             Slot(i,n,out var center,out float angle);
             bool chosen=battle.aim==i;
             if(chosen)center.y-=32;
-            Ink.PostalCard(f.Hand[i],center,180,angle,f.CardBlock(i)=="",chosen);
+            Ink.PostalCard(f.Hand[i],center,180,angle,f.CardBlock(i)=="",chosen||f.EnhancedIndex==i);
+            if(f.EnhancedIndex==i)Txt(center.x-70,center.y-145,42,41,"＋",32,Gold,Center,true);
         }
         if(hot<0)return;
         Slot(hot,n,out var pos,out _);
@@ -110,10 +118,11 @@ namespace RainPost {
         float x=pos.x>800?46:1174;
         Sheet(x,657,380,194);
         Border(x,657,380,194,Gold,12,2);
-        Txt(x+21,666,223,48,Combat.Name(id),27,Gold,Left,true);
+        Txt(x+21,666,223,48,Combat.Name(id)+(hot==f.EnhancedIndex?"＋":""),27,Gold,Left,true);
         Txt(x+238,666,120,48,Combat.Cost(id)+" 行动力",20,Jade,Right);
         Line(x+20,717,x+360,717,1,Gold);
-        Txt(x+21,721,338,81,Combat.Desc(id),21,Paper,Left);
+        bool enhanced=hot==f.EnhancedIndex;
+        Txt(x+21,721,338,81,Combat.Desc(id)+(enhanced?"\n＋"+Combat.Bonus(id):""),enhanced?17:21,Paper,Left);
         string prompt=battle.aim==hot?"已选中 · 点击包裹查验":Combat.Targeted(id)?"点击后选择包裹":"点击出牌";
         Txt(x+21,801,338,40,reason==""?prompt:reason,18,reason==""?Jade:Red,Left);
         if(Click(0,606,1600,294))game.Queue(()=>battle.PickCard(hot));

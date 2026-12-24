@@ -42,6 +42,15 @@ namespace RainPost
 
         public static void RunAll()
         {
+            var night=new GameManager(new DataManager(new Repository()),new SilentAudio(),false);
+            night.Resume(new Run{expanded=true,step=2,phase="Inside",stamps=5,hp=47});
+            night.Buy(3);night.Buy(3);
+            Check(night.run.hp==50&&night.run.stamps==4,"shop health and limit");
+            night.Buy(0);night.Buy(4);
+            Check(night.run.stamps==2&&night.run.deck.Count==11,"insufficient stamps");
+            night.Resume(new Run{expanded=true,step=4,route="Sort",flowerDone=true,mirrorDone=true,phase="Inside",hp=38});
+            night.Rest(1);night.Rest(2,1);
+            Check(night.run.hp==50&&night.run.cafe==1&&night.run.upgrade==0,"cafe one choice");
             var data = typeof(Run).Assembly;
             var business = typeof(GameManager).Assembly;
             var presentation = typeof(UIManager).Assembly;

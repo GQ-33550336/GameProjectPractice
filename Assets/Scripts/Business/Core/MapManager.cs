@@ -8,7 +8,7 @@ namespace RainPost
         {
             var next = current.Copy();
             next.phase = "Inside";
-            if (next.step == 2) next.route = preview == 3 ? "Van" : "Sort";
+            if (next.step == 2 && !next.Flower) next.route = preview == 3 ? "Van" : "Sort";
             return next;
         }
 
