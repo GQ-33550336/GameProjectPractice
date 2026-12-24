@@ -68,6 +68,12 @@ namespace RainPost
         {
             Begin();
             var overlay = game.modal;
+            if(overlay==Modal.Characters||overlay==Modal.Draw||overlay==Modal.Bag){
+                Active=!game.Busy;
+                overlayPanel.Draw();
+                End();
+                return;
+            }
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
             if(game.view!=View.Title)pages.Background();
             drawScreen();

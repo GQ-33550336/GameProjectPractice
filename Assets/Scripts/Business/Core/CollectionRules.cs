@@ -1,5 +1,10 @@
 using System;
 namespace RainPost {
+    public readonly struct DrawAward {
+        public readonly int item;
+        public readonly bool duplicate;
+        public DrawAward(int item,bool duplicate=false){this.item=item;this.duplicate=duplicate;}
+    }
     public static class CollectionRules {
         public const int MaxLevel=5;
         public static int Cost(int level)=>level*5;
@@ -16,18 +21,18 @@ namespace RainPost {
             return (cleared+(r.win?5:0),cleared/2+(r.win?3:0));
         }
         // Draws are local and use earned stamps only. Duplicates have a fixed page value.
-        public static string Draw(CollectionData c,Random rng){
+        public static DrawAward Draw(CollectionData c,Random rng){
             if(c.stamps<1)throw new InvalidOperationException();
             c.stamps--;
             int roll=rng.Next(++c.pity>=10?20:100);
-            if(roll>=20){c.pages+=3;return "成长书页 ×3";}
+            if(roll>=20){c.pages+=3;return new DrawAward(0);}
             c.pity=0;
             int i=rng.Next(3),bit=1<<i;
             bool weapon=roll<12;
             bool duplicate=weapon?c.OwnsWeapon(i):c.OwnsSkin(i);
             if(weapon)c.weapons|=bit;else c.skins|=bit;
             if(duplicate)c.pages+=10;
-            return (weapon?"专武 · "+NightData.Weapons[i]:"时装 · "+NightData.Outfits[i])+(duplicate?"  转 10 页":"");
+            return new DrawAward((weapon?2:5)+i,duplicate);
         }
     }
 }

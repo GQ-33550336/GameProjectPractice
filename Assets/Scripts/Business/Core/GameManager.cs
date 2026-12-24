@@ -28,10 +28,10 @@ namespace RainPost {
         public string error="",loadError="",toast="";
         public bool broken,muted;
         public CollectionData Collection {get;private set;}=new CollectionData();
-        public string[] DrawResults {get;private set;}=Array.Empty<string>();
+        public DrawAward[] DrawResults {get;private set;}=Array.Empty<DrawAward>();
         readonly Random draws=new Random();
         public bool Unlocked(int i)=>i==0||ChallengeUnlocked;
-        void ApplyCollection(CollectionData next,string[] results=null){
+        void ApplyCollection(CollectionData next,DrawAward[] results=null){
             next.revision++;
             try{data.SaveCollection(next);}
             catch(Exception e){Problem(e,()=>ApplyCollection(next,results));return;}
@@ -43,7 +43,7 @@ namespace RainPost {
         public void Draw(int count){
             if(modal!=Modal.Draw||Running||(count!=1&&count!=10)||Collection.stamps<count)return;
             var next=Collection.Copy();
-            var results=new string[count];
+            var results=new DrawAward[count];
             for(int i=0;i<count;i++)results[i]=CollectionRules.Draw(next,draws);
             ApplyCollection(next,results);
         }
@@ -282,7 +282,7 @@ namespace RainPost {
             else if(Running)UI.SetOverlay(Modal.Pause);
         }
         public void Open(Modal m){
-            if(m==Modal.Draw)DrawResults=Array.Empty<string>();
+            if(m==Modal.Draw)DrawResults=Array.Empty<DrawAward>();
             UI.SetOverlay(m,true);
         }
     }

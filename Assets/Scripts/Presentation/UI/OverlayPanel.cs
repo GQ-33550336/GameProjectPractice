@@ -9,6 +9,7 @@ namespace RainPost
         bool legend;
         public OverlayPanel(PostViews pages) : base(pages) {
             game.UI.OverlayChanged+=m=>{
+                if(m==Modal.Draw)details=false;
                 if(m==Modal.Rules)legend=game.view==View.Map&&game.run?.trip!=null;
             };
         }
@@ -72,14 +73,17 @@ namespace RainPost
 
         int deckPage;
         public override void Draw(){
+            switch(game.modal){
+                case Modal.Characters:Characters();return;
+                case Modal.Draw:Recruit();return;
+                case Modal.Bag:Bag();return;
+            }
             Box(0,0,1600,900,Fade(Black,.82f));
             Sheet(285,94,1030,710);
             string title="",body="";
             switch(game.modal){
                 case Modal.Settings:Settings();return;
-                case Modal.Characters:Characters();return;
-                case Modal.Draw:Recruit();return;
-                case Modal.Bag:Bag();return;
+
                 case Modal.Redirect:Redirect();return;
                 case Modal.Pause:
                     Brush(300,135,1000,110,"暂停投递",66,Paper);
