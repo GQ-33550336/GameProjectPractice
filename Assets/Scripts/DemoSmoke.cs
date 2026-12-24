@@ -21,6 +21,16 @@ namespace RainPost {
     }
     partial void StartTests(){StartCoroutine(Exercise());}
     int paints;
+    bool recording;
+    int castCount;
+    IEnumerator RecordPlay(){
+        recording=true;
+        game.battle.PickCard(0);
+        for(int i=0;i<40;i++)yield return Snap(View.Fight,"Cast"+i.ToString("D2"));
+        recording=false;
+        if(game.fight.EnemyHp!=26||castCount!=1)throw new Exception("attack animation");
+        game.Home();game.Resume(game.available);
+    }
     void CheckScreen(View expected){
         if(game.view!=expected||game.modal!=Modal.None)throw new Exception(expected+" got "+game.view+" "+game.modal+" "+game.error);
     }
@@ -71,21 +81,34 @@ namespace RainPost {
         NightTests.Run();
         Debug.Log("REGRESSION_OK");
         yield return Snap(View.Home);
+        game.battle.CardPlayed+=(id,index,count,offensive)=>castCount++;
         for(int branch=2;branch<=3;branch++){
             game.Fresh();yield return Snap(View.Intro);
             var r=game.run.Copy();r.seed=214;r.ev=1;game.ToMap(r);yield return Snap(View.Map);
             game.GoOut();game.Escape();game.Escape();game.Home();game.Resume(game.available);
             yield return Snap(View.Fight);
+            if(branch==2)yield return RecordPlay();
+            castCount=0;
             Ink.TestPointer=new Vector2(850,801);
             yield return Snap(View.Fight,"Hover");
             Ink.TestClick=true;
             yield return null;yield return null;
             if(game.battle.aim!=3||game.fight.Hand.Count!=5)throw new Exception("overlap target");
+            if(castCount!=0)throw new Exception("inspection played before selection");
+            yield return new WaitForSecondsRealtime(.26f);
+            yield return Snap(View.Fight,"Drawer");
             Ink.TestPointer=new Vector2(798,801);Ink.TestClick=true;
             yield return null;yield return null;
             if(game.fight.Shield!=5||game.fight.Hand.Count!=4||game.battle.aim!=-1)
                 throw new Exception("expected one defensive card");
             Ink.TestPointer=null;
+            game.Home();game.Resume(game.available);
+            if(castCount!=1)throw new Exception("shield animation");
+            yield return Press(1480,310);
+            yield return new WaitForSecondsRealtime(.27f);
+            yield return Press(1340,315);
+            yield return Press(1440,500);
+            if(!game.fight.Signed||game.fight.EnemyHp!=24)throw new Exception("tutorial parcel");
             game.Home();game.Resume(game.available);
             Debug.Log("FAN_OK");
             BattleTest();yield return Snap(View.Choose);game.TakeChoice();
@@ -118,6 +141,31 @@ namespace RainPost {
             game.Select(0);game.TakeChoice();game.GoOut();
             yield return Snap(View.Fight,"Mirror");
             if(game.fight.Enemy!=3||game.fight.Shield!=4)throw new Exception("mirror entry");
+            yield return Press(1480,310);
+            yield return new WaitForSecondsRealtime(.27f);
+            yield return Snap(View.Fight,"MirrorMail");
+            if(game.fight.Tickets>0){
+                yield return Press(1360,444);
+                yield return Press(1350,245);
+                if(game.fight.Known[0]==0)throw new Exception("drawer inspection");
+            }
+            yield return Press(1350,315);
+            yield return Press(1450,500);
+            if(!game.fight.Signed||game.fight.Self||game.fight.SignedIndex!=1)throw new Exception("drawer sign");
+            yield return new WaitForSecondsRealtime(.27f);
+            yield return Press(1390,580);
+            if(game.fight.Turn!=2)throw new Exception("drawer turn");
+            game.Home();game.Resume(game.available);
+            int index=game.fight.Hand.IndexOf(1);
+            if(index<0)index=game.fight.Hand.IndexOf(2);
+            if(index>=0){
+                game.battle.PickCard(index);
+                yield return new WaitForSecondsRealtime(.11f);
+                yield return Snap(View.Fight,"MirrorPlay");
+                if(game.fight.LastCard==0)throw new Exception("forecast");
+                game.Home();game.Resume(game.available);
+            }
+            Debug.Log("MIRROR_UI_OK");
             BattleTest();game.GoOut();yield return Snap(View.Cafe);
             yield return Press(1350,branch==2?420:715);
             yield return Snap(View.Cafe,branch==2?"Deck":"Story");

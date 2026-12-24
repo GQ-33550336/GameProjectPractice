@@ -22,7 +22,7 @@ namespace RainPost
                     if(Btn(570,621,460,66,"返回主菜单","home"))game.Open(Modal.QuitRun);
                     return;
                 case Modal.Rules:
-                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n医院邮戳排除黑信，漏雨标签排除明信片。联单两件中恰有一封黑信。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nEsc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
+                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n医院邮戳排除黑信，漏雨标签排除明信片。联单两件中恰有一封黑信。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nP 展开或收起包裹    ·    Esc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
                 case Modal.Deck:
                     title="本局牌组";foreach(int i in Catalog.Cards.Keys){int n=game.run.deck.FindAll(v=>v==i).Count;if(n>0)body+=Combat.Name(i)+" ×"+n+"    /    "+Combat.Cost(i)+" 费     "+Combat.Desc(i)+"\n";}
                     if(game.run.upgrade>0)body+="强化一张 "+Combat.Name(game.run.upgrade)+" · "+Combat.Bonus(game.run.upgrade)+"\n";

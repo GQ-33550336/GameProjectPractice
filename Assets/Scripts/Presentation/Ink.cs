@@ -34,6 +34,7 @@ namespace RainPost {
         static readonly Dictionary<Type,Stack<Graphic>> pool = new Dictionary<Type,Stack<Graphic>>();
         static readonly Dictionary<(int,int),Sprite> shapes = new Dictionary<(int,int),Sprite>();
         static Texture2D gradient;
+        static Material burnMaterial,mirrorMaterial;
 
         public static void Setup(Transform parent)
         {
@@ -76,6 +77,8 @@ namespace RainPost {
             textures.Clear();
             Cue = null;
             UnityEngine.Object.Destroy(gradient);
+            UnityEngine.Object.Destroy(burnMaterial);
+            UnityEngine.Object.Destroy(mirrorMaterial);
             foreach(var font in new[]{normal,brush}) if(font!=null){
                 foreach(var t in font.atlasTextures) UnityEngine.Object.Destroy(t);
                 UnityEngine.Object.Destroy(font.material);
@@ -214,6 +217,7 @@ namespace RainPost {
         {
             if(!texture)return;
             var image=Node<RawImage>(area,c,angle);
+            if(image.material!=image.defaultMaterial)image.material=null;
             image.texture=texture;
             image.uvRect=uv;
         }
@@ -247,6 +251,25 @@ namespace RainPost {
                 pressed=false;return true;
             }
             return false;
+        }
+        public static void OpponentArt(Texture2D art,Vector2 center,Vector2 size,float tilt,Color flash){
+            if(!mirrorMaterial)mirrorMaterial=new Material(Resources.Load<Shader>("MirrorArt"));
+            float fraction=Mathf.Min(1,size.y*art.width/(size.x*art.height));
+            mirrorMaterial.SetFloat("_Fraction",fraction);
+            // UGUI culls zero-alpha vertices before the shader runs.
+            flash.a=.1f+.9f*flash.a;
+            var image=Node<RawImage>(new Rect(center-size/2,size),flash,tilt);
+            image.texture=art;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=mirrorMaterial;
+        }
+        public static void BurningCard(int id,Vector2 center,float width,float progress){
+            if(!burnMaterial)burnMaterial=new Material(Resources.Load<Shader>("BurningLetter"));
+            var size=new Vector2(width,width*5/3);
+            var image=Node<RawImage>(new Rect(center-size/2,size),Fade(Color.white,.05f+.95f*progress));
+            image.material=burnMaterial;
+            image.texture=Tex("PostalCards/"+id);
+            image.uvRect=new Rect(0,0,1,1);
         }
         public static void PostalCard(int id,Vector2 center,float width,float angle,bool usable,bool highlight)
         {

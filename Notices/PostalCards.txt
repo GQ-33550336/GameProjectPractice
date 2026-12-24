@@ -4,3 +4,6 @@ Cards.txt 对应原有图标及验票机图案。
 
 Art/NightStops.png 为项目使用 OpenAI 图像生成工具制作的深夜花店、倒影街区、雨夜咖啡馆插画。
 Art/Florist.png 为参考本项目白栞立绘风格重绘的花店店员，由 OpenAI 图像生成工具制作。
+
+Art/RainFlorist.png、Art/RainCafe.png 和 Art/RainEcho.png 为本地预览版使用 OpenAI 图像生成工具以白栞原始立绘为唯一画风参考绘制的透明人物立绘。
+Inspector.png 取自本项目 codex/companions-random-map 分支 f58767f。

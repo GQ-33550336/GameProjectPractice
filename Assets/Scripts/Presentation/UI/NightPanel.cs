@@ -15,10 +15,15 @@ namespace RainPost
         }
         public override void Draw(){
             Box(0,0,1600,900,Fade(Black,.8f));
-            if(Shop)ImageUV(new Rect(0,0,534,900),Tex("Art/Florist"),new Rect(0,0,1,1),Color.white);
-            else ImageUV(new Rect(0,0,534,900),Tex("Art/NightStops"),new Rect(.668f,0,.331f,1),Color.white);
-            Shade(320,0,220,900,Black,true);
-            Shade(0,586,535,314,Black,true,true);
+            if(Shop)Photo("Art/City",0,0,640,900,Fade(Color.white,.46f));
+            else ImageUV(new Rect(0,0,640,900),Tex("Art/NightStops"),
+                new Rect(.668f,.17f,.331f,.83f),Fade(Color.white,.42f));
+            Shade(290,0,352,900,Black,true);
+            float width=Shop?692:622;
+            ImageUV(new Rect(273-width/2,104,width,width*1.5f),Tex(Shop?"Art/RainFlorist":"Art/RainCafe"),
+                new Rect(0,0,1,1),Color.white);
+            Shade(0,530,621,286,Black,true,true);
+            Box(0,816,621,84,Black);
             Box(0,0,1600,89,Fade(Black,.8f));
             pages.RunBar();
             Brush(42,676,465,87,Shop?"深夜花店":"雨夜咖啡馆",59,Paper,Left);

@@ -13,6 +13,7 @@ namespace RainPost {
         this.cast=cast;
 
     }
+    internal Texture2D OpponentArt(int enemy) => enemy==1?Tex("Inspector"):enemy==3?Tex("Art/RainEcho"):cast[enemy==0?1:2];
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
 

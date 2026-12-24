@@ -40,7 +40,11 @@ namespace RainPost
             bool left = Input.GetKeyDown(KeyCode.A) || driving && Input.GetKeyDown(KeyCode.LeftArrow);
             bool right = Input.GetKeyDown(KeyCode.D) || driving && Input.GetKeyDown(KeyCode.RightArrow);
             int button = left ? 0 : Input.GetKeyDown(KeyCode.S) ? 1 : right ? 2 : -1;
-            game.Tick(Time.unscaledDeltaTime, Input.GetKeyDown(KeyCode.Escape), Input.GetKeyDown(KeyCode.M),
+            float dt=Time.unscaledDeltaTime;
+#if RAINPOST_TESTS
+            if(recording)dt=1f/30;
+#endif
+            game.Tick(dt, Input.GetKeyDown(KeyCode.Escape), Input.GetKeyDown(KeyCode.M),
                 (right ? 1 : 0) - (left ? 1 : 0), button, Input.GetMouseButtonDown(1), Input.GetKeyDown(KeyCode.Space));
         }
 
