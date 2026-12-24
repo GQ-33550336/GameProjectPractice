@@ -221,11 +221,20 @@ namespace RainPost {
         }
 
         void Recruit(){
+            var results=game.DrawResults;
+            if(results!=shown){
+                shown=results;
+                revealStart=DeliveryTime;
+                rewardIndex=-1;
+                lead=0;
+                for(int i=1;i<results.Length;i++)
+                    if(results[i].item>results[lead].item)lead=i;
+            }
+            if(game.PresentingDraw){
+                if(Delivery(results))return;
+            }
             Sky(banner);
             Header("star","星夜邮递");
-            var results=game.DrawResults;
-            if(results!=shown){shown=results;revealStart=Time.unscaledTime;}
-            float age=Time.unscaledTime-revealStart;
             bool enabled=Active;
             if(details)Active=false;
             if(results.Length==0){
@@ -260,12 +269,11 @@ namespace RainPost {
                 if(ActionButton(651,137,298,"返回奖池",true,false))game.Open(Modal.Draw);
                 for(int i=0;i<results.Length;i++){
                     int id=results[i].item;
-                    float t=Mathf.SmoothStep(0,1,(age-i*.065f)*5);
-                    float x=results.Length==1?680:164+i%5*258,y=(results.Length==1?319:230+i/5*228)+22*(1-t);
+                    float x=results.Length==1?680:164+i%5*258,y=results.Length==1?319:230+i/5*228;
                     Box(x,y,240,211,InkBlue,7);
-                    Shade(x,y,240,211,Fade(Tone(id),t*.89f),true,true);
-                    Border(x,y,240,211,id==0?Muted:Gold,7,id==0?1:3);
-                    if(t<.5f){Icon("mail",x+88,y+68,64,Gold);continue;}
+                    Shade(x,y,240,211,Fade(Rarity(id),.67f),true,true);
+                    Border(x,y,240,211,Rarity(id),7,id==0?1:3);
+                    Star(x+21,y+21,id==0?4:8,Rarity(id));
                     ItemArt(id,x+64,y+8,112);
                     Txt(x,y+121,240,40,NameOf(id),22,Paper,Center,true);
                     Txt(x,y+162,240,35,id==0?"× 3":results[i].duplicate?"重复  ·  转为 10 书页":Categories[Category(id)]+"  ·  已获得",18,Gold);

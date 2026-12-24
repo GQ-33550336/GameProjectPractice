@@ -78,6 +78,10 @@ namespace RainPost {
             burnMaterial=null;
             foreach(var face in inserts.Values){face.Release();UnityEngine.Object.Destroy(face);}
             inserts.Clear();
+            for(int i=0;i<mailLayers.Length;i++){
+                if(mailLayers[i])UnityEngine.Object.Destroy(mailLayers[i]);
+                mailLayers[i]=null;
+            }
             if(strikeMaterial!=null)UnityEngine.Object.Destroy(strikeMaterial);
             strikeMaterial=null;
             if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
@@ -169,7 +173,7 @@ namespace RainPost {
             tr.sizeDelta=r.size;
             tr.anchoredPosition=new Vector2(r.center.x,-r.center.y);
             tr.localRotation=Quaternion.Euler(0,0,-angle);
-            item.color=color;
+            item.color=ArtLight==1?color:Color.Lerp(Fade(Black,color.a),color,ArtLight);
             return item;
         }
 
@@ -323,6 +327,18 @@ namespace RainPost {
             image.material=flashMaterial;
         }
 
+        static readonly Material[] mailLayers=new Material[11];
+        public static void DeliveryLayer(int index,Rect area,float rotation,Color tint,float time,float flap=0,float age=-1){
+            if(!mailLayers[index])mailLayers[index]=new Material(Resources.Load<Shader>("RainDelivery"));
+            var m=mailLayers[index];
+            m.SetVector("_Cue",new Vector4(time,flap,age,index));
+            m.SetVector("_Hue",new Vector4(tint.r,tint.g,tint.b,tint.a));
+            var image=Node<RawImage>(area,Color.white,rotation);
+            image.uvRect=new Rect(0,0,1,1);
+            image.texture=Texture2D.whiteTexture;
+            image.material=m;
+        }
+        public static float ArtLight=1;
         static Material strikeMaterial;
         public static void StrikeLight(float time, int style, EnemyStrike attack,Vector4 eyes)
         {

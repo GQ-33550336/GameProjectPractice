@@ -147,6 +147,29 @@ namespace RainPost {
         yield return null;yield return null;
         Ink.TestPointer=Vector2.zero;
     }
+    IEnumerator CaptureDelivery(){
+        bool record=Environment.GetEnvironmentVariable("MAIL_PREVIEW")=="1";
+        string folder=Path.Combine(Application.dataPath,"..","Delivery");
+        if(record)Directory.CreateDirectory(folder);
+        int fps=record?24:12;
+        int frames=0,tail=0;
+        while(tail<fps*2&&frames<fps*32){
+            OverlayPanel.CaptureClock=frames/(float)fps;
+            yield return new WaitForEndOfFrame();
+            if(!game.PresentingDraw)tail++;
+            string label=frames==2*fps?"Flight":frames==4*fps?"Opening":frames==5*fps?"Award":frames==14*fps?"Rare":null;
+            if(record||label!=null){
+                var tex=ScreenCapture.CaptureScreenshotAsTexture();
+                if(record)File.WriteAllBytes(Path.Combine(folder,frames.ToString("D4")+".jpg"),tex.EncodeToJPG(94));
+                if(label!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",label+".png"),tex.EncodeToPNG());
+                Destroy(tex);
+            }
+            frames++;
+        }
+        OverlayPanel.CaptureClock=-1;
+        if(game.PresentingDraw||frames<fps*16)throw new Exception("delivery sequence");
+        Debug.Log("DELIVERY_OK frames "+frames);
+    }
     IEnumerator OfficeTests(){
         var store=new DataManager(new PostStore(dbPath));
         var c=store.Collection();
@@ -165,13 +188,20 @@ namespace RainPost {
         yield return Press(112,408);yield return CaptureModal(Modal.Draw,"XiaBanner");
         yield return Press(109,614);yield return CaptureModal(Modal.Draw,"FinalBanner");
         yield return Press(154,799);yield return CaptureModal(Modal.Draw,"Rates");
-        yield return Press(843,614);yield return Press(1368,801);yield return new WaitForSecondsRealtime(.95f);yield return CaptureModal(Modal.Draw,"TenDraw");
+        yield return Press(843,614);OverlayPanel.CaptureClock=0;
+        yield return Press(1368,801);
+        if(!game.PresentingDraw||store.Collection().stamps!=7)throw new Exception("delivery not committed");
+        game.Draw(1);
+        yield return CaptureDelivery();
+        yield return CaptureModal(Modal.Draw,"TenDraw");
         c=store.Collection();
         if(c.stamps!=7||game.DrawResults.Length!=10||(c.weapons|c.skins)==0)throw new Exception("ten draws");
         game.Draw(10);
         if(game.Collection.stamps!=7)throw new Exception("overspend");
         yield return Press(1055,808);
         if(store.Collection().stamps!=6||game.DrawResults.Length!=1)throw new Exception("single draw");
+        yield return Press(1410,54);
+        if(game.PresentingDraw||game.modal!=Modal.Draw||store.Collection().stamps!=6)throw new Exception("skip");
         c=store.Collection();
         yield return Press(801,166);
         if(game.DrawResults.Length!=0||store.Collection().stamps!=6)throw new Exception("back to pool");

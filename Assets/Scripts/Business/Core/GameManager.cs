@@ -29,19 +29,25 @@ namespace RainPost {
         public bool broken,muted;
         public CollectionData Collection {get;private set;}=new CollectionData();
         public DrawAward[] DrawResults {get;private set;}=Array.Empty<DrawAward>();
+        public bool PresentingDraw {get;private set;}
+        public void SkipDelivery()=>PresentingDraw=false;
+#if RAINPOST_TESTS
+        readonly Random draws=new Random(16);
+#else
         readonly Random draws=new Random();
+#endif
         public bool Unlocked(int i)=>i==0||ChallengeUnlocked;
         void ApplyCollection(CollectionData next,DrawAward[] results=null){
             next.revision++;
             try{data.SaveCollection(next);}
             catch(Exception e){Problem(e,()=>ApplyCollection(next,results));return;}
             Collection=next;
-            if(results!=null)DrawResults=results;
+            if(results!=null){DrawResults=results;PresentingDraw=true;}
             if(modal==Modal.Problem)UI.SetOverlay(results==null?Modal.Characters:Modal.Draw);
             Sfx(results==null?"stamp":"bonus");
         }
         public void Draw(int count){
-            if(modal!=Modal.Draw||Running||(count!=1&&count!=10)||Collection.stamps<count)return;
+            if(PresentingDraw||modal!=Modal.Draw||Running||(count!=1&&count!=10)||Collection.stamps<count)return;
             var next=Collection.Copy();
             var results=new DrawAward[count];
             for(int i=0;i<count;i++)results[i]=CollectionRules.Draw(next,draws);
@@ -272,6 +278,7 @@ namespace RainPost {
         }
         public void Escape(){
             if(finishing)return;
+            if(PresentingDraw){SkipDelivery();return;}
             if(modal==Modal.Rules||modal==Modal.Credits||modal==Modal.Deck){UI.SetOverlay(UI.Previous);return;}
             if(modal==Modal.Redirect){battle.Confirm(false);return;}
             if(modal==Modal.QuitRun){UI.SetOverlay(Modal.Pause);return;}
@@ -282,7 +289,7 @@ namespace RainPost {
             else if(Running)UI.SetOverlay(Modal.Pause);
         }
         public void Open(Modal m){
-            if(m==Modal.Draw)DrawResults=Array.Empty<DrawAward>();
+            if(m==Modal.Draw){DrawResults=Array.Empty<DrawAward>();PresentingDraw=false;}
             UI.SetOverlay(m,true);
         }
     }
