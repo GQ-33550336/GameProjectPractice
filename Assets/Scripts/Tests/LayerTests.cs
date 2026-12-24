@@ -32,7 +32,9 @@ namespace RainPost
             }
             public void Recover(string id, int revision, string json) => throw new Exception();
             public int Finishes;
-            public void Finish(string id, string json, int revision, bool pending, bool storyClear) => Finishes++;
+            public CollectionData ReadCollection()=>new CollectionData();
+            public void SaveCollection(CollectionData value){ }
+            public void Finish(string id, string json, int revision, bool pending, bool storyClear, CollectionData rewards) => Finishes++;
             public bool StoryCleared()=>false;
             public List<string> ListHistory(int limit) => new List<string>();
         }

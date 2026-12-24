@@ -104,7 +104,7 @@ namespace RainPost {
             Line(1118,628,1522,628,1,Gold);
             Photo("NightRun/P"+J.partner,1105,655,141,189,Color.white,ScaleMode.ScaleToFit);
             Txt(1250,661,295,42,"同行  /  "+Partners[J.partner],24,Gold);
-            Txt(1238,709,315,40,Powers[J.partner],18,Paper);
+            Txt(1238,709,315,40,CollectionRules.Power(game.Collection,J.partner),18,Paper);
             if(Btn(1260,771,268,54,"伙伴与行囊","star",0,true,20))party=true;
         }
         void Party(){
@@ -117,7 +117,7 @@ namespace RainPost {
                 if(Btn(x,353,218,49,Partners[i]+(i==J.partner?" · 同行":""),"",i==member?2:0))member=i;
             }
             bool can=(J.team&(1<<member))!=0;
-            Txt(715,426,750,55,Powers[member],26,Gold);
+            Txt(715,426,750,55,CollectionRules.Power(game.Collection,member),26,Gold);
             if(Btn(868,485,436,55,can?(member==J.partner?"正在同行":"设为同行伙伴"):J.mode==RunMode.Story?(member==1?"剧情第 2 关获胜后加入":"通关剧情后永久解锁"):"第 "+(member==1?6:11)+" 层挑战胜利后解锁","",1,can&&member!=J.partner))game.Queue(()=>game.Equip(member));
             Txt(713,562,756,64,"背包   /   "+string.Join("    ",J.items.Select(i=>Names[i])),20,Paper);
             Txt(713,625,756,97,"遗物   /   "+string.Join("    ",J.charms.Select(i=>Names[i]))+"   "+Catalog.Relics[R.relic].title,20,Jade);

@@ -12,6 +12,8 @@ namespace RainPost
             Sheet(190,136,1220,621);
             Obj(game.run.win?"letter":"rain",728,165,144);
             Brush(200,315,1200,130,game.run.win?"雨停了，信送到了":"投递中断",81,Gold);
+            var loot=CollectionRules.Loot(game.run);
+            if(loot.pages>0)Txt(250,424,1100,42,$"带回邮局     成长书页 +{loot.pages}      招募邮票 +{loot.stamps}",21,Gold);
             Txt(250,466,1100,55,Summary(game.run),23,Paper);
             if(game.run.StoryClear)Txt(260,536,1080,47,"永久解锁    /    夏弥、弥生与挑战模式",24,Jade);
             else Txt(260,536,1080,47,(game.run.trip==null?"三战回合    "+string.Join("  /  ",game.run.rounds):"同行  "+NightData.Partners[game.run.trip.partner])+"      ·      "+game.run.when,20,Muted);

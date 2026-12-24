@@ -26,6 +26,7 @@ namespace RainPost {
     public class Journey {
         public const int Floors=16;
         public RunMode mode;
+        [NonSerialized] public CollectionData collection;
         public int Length=>mode==RunMode.Story?StoryRoute.Length:Floors;
         public int money=30,max=50,team=1,partner,enemy,revisionShop,sold,bonus,earned,variant;
         public Stop stop;
@@ -45,7 +46,9 @@ namespace RainPost {
     }
     public static class NightData {
         public static readonly string[] Partners={"白栞","夏弥","弥生"};
-        public static readonly string[] Powers={"每战首次查验免券","每轮首张攻击牌伤害 +3","每轮开始护盾 +3"};
+        public static readonly string[] Skills={"洞察邮戳","恶作剧快递","命运改签"};
+        public static readonly string[] Weapons={"月光放大镜","晴空信号弹","终幕假面"};
+        public static readonly string[] Outfits={"月下归信","晴雨之间","剧场余晖"};
         public static readonly string[] Names={"温热罐装咖啡","应急雨衣","能量汽水","特制放大镜","加急邮票","修正液","晴天玻璃瓶","备用急救箱",
             "停摆的怀表","幸运邮戳","防水邮包","旧式收音机","星光吊坠","黑猫挂件","泛黄的车票"};
         public static readonly string[] Effects={"恢复 10 生命","获得 15 护盾","行动力 +2","公开首件未知包裹","抽取 2 张牌","本战移除手中首张异常牌","造成 18 点伤害","恢复 20 生命",

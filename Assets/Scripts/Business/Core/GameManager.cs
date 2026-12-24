@@ -27,6 +27,39 @@ namespace RainPost {
         public readonly List<Run> history=new List<Run>();
         public string error="",loadError="",toast="";
         public bool broken,muted;
+        public CollectionData Collection {get;private set;}=new CollectionData();
+        public string[] DrawResults {get;private set;}=Array.Empty<string>();
+        readonly Random draws=new Random();
+        public bool Unlocked(int i)=>i==0||ChallengeUnlocked;
+        void ApplyCollection(CollectionData next,string[] results=null){
+            next.revision++;
+            try{data.SaveCollection(next);}
+            catch(Exception e){Problem(e,()=>ApplyCollection(next,results));return;}
+            Collection=next;
+            if(results!=null)DrawResults=results;
+            if(modal==Modal.Problem)UI.SetOverlay(results==null?Modal.Characters:Modal.Draw);
+            Sfx(results==null?"stamp":"bonus");
+        }
+        public void Draw(int count){
+            if(modal!=Modal.Draw||Running||(count!=1&&count!=10)||Collection.stamps<count)return;
+            var next=Collection.Copy();
+            var results=new string[count];
+            for(int i=0;i<count;i++)results[i]=CollectionRules.Draw(next,draws);
+            ApplyCollection(next,results);
+        }
+        public void Improve(int i,bool skin){
+            if(modal!=Modal.Characters||Running||i<0||i>2||!Unlocked(i))return;
+            var next=Collection.Copy();
+            if(skin){
+                if(!next.OwnsSkin(i))return;
+                next.wearing^=1<<i;
+            }else{
+                int cost=CollectionRules.Cost(next.levels[i]);
+                if(next.levels[i]>=CollectionRules.MaxLevel||next.pages<cost)return;
+                next.pages-=cost;next.levels[i]++;
+            }
+            ApplyCollection(next);
+        }
         public bool PendingSave { get; private set; }
         public bool ChallengeUnlocked { get; private set; }
         public bool finishing => clock.Finishing;
@@ -68,6 +101,7 @@ namespace RainPost {
             State.Publish(null);available=null;broken=false;loadError="";clock.ClearResult();
             Go(View.Home);
             try{
+                Collection=data.Collection();
                 ChallengeUnlocked=data.StoryCleared();
                 available = data.Load();
                 if(ChallengeUnlocked && available?.trip?.mode==RunMode.Story)available.trip.team=7;
@@ -103,6 +137,7 @@ namespace RainPost {
 #endif
         public void Resume(Run r){
             if(r==null||r.trip?.mode==RunMode.Challenge&&!ChallengeUnlocked)return;
+            if(r.trip!=null)r.trip.collection=Collection;
             clock.Restore(r.seconds);
             State.Publish(r);
             var screen = Scenes.Resolve(r);
@@ -199,10 +234,17 @@ namespace RainPost {
         }
         void Finish(Run r,bool win){
             r.win=win;r.seconds=elapsed;r.when=DateTime.Now.ToString("yyyy.MM.dd  HH:mm");
+            var loot=CollectionRules.Loot(r);
+            CollectionData next=null;
+            if(loot.pages>0){
+                next=Collection.Copy();
+                next.pages+=loot.pages;next.stamps+=loot.stamps;next.revision++;
+            }
             Action finish=null;
             finish=()=>{
-                try{data.Finish(r,PendingSave);}
+                try{data.Finish(r,PendingSave,next);}
                 catch(Exception ex){Problem(ex,finish);return;}
+                if(next!=null)Collection=next;
                 ChallengeUnlocked|=r.StoryClear;
                 if(!PendingSave)available=null;
                 PendingSave=false;
@@ -231,12 +273,16 @@ namespace RainPost {
         public void Escape(){
             if(finishing)return;
             if(modal==Modal.Rules||modal==Modal.Credits||modal==Modal.Deck){UI.SetOverlay(UI.Previous);return;}
+            if(modal==Modal.Redirect){battle.Confirm(false);return;}
             if(modal==Modal.QuitRun){UI.SetOverlay(Modal.Pause);return;}
             if(modal==Modal.Problem){if(retry==null)Home();return;}
             if(modal!=Modal.None){UI.SetOverlay(Modal.None);return;}
             if(view==View.History||view==View.End){Home();return;}
             if(Running)UI.SetOverlay(Modal.Pause);
         }
-        public void Open(Modal m){UI.SetOverlay(m,true);}
+        public void Open(Modal m){
+            if(m==Modal.Draw)DrawResults=Array.Empty<string>();
+            UI.SetOverlay(m,true);
+        }
     }
 }

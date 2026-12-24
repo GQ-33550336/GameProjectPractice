@@ -147,6 +147,51 @@ namespace RainPost {
         yield return null;yield return null;
         Ink.TestPointer=Vector2.zero;
     }
+    IEnumerator OfficeTests(){
+        var store=new DataManager(new PostStore(dbPath));
+        var c=store.Collection();
+        if(c.pages!=13||c.stamps!=17)throw new Exception("story loot "+c.pages+" / "+c.stamps);
+        yield return Press(1531,56);yield return CaptureModal(Modal.Settings,"Settings");game.Escape();
+        yield return Press(1195,56);yield return CaptureModal(Modal.Bag,"Bag");game.Escape();
+        yield return Press(1279,56);yield return CaptureModal(Modal.Draw,"Recruit");
+        yield return Press(980,646);yield return new WaitForSecondsRealtime(.95f);yield return CaptureModal(Modal.Draw,"TenDraw");
+        c=store.Collection();
+        if(c.stamps!=7||game.DrawResults.Length!=10||(c.weapons|c.skins)==0)throw new Exception("ten draws");
+        game.Draw(10);
+        if(game.Collection.stamps!=7)throw new Exception("overspend");
+        yield return Press(593,647);
+        if(store.Collection().stamps!=6||game.DrawResults.Length!=1)throw new Exception("single draw");
+        c=store.Collection();
+        game.Escape();yield return Press(1111,56);yield return CaptureModal(Modal.Characters,"Characters");
+        yield return Press(818,676);
+        if(store.Collection().levels[0]!=2||game.Collection.pages!=c.pages-5)throw new Exception("level up");
+        game.Escape();
+        var owned=store.Collection();owned.skins=7;owned.weapons=7;owned.revision++;
+        store.SaveCollection(owned);game.Home();game.Open(Modal.Characters);
+        yield return Press(1085,677);
+        if(!store.Collection().Dressed(0))throw new Exception("skin");
+        game.Escape();game.StartMode(RunMode.Challenge);game.Travel(0);
+        if(game.fight.Ap!=4||game.fight.Manifest==""||!game.fight.UseTicket(0)||game.fight.Shield!=2)throw new Exception("bai skill");
+        game.Home();game.StartMode(RunMode.Challenge);game.Equip(2);game.Travel(0);
+        var f=game.fight;
+        if(f.Shield!=6||f.Manifest!=""||f.Contents.Count!=0||f.Clue!=""||f.Marks[0]!="普通包装")throw new Exception("hidden mail");
+        yield return Press(1480,311);yield return new WaitForSecondsRealtime(.3f);
+        yield return Snap(View.Fight,"Sealed");
+        game.battle.PickParcel(0);game.battle.Sign(true);
+        yield return CaptureModal(Modal.Redirect,"Redirect");
+        yield return Press(994,640);
+        if(!f.Signed||f.Self||f.Redirects!=1)throw new Exception("redirect");
+        game.Home();
+        for(int seed=0;seed<60;seed++){
+            var j=new Journey{partner=1,team=7,collection=owned};
+            var x=new Combat(3,seed,Combat.StarterDeck,trip:j);
+            x.Sign(0,false);
+            if(x.Known[0]!=Combat.Black)continue;
+            if(x.Hand.Count!=6||x.EnemyHp!=13)throw new Exception("xia bonus");
+            Debug.Log("OFFICE_OK");yield break;
+        }
+        throw new Exception("no black");
+    }
     IEnumerator ModeTests(){
         var store=new DataManager(new PostStore(dbPath));
         yield return Press(320,584);
@@ -328,9 +373,9 @@ namespace RainPost {
             yield return Tap(1490,133);
             yield return Tap(850,801);
             if(played!=0||game.battle.aim!=3)throw new Exception("inspection selection");
-            yield return Tap(1350,204);
+            yield return Tap(1350,239);
             if(played!=1||enemy||game.fight.Known[0]==0)throw new Exception("inspection cast");
-            yield return Tap(1350,289);
+            yield return Tap(1350,311);
             yield return Tap(1480,503);
             if(!game.fight.Signed||game.fight.Self)throw new Exception("forward parcel");
             yield return Tap(570,801);
@@ -374,6 +419,7 @@ namespace RainPost {
             game.Home();
         }
         yield return ModeTests();
+        yield return OfficeTests();
         Debug.Log("SMOKE_OK");Application.Quit();
     }
  }

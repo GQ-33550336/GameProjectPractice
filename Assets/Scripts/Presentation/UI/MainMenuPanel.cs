@@ -27,10 +27,12 @@ namespace RainPost
                 if(Click(106,636,428,96))game.Queue(()=>game.Resume(game.available));
             }
             if(game.loadError!="")Txt(115,704,540,76,game.broken?"存档无法读取。保存新进度时会先备份。":"读取失败，点击“新的游戏”重试。",19,Red,Left);
-            if(Shortcut(1242,24,"history","H",KeyCode.H))game.Queue(game.ShowHistory);
-            if(Shortcut(1326,24,"book","F1",KeyCode.F1))game.Open(Modal.Rules);
-            if(Shortcut(1410,24,game.muted?"mute":"sound","M"))game.ToggleMute();
-            if(Shortcut(1494,24,"exit","退出"))Application.Quit();
+            if(Shortcut(1074,24,"drama","角色"))game.Open(Modal.Characters);
+            if(Shortcut(1158,24,"package","背包"))game.Open(Modal.Bag);
+            if(Shortcut(1242,24,"star","抽卡"))game.Open(Modal.Draw);
+            if(Shortcut(1326,24,"history","H",KeyCode.H))game.Queue(game.ShowHistory);
+            if(Shortcut(1410,24,"book","F1",KeyCode.F1))game.Open(Modal.Rules);
+            if(Shortcut(1494,24,"gear","设置"))game.Open(Modal.Settings);
             if(Click(105,792,300,78))game.Open(Modal.Credits);
             Txt(115,815,540,38,"制作与素材   /   DEMO   v0.3",17,Hover(105,792,300,78)?Gold:Muted,Left);
             Txt(1040,815,475,38,"H  投递记录     F1  玩法说明     Alt + Enter  全屏",17,Paper,Right);

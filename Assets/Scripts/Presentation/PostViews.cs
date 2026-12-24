@@ -7,6 +7,8 @@ namespace RainPost {
     internal PagePresenter Actions { get; }
     readonly GameManager game;
     readonly Texture2D[] cast;
+    internal Texture2D Skin(int who)=>Tex("Skins/P"+who);
+    internal Texture2D Art(int who)=>game.Collection.Dressed(who)&&Skin(who)?Skin(who):cast[who];
     internal readonly PortraitDirector portraits;
     public PostViews(GameManager game, Texture2D[] cast){
         this.game=game;
@@ -15,10 +17,14 @@ namespace RainPost {
         portraits=new PortraitDirector(game);
 
     }
-    internal Texture2D EnemyArt(int enemy) => enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : cast[enemy==0?1:2];
+    internal Texture2D EnemyArt(int enemy) => enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
 
+        if(Art(who)!=cast[who]){
+            ImageUV(new Rect(x,y,w,w*1.5f*fraction),Art(who),new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
+            return;
+        }
         portraits.Draw(who,cast[who],new Rect(x,y,w,w*1.5f*fraction),0,Color.clear,alpha,fraction);
 
     }

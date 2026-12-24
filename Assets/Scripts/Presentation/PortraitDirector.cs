@@ -18,7 +18,7 @@ namespace RainPost {
         }
         public void Draw(int who,Texture2D art,Rect rect,float angle,Color flash,float alpha=1,float fraction=1){
             float now=game.now,t=now-entry;
-            if(game.view==View.Home&&Click(rect.x+180,rect.y+18,rect.width*.58f,610)){
+            if(game.view==View.Home&&game.modal==Modal.None&&Mouse.y>105&&Click(rect.x+180,rect.y+18,rect.width*.58f,610)){
                 greeting=now;game.Sfx("select");
             }
             if(game.view==View.Intro&&line!=game.UI.Dialog){line=game.UI.Dialog;greeting=now;}

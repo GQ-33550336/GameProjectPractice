@@ -23,6 +23,13 @@ namespace RainPost
             sound = new PostAudio(gameObject);
             game = new GameManager(new DataManager(new PostStore(dbPath)), sound, PlayerPrefs.GetInt("Mute", 0) == 1);
             game.MuteChanged += muted => { PlayerPrefs.SetInt("Mute", muted ? 1 : 0); PlayerPrefs.Save(); };
+            AudioListener.volume=PlayerPrefs.GetInt("PostVolume",100)/100f;
+#if !RAINPOST_TESTS && !UNITY_EDITOR
+            if(PlayerPrefs.HasKey("PostWidth")){
+                int width=PlayerPrefs.GetInt("PostWidth");
+                Screen.SetResolution(width,width*9/16,PlayerPrefs.GetInt("PostFull")==1);
+            }
+#endif
             Ink.Setup(transform);
             Ink.Cue = sound.Play;
             ui = new UIManager(game,cast);
@@ -36,7 +43,7 @@ namespace RainPost
         bool ConfirmClose()
         {
             if(!game.Running||!game.PendingSave)return true;
-            if(game.Busy||game.finishing||game.modal==Modal.Problem)return false;
+            if(game.Busy||game.finishing||game.modal==Modal.Problem||game.modal==Modal.Redirect)return false;
             closing=true;
             game.Open(Modal.QuitRun);
             return false;

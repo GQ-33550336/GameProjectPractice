@@ -4,7 +4,7 @@ using static RainPost.Ink;
 
 namespace RainPost
 {
-    public sealed class OverlayPanel : BasePanel
+    public sealed partial class OverlayPanel : BasePanel
     {
         bool legend;
         public OverlayPanel(PostViews pages) : base(pages) {
@@ -76,6 +76,11 @@ namespace RainPost
             Sheet(285,94,1030,710);
             string title="",body="";
             switch(game.modal){
+                case Modal.Settings:Settings();return;
+                case Modal.Characters:Characters();return;
+                case Modal.Draw:Recruit();return;
+                case Modal.Bag:Bag();return;
+                case Modal.Redirect:Redirect();return;
                 case Modal.Pause:
                     Brush(300,135,1000,110,"暂停投递",66,Paper);
                     if(Btn(570,281,460,66,"继续游戏","play",1))game.Escape();
@@ -86,7 +91,7 @@ namespace RainPost
                     return;
                 case Modal.Rules:
                     if(legend){title="地图图鉴";Legend();break;}
-                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n医院邮戳排除黑信，漏雨标签排除明信片。联单两件中恰有一封黑信。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nEsc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
+                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n白栞同行时可在右侧包裹栏阅读清单与线索。夏弥强化黑信，弥生可改签。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nEsc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
                 case Modal.Deck:
                     title="本局牌组";var entries=new System.Collections.Generic.List<string>();foreach(int i in Catalog.Cards.Keys){int n=game.run.deck.FindAll(v=>v==i).Count;if(n>0)entries.Add(Combat.Name(i)+" ×"+n+"    /    "+Combat.Cost(i)+" 费     "+Combat.Desc(i));}
                     if(game.run.relic>0)entries.Add(Catalog.Relics[game.run.relic].title+"    "+Catalog.Relics[game.run.relic].description);

@@ -104,7 +104,7 @@ namespace RainPost
         }
 
         /// <summary>A repeated finish never consumes a different, newer run.</summary>
-        public void Finish(string runId, string historyJson, int expectedRevision = -1, bool pending = false, bool storyClear = false)
+        public void Finish(string runId, string historyJson, int expectedRevision = -1, bool pending = false, bool storyClear = false, CollectionData rewards = null)
         {
             Validate(runId, 0, historyJson);
             lock (Gate)
@@ -126,6 +126,7 @@ namespace RainPost
                         db.Exec("DELETE FROM active WHERE slot=1 AND run_id=? AND revision=?", runId, revision);
                         if (db.Changes != 1) throw Conflict();
                     }
+                    if (rewards!=null) WriteCollection(db,rewards);
                     if (storyClear)
                     {
                         db.Exec("CREATE TABLE IF NOT EXISTS milestones(name TEXT PRIMARY KEY)");
@@ -133,6 +134,43 @@ namespace RainPost
                     }
                 });
             }
+        }
+
+        public CollectionData ReadCollection()
+        {
+            lock(Gate)
+            using(var db=new Database(path))
+            {
+                using(var table=db.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='collection'"))
+                    if(!table.Next())return new CollectionData();
+                using(var row=db.Query("SELECT revision,payload,digest FROM collection WHERE slot=1")){
+                    if(!row.Next())return new CollectionData();
+                    string json=row.Text(1);
+                    if(row.Text(2)!=Digest("collection",row.Int(0),json))throw Damaged();
+                    var value=UnityEngine.JsonUtility.FromJson<CollectionData>(json);
+                    if(value==null||value.revision!=row.Int(0)||value.levels?.Length!=3)throw Damaged();
+                    return value;
+                }
+            }
+        }
+
+        public void SaveCollection(CollectionData value)
+        {
+            lock(Gate)
+            using(var db=new Database(path))db.Write(()=>WriteCollection(db,value));
+        }
+
+        static void WriteCollection(Database db,CollectionData value)
+        {
+            db.Exec("CREATE TABLE IF NOT EXISTS collection(slot INTEGER PRIMARY KEY CHECK(slot=1),revision INTEGER,payload TEXT,digest TEXT)");
+            string json=UnityEngine.JsonUtility.ToJson(value);
+            using(var row=db.Query("SELECT revision,payload FROM collection WHERE slot=1")){
+                bool exists=row.Next();
+                int revision=exists?row.Int(0):0;
+                if(exists&&revision==value.revision&&row.Text(1)==json)return;
+                if(revision+1!=value.revision)throw Conflict();
+            }
+            db.Exec("INSERT OR REPLACE INTO collection VALUES(1,?,?,?)",value.revision,json,Digest("collection",value.revision,json));
         }
 
         public bool StoryCleared()

@@ -61,7 +61,20 @@ namespace RainPost
             LastDeal = game.now;
             game.Sfx("turn");
         }
-        public void Sign(bool self) { if(Strike==null)Act(fight.Sign(parcel,self),"stamp"); }
+        public bool OriginalSelf {get;private set;}
+        public void Sign(bool self) {
+            if(Strike!=null||fight.Done||fight.Signed)return;
+            if(fight.Redirects>0&&parcel>=0&&fight.Known[parcel]==0){
+                OriginalSelf=self;game.Open(Modal.Redirect);return;
+            }
+            Act(fight.Sign(parcel,self),"stamp");
+        }
+        public void Confirm(bool change){
+            if(game.modal!=Modal.Redirect)return;
+            game.UI.SetOverlay(Modal.None);
+            if(change)fight.Redirect();
+            Act(fight.Sign(parcel,OriginalSelf^change),"stamp");
+        }
         public void Item(int slot){if(Strike==null&&!fight.Done)Act(fight.UseItem(slot),"bonus");}
         public void Ticket() { if(Strike!=null)return; aim = aim == -2 ? -1 : -2; parcel = -1; }
     public int parcel { get => game.UI.Parcel; private set => game.UI.Parcel=value; }

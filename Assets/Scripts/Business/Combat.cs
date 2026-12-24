@@ -167,7 +167,7 @@ namespace RainPost
             string error = TicketBlock();
             if (error.Length == 0) error = TargetBlock(target);
             if (error.Length != 0) return Reject(error);
-            if(FreeCheck){freeUsed=true;Pulse++;}else Tickets--;
+            if(FreeCheck){checksUsed++;Guard(CollectionRules.Guard(Stats));Pulse++;}else Tickets--;
             Inspect(target);
             Message = $"查验券 · {target + 1} 号是{ItemName(Known[target])}";
             return true;
@@ -221,7 +221,11 @@ namespace RainPost
             switch (item)
             {
                 case Black:
-                    if (!self) HitEnemy(8);
+                    if (!self && Trip?.partner==1){
+                        HitEnemy(8+CollectionRules.Damage(Stats));Pulse++;
+                        if(!Done)Draw(1);
+                    }
+                    else if (!self) HitEnemy(8);
                     else if (!refused) HitPlayer(8);
                     break;
                 case Postcard:
@@ -238,6 +242,7 @@ namespace RainPost
                     break;
             }
             string result = ItemDesc(item, self);
+            if(item==Black&&!self&&Trip?.partner==1)result="恶作剧快递 · 伤害 "+(8+CollectionRules.Damage(Stats))+(Done?"":"，抽 1 张");
             if (refused) result = "拒绝签收抵消了伤害";
             if (item == Postcard)
             {
@@ -292,7 +297,6 @@ namespace RainPost
         {
             if(playing&&!attacked){
                 attacked=true;
-                if(Trip?.partner==1){amount+=3;Pulse++;}
                 if(heavy)amount=Math.Max(0,amount-3);
             }
             int before=EnemyHp;
@@ -362,7 +366,7 @@ namespace RainPost
             Array.Clear(Revealed, 0, 3);
             for (int i = 0; i < 3; i++) Labels[i] = "普通包装";
             int m;
-            bool teaching = Tutorial && Turn == 1;
+            bool teaching = ReadsMail && Tutorial && Turn == 1;
             if (teaching) m = 0;
             else if (Phase) m = Opponent.secondPhase[phaseTurns++ % Opponent.secondPhase.Length];
             else m = Opponent.Manifest(Roll(1, Opponent.manifests.Length));
@@ -381,6 +385,7 @@ namespace RainPost
                 hidden = row.Items;
                 stamp = row.Stamps[Roll(3, row.Stamps.Count)];
             }
+            if(!ReadsMail){Manifest=Clue="";Contents=Array.Empty<int>();return;}
             if (stamp < 3)
             {
                 Labels[stamp] = "医院邮戳";

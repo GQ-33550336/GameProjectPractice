@@ -4,14 +4,25 @@ namespace RainPost {
         public Journey Trip { get; private set; }
         public int Pulse { get; private set; }
         public int Injected { get; private set; }
-        public bool FreeCheck=>Trip?.partner==0&&!freeUsed;
-        bool freeUsed,radio,ink,debt,heavy,attacked,playing;
+        CollectionData Stats=>Trip?.collection;
+        public bool ReadsMail=>Trip==null||Trip.partner==0;
+        public int ChecksLeft=>Trip?.partner==0?CollectionRules.Checks(Stats)-checksUsed:0;
+        public bool FreeCheck=>ChecksLeft>0;
+        public int Redirects=>Trip?.partner==2?CollectionRules.Changes(Stats)-changesUsed:0;
+        public int Preview(int slot)=>Redirects>0&&slot>=0&&slot<3?hidden[slot]:0;
+        internal void Redirect(){
+            changesUsed++;Pulse++;
+            Guard(CollectionRules.ChangeShield(Stats));
+        }
+        int checksUsed,changesUsed;
+        bool radio,ink,debt,heavy,attacked,playing;
         int anomalies;
         void RoundPowers(){
             if(Trip==null)return;
             radio=Trip.charms.Contains(11);
             ink=heavy=attacked=false;
-            if(Trip.partner==2){Shield+=3;Pulse++;}
+            if(Trip.partner==2&&Stats?.OwnsWeapon(2)==true){Shield+=6;Pulse++;}
+            if(Trip.partner==0&&Stats?.OwnsWeapon(0)==true){Ap++;Pulse++;}
             if(Turn==1){
                 if(Trip.charms.Contains(8))Ap++;
                 if(Trip.charms.Contains(10))Shield+=8;

@@ -9,7 +9,9 @@ namespace RainPost
         bool Read(out string json, out string id, out int revision);
         void Save(string id, int revision, string json, bool newGame = false);
         void Recover(string id, int revision, string json);
-        void Finish(string id, string json, int revision, bool pending, bool storyClear);
+        CollectionData ReadCollection();
+        void SaveCollection(CollectionData value);
+        void Finish(string id, string json, int revision, bool pending, bool storyClear, CollectionData rewards);
         bool StoryCleared();
         List<string> ListHistory(int limit);
     }
@@ -57,6 +59,9 @@ namespace RainPost
             store.Save(run.id, run.revision, JsonUtility.ToJson(run));
         }
 
-        public void Finish(Run run,bool pending=false) => store.Finish(run.id, JsonUtility.ToJson(run), run.revision, pending, run.StoryClear);
+        public CollectionData Collection()=>store.ReadCollection();
+        public void SaveCollection(CollectionData value)=>store.SaveCollection(value);
+        public void Finish(Run run,bool pending=false,CollectionData rewards=null) =>
+            store.Finish(run.id, JsonUtility.ToJson(run), run.revision, pending, run.StoryClear,rewards);
     }
 }

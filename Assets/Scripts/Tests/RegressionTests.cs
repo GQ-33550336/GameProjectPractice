@@ -198,6 +198,19 @@ namespace RainPost
             data.Start(next,false);
             data.Finish(letter);
             Check(data.Load().id==next.id&&data.StoryCleared(),"repeated signature preserves challenge");
+            var profile=data.Collection();
+            profile.weapons=profile.skins=7;
+            profile.pity=9;
+            CollectionRules.Draw(profile,new System.Random(145));
+            Check(profile.stamps==9&&profile.pity==0&&profile.pages==10,"guaranteed duplicate");
+            profile.revision++;
+            data.SaveCollection(profile);
+            var failedRun=next.Copy();failedRun.step=6;failedRun.hp=0;
+            var rewards=CollectionRules.Loot(failedRun);
+            Check(rewards.pages==6&&rewards.stamps==3,"loss rewards");
+            var award=profile.Copy();award.pages+=rewards.pages;award.stamps+=rewards.stamps;award.revision++;
+            data.Finish(failedRun,false,award);data.Finish(failedRun,false,award);
+            Check(data.Collection().pages==16&&data.Collection().stamps==12&&data.Load()==null,"atomic rewards");
             Debug.Log("STORY_SLOT_OK");
         }
     }
