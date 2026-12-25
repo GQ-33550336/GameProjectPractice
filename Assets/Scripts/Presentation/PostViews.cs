@@ -24,20 +24,17 @@ namespace RainPost {
 
     }
     internal Texture2D EnemyArt(int enemy) => enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
-    float greeted=-10;
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
-
-        if(Art(who)!=cast[who]){
-            bool home=game.view==View.Home;
-            if(home&&Click(815,149,490,648))greeted=Time.unscaledTime;
-            float age=Time.unscaledTime-greeted;
-            var art=Art(who,home&&age<1.6f?"action_greeting":home&&Mathf.Repeat(Time.unscaledTime,9)>6?"expr_relieved":"standard");
-            ImageUV(new Rect(x,y+4*Mathf.Sin(Time.unscaledTime*1.8f),w,w*art.height/art.width*fraction),art,new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
+        var art=Art(who);
+        var rect=new Rect(x,y,w,w*art.height/art.width*fraction);
+        if(game.view==View.Home||art==cast[who]){
+            // Only the original has the facial landmarks used by PortraitPose.
+            portraits.Draw(who,art,rect,0,Color.clear,alpha,fraction,game.Collection.Equipped(who)<0);
             return;
         }
-        portraits.Draw(who,cast[who],new Rect(x,y,w,w*1.5f*fraction),0,Color.clear,alpha,fraction);
-
+        rect.y+=4*Mathf.Sin(Time.unscaledTime*1.8f);
+        ImageUV(rect,art,new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
     }
     public void Background(){
 
@@ -89,7 +86,7 @@ namespace RainPost {
         Txt(490,24,210,56,game.run.trip==null?"道具  ·  "+Catalog.Relics[game.run.relic].title:"星邮币   "+game.run.trip.money,20,Muted,Left);
         string bonus=game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
         Txt(688,24,210,56,bonus,19,Jade,Left);
-        Txt(916,24,300,56,"已投递  "+game.run.step+" / "+(game.run.trip?.Length??5)+"     ·     "+Clock(game.elapsed),20,Paper);
+        Txt(916,24,300,56,"已投递  "+game.run.step+" / "+(game.run.trip?.Length??5),20,Paper);
         Txt(1215,24,182,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
         if(Shortcut(1405,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
     }

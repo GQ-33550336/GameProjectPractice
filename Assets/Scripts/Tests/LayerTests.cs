@@ -82,10 +82,10 @@ namespace RainPost
             game.Open(Modal.Deck);
             game.Tick(12,false,false,0,-1,false,false);
             game.Escape();
-            Check(game.modal == Modal.Pause && game.elapsed == 1 && game.now == 1, "paused clock");
+            Check(game.modal == Modal.Pause && game.now == 1, "paused clock");
             game.Escape();
             game.Tick(2,false,false,0,-1,false,false);
-            Check(game.elapsed == 3 && game.now == 3, "resume clock");
+            Check(game.now == 3, "resume clock");
             var staged=new GameManager(new DataManager(repository),new SilentAudio(),false);
             staged.StartMode(RunMode.Story);
             staged.ExitIntro(false);

@@ -76,7 +76,6 @@ namespace RainPost {
         public bool ChallengeUnlocked { get; private set; }
         public bool finishing => clock.Finishing;
         public float now => clock.Now;
-        public float elapsed => clock.Elapsed;
         public float toastEnd => clock.ToastEnd;
         public int preview => UI.Preview;
         public int choice => UI.Choice;
@@ -150,7 +149,7 @@ namespace RainPost {
         public void Resume(Run r){
             if(r==null||r.trip?.mode==RunMode.Challenge&&!ChallengeUnlocked)return;
             if(r.trip!=null)r.trip.collection=Collection;
-            clock.Restore(r.seconds);
+            clock.ClearResult();
             State.Publish(r);
             var screen = Scenes.Resolve(r);
             if (screen == View.Fight) fight = BattleManager.Start(r);
@@ -165,7 +164,7 @@ namespace RainPost {
         // Every change is staged on a copy. Publish only after a successful commit.
         void Commit(Run next,Action after=null){
             if(next.id!=run.id||next.revision!=run.revision)return;
-            next.revision++;next.seconds=elapsed;
+            next.revision++;
             Action save=null;
             save=()=>{
                 try{
@@ -218,7 +217,6 @@ namespace RainPost {
         public void ReturnHome(){
             if(!PendingSave){Commit(run.Copy(),Home);return;}
             var checkpoint=run.Copy();
-            checkpoint.seconds=elapsed;
             Action save=null;
             save=()=>{
                 try{data.Start(checkpoint,broken);}
@@ -245,7 +243,7 @@ namespace RainPost {
             Commit(next);
         }
         void Finish(Run r,bool win){
-            r.win=win;r.seconds=elapsed;r.when=DateTime.Now.ToString("yyyy.MM.dd  HH:mm");
+            r.win=win;r.when=DateTime.Now.ToString("yyyy.MM.dd  HH:mm");
             var loot=CollectionRules.Loot(r);
             CollectionData next=null;
             if(loot.pages>0){
@@ -273,7 +271,7 @@ namespace RainPost {
             if(queued!=null){var a=queued;queued=null;a();return;}
             if(escape){Escape();return;}
             if(mute)ToggleMute();
-            if(!clock.Advance(dt, modal!=Modal.None, Running))return;
+            if(!clock.Advance(dt, modal!=Modal.None))return;
             if(view==View.Side){side.Advance(dt,move,button);if(side.Finished)PaySide();}
             if(view==View.Fight){
                 if(finishing){if(clock.ResultDue)FinishCombat();}

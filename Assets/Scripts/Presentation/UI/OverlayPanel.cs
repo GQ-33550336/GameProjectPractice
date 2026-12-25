@@ -56,7 +56,7 @@ namespace RainPost
             bool pending=game.PendingSave,replace=game.available!=null||game.broken;
             Brush(320,153,960,92,pending?"保留本次进度？":"返回主菜单？",55,Gold);
             Obj("letter",731,264,138);
-            Txt(338,414,924,59,DisplayText.Checkpoint(game.run)+"   ·   "+DisplayText.Clock(game.elapsed),26,Jade);
+            Txt(338,414,924,59,DisplayText.Checkpoint(game.run),26,Jade);
             string hint=game.broken?"保留时会先备份无法读取的旧存档。":game.available!=null?
                 "保留后将覆盖原进度（"+DisplayText.Checkpoint(game.available)+"）。":"保留后可在主菜单继续本次游戏。";
             Txt(332,489,936,49,pending?hint:"当前进度将自动保存。",23,Paper);

@@ -35,7 +35,7 @@
 
 旧版五站存档可继续原路线。已完成最后签收的玩家进入主菜单时会自动解锁两位伙伴和挑战模式，无需重新通关。选择「新的游戏」即可进入新版剧情或挑战。
 
-剧情对白保存在 Assets/Resources/Letters.json。点击、空格或回车可显示整句并继续，左 Ctrl 按住快进，H 隐藏或还原，右上角可自动、回顾或跳过当前段。选项改变当场对白。首页点击白栞切换招手动作。
+剧情对白保存在 Assets/Resources/Letters.json。点击、空格或回车可显示整句并继续，左 Ctrl 按住快进，H 隐藏或还原，右上角可自动、回顾或跳过当前段。选项改变当场对白。首页点击白栞可互动，原装会抬起信封并眨眼，其他服装轻轻侧身回应。
 
 新地图只显示站点图标。按 F1 或点击「地图图鉴」查看九种站点说明，可切换至「战斗指南」。首页与战斗中的 F1 默认先显示战斗指南。
 
@@ -118,7 +118,7 @@ Windows 10 / 11 x64。完整解压 Windows 试玩压缩包，双击 雨停前.ex
 | --- | --- | --- |
 | 表示层 · 场景和界面 | Presentation | PostViews 绘制背景、立绘和通栏，UIManager 注册和切换各 Panel，Ink 复用 UGUI 和 TMP 控件，PostAudio 实现音频服务 |
 | 业务层 · 场景和 UI 业务 | Business/Core | SceneManager 将 v3 进度映射到单场景内的逻辑页面，MapPresenter 判断路线，PagePresenter 处理翻页、对白和选牌 |
-| 业务层 · 游戏和时间控制 | Business | GameManager 协调流程，TimeManager 统一暂停、用时、提示和结算延迟，小游戏按有效时间处理倒计时和判定。BattleManager 处理战斗创建、结算和奖励，Combat 执行回合规则，BattlePresenter 处理选择和签收 |
+| 业务层 · 游戏和时间控制 | Business | GameManager 协调流程，TimeManager 统一暂停、提示和结算延迟，小游戏按有效时间处理倒计时和判定。BattleManager 处理战斗创建、结算和奖励，Combat 执行回合规则，BattlePresenter 处理选择和签收 |
 | 数据层 · 场景和 UI 数据 | Data | SceneData 保存站点文案与图标，GameConfig、Catalog 保存内容配置，UIState 保存页面、弹窗和交互状态 |
 | 数据层 · 运行状态和存档 | Data | GameState 保存当前 Run，BattleState 保存单场战斗状态，DataManager 校验并序列化，PostStore 实现 ISaveRepository，沿用 SQLite v3 数据库 |
 

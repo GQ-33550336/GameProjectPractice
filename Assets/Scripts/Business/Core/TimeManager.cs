@@ -3,7 +3,6 @@ namespace RainPost
     public sealed class TimeManager
     {
         public float Now { get; private set; }
-        public float Elapsed { get; private set; }
         public float ToastEnd { get; private set; } = -1;
         float? resultAt;
         public bool Finishing => resultAt.HasValue;
@@ -12,17 +11,10 @@ namespace RainPost
         public void ClearResult() => resultAt = null;
         public void ShowToast(float duration) => ToastEnd = Now + duration;
         public void HideToast() => ToastEnd = -1;
-        public void Restore(float seconds)
-        {
-            Elapsed = seconds;
-            ClearResult();
-        }
-
-        public bool Advance(float dt, bool paused, bool running)
+        public bool Advance(float dt, bool paused)
         {
             if (paused) return false;
             Now += dt;
-            if (running) Elapsed += dt;
             return true;
         }
     }

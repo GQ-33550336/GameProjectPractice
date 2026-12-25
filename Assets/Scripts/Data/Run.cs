@@ -12,7 +12,6 @@ namespace RainPost {
         public List<int> deck=new List<int>(Catalog.StarterDeck);
         public string id=Guid.NewGuid().ToString("N"),phase="Intro",route="",grade="",stats="",when="";
         public bool skip,win;
-        public float seconds;
         public Journey trip;
         public bool StoryClear => win && phase=="Letter" && (
             (version==3 && step==5) ||

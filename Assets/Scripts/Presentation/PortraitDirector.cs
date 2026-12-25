@@ -16,7 +16,7 @@ namespace RainPost {
         static float Pulse(float age,float length,float edge){
             return Mathf.SmoothStep(0,1,Mathf.Clamp01(Mathf.Min(age,length-age)/edge));
         }
-        public void Draw(int who,Texture2D art,Rect rect,float angle,Color flash,float alpha=1,float fraction=1){
+        public void Draw(int who,Texture2D art,Rect rect,float angle,Color flash,float alpha=1,float fraction=1,bool rigged=true){
             float now=game.now,t=now-entry;
             if(game.view==View.Home&&game.modal==Modal.None&&Mouse.y>105&&Click(rect.x+180,rect.y+18,rect.width*.58f,610)){
                 greeting=now;game.Sfx("select");
@@ -59,7 +59,13 @@ namespace RainPost {
             // The other eye narrows slightly during a wink. Avoid snapping back to a full stare.
             float other=Mathf.Lerp(eyes,Mathf.Max(hurt,.12f*warmth),wink);
             var face=new Vector4(Mathf.Max(eyes,wink),other,smile,warmth);
-            Portrait(art,rect,angle,flash,alpha,fraction,who,new Vector4(t,who,hello,hurt),face);
+            if(rigged){
+                Portrait(art,rect,angle,flash,alpha,fraction,who,new Vector4(t,who,hello,hurt),face);
+            }else{
+                rect.x+=4*Mathf.Sin(1.24f*t);
+                rect.y+=4*Mathf.Sin(1.87f*t)-hello*15;
+                ImageUV(rect,art,new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha),angle+hello*1.6f);
+            }
             if(game.view==View.Home&&age>=0&&age<1.4f){
                 for(int k=0;k<7;k++){
                     float u=Mathf.Clamp01(age-k*.06f);
