@@ -36,6 +36,19 @@ public static class DeliveryBuild {
         AssetDatabase.SaveAssets();
         Debug.Log("RAINPOST_SETUP_OK");
     }
+    // NPOT dimensions can silently fall back to uncompressed RGBA on Windows.
+    static void CheckStoryTextures(){
+        foreach(var folder in new[]{"ScenesRain","CharacterVariants"}){
+            var paths=Directory.GetFiles("Assets/Resources/"+folder,"*.png",SearchOption.AllDirectories);
+            foreach(var path in paths){
+                var t=AssetDatabase.LoadAssetAtPath<Texture2D>(path.Replace('\\','/'));
+                if(!t || t.format!=TextureFormat.BC7 || t.mipmapCount!=1 ||
+                   (folder=="ScenesRain" ? t.width>1920 || t.height>1080 : t.width!=1024 || t.height!=1536))
+                    throw new Exception($"Check texture import: {path} {t?.width}x{t?.height} {t?.format}");
+            }
+            Debug.Log($"RAIN_TEXTURE {folder} {paths.Length} BC7");
+        }
+    }
     public static void Smoke(){smoke=true;Build();}
     static bool smoke;
     public static void Rebuild(){Setup();Build();}
@@ -45,6 +58,7 @@ public static class DeliveryBuild {
         var dir=Environment.GetEnvironmentVariable("RAINPOST_OUTPUT");
         if(string.IsNullOrEmpty(dir)) dir="Build/Windows";
         Directory.CreateDirectory(dir);
+        if(smoke)CheckStoryTextures();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
         Directory.CreateDirectory(Path.Combine(dir,"Notices"));

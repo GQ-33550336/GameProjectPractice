@@ -3,10 +3,24 @@ guid: c9359dae274645ec8cd6e9391a841dd6
 TextureImporter:
   serializedVersion: 13
   mipmaps:
-    enableMipMap: 1
+    enableMipMap: 0
   nPOTScale: 0
   maxTextureSize: 2048
   textureSettings:
-    filterMode: 2
+    filterMode: 1
     wrapU: 1
     wrapV: 1
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 1908
+    resizeAlgorithm: 0
+    textureFormat: 25
+    textureCompression: 2
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
