@@ -14,11 +14,50 @@ namespace RainPost {
             changesUsed++;Pulse++;
             Guard(CollectionRules.ChangeShield(Stats));
         }
+        // Adapted from 张浚瀚's eight-stop route (450edb3).
+        readonly System.Collections.Generic.List<bool> enhanced=new System.Collections.Generic.List<bool>();
+        public bool Enhanced(int i)=>enhanced[i];
+        public static string Bonus(int id){
+            if(Targeted(id))return "额外查验一件未知包裹";
+            if(Card(id).Has("Draw"))return "额外抽 1 张牌";
+            if(Card(id).Has("Heal"))return "额外恢复 3 点生命";
+            return Defensive(id)?"额外获得 3 点护盾":"额外造成 3 点伤害";
+        }
+        static bool Defensive(int id)=>Card(id).Has("Shield")||Card(id).Has("Protect")||Card(id).Has("Seal");
+        void InspectExtra(){
+            int other=Known.IndexOf(0);
+            if(other>=0)Inspect(other);
+        }
+        void Enhance(int id){
+            if(Targeted(id))InspectExtra();
+            else if(Card(id).Has("Draw"))Draw(1);
+            else if(Card(id).Has("Heal"))Heal(3);
+            else if(Defensive(id))Guard(3);
+            else HitEnemy(3);
+        }
+        int echoCard,echoAttack,echoShield;
+        public string Forecast=>echoCard==0?"倒影会模仿本轮最后一张牌":
+            "下轮 · "+Name(echoCard)+" → "+(Targeted(echoCard)?"遮住邮戳":echoAttack>0?"攻击 +"+echoAttack:echoShield>0?"护盾 +"+echoShield:"无反应");
+        void RecordEcho(int id,int damage,int guard){
+            echoCard=id;
+            echoAttack=Targeted(id)?0:Math.Max(0,damage);
+            echoShield=Targeted(id)||damage>0?0:Math.Max(0,guard);
+        }
+        void ApplyEcho(){
+            if(Enemy!=StoryRoute.Mirror||echoCard==0)return;
+            Attack+=echoAttack;EnemyShield+=echoShield;
+            if(Targeted(echoCard)){
+                if(ReadsMail)Clue="邮戳被冲淡，请用查验牌或券";
+                for(int i=0;i<3;i++)Labels[i]="模糊邮戳";
+            }
+            echoCard=0;
+        }
         int checksUsed,changesUsed;
         bool radio,ink,debt,heavy,attacked,playing;
         int anomalies;
         void RoundPowers(){
             if(Trip==null)return;
+            if(Trip.flowerCharm&&Turn<=2)Shield+=2;
             radio=Trip.charms.Contains(11);
             ink=heavy=attacked=false;
             if(Trip.partner==2&&Stats?.OwnsWeapon(2)==true){Shield+=6;Pulse++;}
@@ -77,7 +116,7 @@ namespace RainPost {
                 case 5:
                     int i=CardsInHand.FindIndex(x=>x>=16&&x<=25);
                     if(i<0)return Reject("手中没有异常邮件");
-                    CardsInHand.RemoveAt(i);ExileCount++;break;
+                    enhanced.RemoveAt(i);CardsInHand.RemoveAt(i);ExileCount++;break;
                 case 6:HitEnemy(18);break;
                 case 7:Heal(20);break;
                 default:return false;

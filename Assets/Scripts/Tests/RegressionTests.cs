@@ -13,6 +13,34 @@ namespace RainPost
             if (!result) throw new InvalidOperationException(label);
         }
 
+        static void NightStops(){
+            var r=NightRoute.Start(214,RunMode.Challenge,true);
+            r.trip.money=150;r.phase="Inside";r.hp=35;r.trip.stop=Stop.Shop;
+            Check(Market.Act(r,Market.Herbs)&&r.hp==45&&!Market.Act(r,Market.Herbs),"herbs");
+            Check(Market.Act(r,Market.FlowerCharm)&&r.trip.money==70&&!Market.Act(r,Market.FlowerCharm),"flower");
+            r.trip.stop=Stop.Phone;
+            Check(Market.Act(r,Market.BoostStart+1)&&r.trip.upgraded.Single()==1,"choose copy");
+            r.phase="Inside";Check(Market.Act(r,10)&&r.trip.upgraded.Single()==0,"shift copy");
+            r.phase="Inside";Check(Market.Act(r,3),"paper");
+            r.phase="Inside";Check(Market.Act(r,4)&&r.trip.oldLetter&&r.hp==50,"letter");
+            r=JsonUtility.FromJson<Run>(JsonUtility.ToJson(r));
+            r.Validate(r.id,r.revision);
+            var f=new Combat(StoryRoute.Mirror,3,Enumerable.Repeat(1,5),trip:r.trip);
+            Check(f.Shield==2&&f.Attack==6&&f.EnemyHp==48&&f.Known.Count(x=>x>0)==1,"mirror stats");
+            Check(Enumerable.Range(0,5).Count(f.Enhanced)==1&&f.Play(Enumerable.Range(0,5).First(f.Enhanced))&&f.EnemyHp==39,"enhanced copy");
+            Check(f.Sign(0,true)&&f.EndTurn()&&f.Attack==15&&f.Shield==2&&Enumerable.Range(0,5).Count(f.Enhanced)==1,"attack echo");
+            Check(f.Sign(0,true)&&f.EndTurn()&&f.Attack==6&&f.Shield==0,"echo expires");
+            var guard=new Combat(StoryRoute.Mirror,6,new[]{1,2,2,2,2});
+            Check(guard.Play(guard.Hand.IndexOf(1))&&guard.Play(guard.Hand.IndexOf(2))&&guard.Sign(0,true)&&guard.EndTurn()&&guard.EnemyShield==5&&guard.Attack==6,"last defense");
+            var inspect=new Combat(StoryRoute.Mirror,6,Enumerable.Repeat(Catalog.Cards.Keys.First(Combat.Targeted),5));
+            Check(inspect.Play(0,0)&&inspect.Sign(1,true)&&inspect.EndTurn()&&inspect.Marks.All(x=>x=="模糊邮戳"),"mirror stamps");
+            Check(inspect.Sign(0,true)&&inspect.EndTurn()&&!inspect.Marks.Contains("模糊邮戳"),"clear stamps");
+            Check(Enumerable.Range(0,100).Select(seed=>{
+                var c=NightRoute.Start(seed,RunMode.Challenge,true);
+                return NightRoute.Enemy(c,10,Enumerable.Range(0,NightRoute.Width(c,10)).First(k=>NightRoute.Kind(c,10,k)==Stop.Elite));
+            }).Distinct().Count()==3,"three elite types");
+            Debug.Log("NIGHT_STOPS_OK");
+        }
         static void NightTests(){
             for(int seed=0;seed<128;seed++){
                 var story=NightRoute.Start(seed,RunMode.Story,false);
@@ -138,6 +166,7 @@ namespace RainPost
             var phone=NightRoute.New(10);
             phone.phase="Inside";phone.trip.stop=Stop.Phone;phone.hp=5;
             Check(Market.Act(phone,0)&&phone.hp==20&&phone.step==1,"phone");
+            NightStops();
             Debug.Log("NIGHT_ROUTE_OK");
         }
         public static void RunAll()

@@ -28,12 +28,13 @@ namespace RainPost {
         }
         public void Validate(string key,int rev) {
             if(version==4||version==5){
+                if(trip!=null&&trip.upgraded==null)trip.upgraded=new List<int>();
                 if(trip==null||!trip.Valid()||id!=key||revision!=rev||step<0||step>=trip.Length||
                    (version==4)!=(trip.mode==RunMode.Legacy)||
                    trip.mode==RunMode.Challenge&&(trip.stop==Stop.Friend||trip.team!=7)||
                    phase=="Letter"&&(step!=trip.Length-1||trip.stop!=Stop.Boss)||
                    hp<1||hp>trip.max||tickets<0||tickets>3||relic<0||relic>=Catalog.Relics.Count||
-                   rounds?.Length!=trip.path.Length||deck==null||deck.Count<5||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||
+                   rounds?.Length!=trip.path.Length||deck==null||deck.Count<5||trip.upgraded.Exists(i=>i<0||i>=deck.Count||deck[i]>=16)||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||
                    !new HashSet<string>{"Intro","Map","Inside","Choose","Letter","Receipt","Relic"}.Contains(phase)||
                    phase=="Choose"&&(offers?.Length!=3||Array.Exists(offers,a=>!Catalog.Cards.TryGetValue(a,out var c)||!c.reward))||
                    phase=="Inside"&&trip.stop==Stop.Game&&!Catalog.SupportsRoute(route))

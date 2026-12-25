@@ -16,7 +16,7 @@ namespace RainPost
 
         static readonly string[] Notes={
             "战胜对手，获得星邮币并选牌","挑战强敌，首次获胜可选遗物","挑战胜利后招募同行伙伴",
-            "完成分拣或驾驶，按评级领补给","购买物品、卡牌或移除诅咒","回血、整理牌组或补充查验券",
+            "完成分拣或驾驶，按评级领补给","选购花符、卡牌和补给","休息、强化卡牌或阅读旧报纸",
             "打开邮包，挑选一份奖励","作出选择，承担风险或获得收益","击败最终对手，完成投递"
         };
         void Legend(){
@@ -100,6 +100,16 @@ namespace RainPost
                     title="本局牌组";var entries=new System.Collections.Generic.List<string>();foreach(int i in Catalog.Cards.Keys){int n=game.run.deck.FindAll(v=>v==i).Count;if(n>0)entries.Add(Combat.Name(i)+" ×"+n+"    /    "+Combat.Cost(i)+" 费     "+Combat.Desc(i));}
                     if(game.run.relic>0)entries.Add(Catalog.Relics[game.run.relic].title+"    "+Catalog.Relics[game.run.relic].description);
                     if(game.run.trip!=null)foreach(int charm in game.run.trip.charms)entries.Add(NightData.Names[charm]+"    "+NightData.Effects[charm]);
+                    var trip=game.run.trip;
+                    if(trip!=null){
+                        if(trip.flowerCharm)entries.Add("勿忘我花符    每场战斗前两轮各获得 2 点护盾");
+                        if(trip.newspaper)entries.Add("旧报纸    下一战首轮额外查验一件包裹");
+                        if(trip.oldLetter)entries.Add("没写地址的信    「等雨停了，记得回来接我。」");
+                        foreach(int slot in trip.upgraded){
+                            int id=game.run.deck[slot];
+                            entries.Add(Combat.Name(id)+"＋    一张已强化    /    "+Combat.Bonus(id));
+                        }
+                    }
                     deckPage=Mathf.Min(deckPage,(entries.Count-1)/9);
                     for(int k=deckPage*9;k<Mathf.Min(entries.Count,deckPage*9+9);k++)body+=entries[k]+"\n";
                     if(entries.Count>9){

@@ -84,7 +84,14 @@ namespace RainPost {
         if(machine)offset.y+=Mathf.Sin(game.now*2.7f)*5;
         var center=new Vector2(800,machine?365:f.Enemy>=3?370:112+height*.5f)+offset;
         var rect=new Rect(center.x-width*.5f,center.y-height*.5f,width,height);
-        Opponent(pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
+        if(f.Enemy==StoryRoute.Mirror){
+            // Mirror the equipped companion without changing the aspect ratio.
+            var image=pages.EnemyArt(f.Enemy);
+            float h=895*zoom,w=h*image.width/image.height;
+            ImageUV(new Rect(center.x-w/2,center.y-216,w,h),image,new Rect(1,0,-1,1),
+                Color.Lerp(Hex("878bca"),Color.white,reaction.Flash.a),reaction.Tilt);
+            Shade(382,427,836,211,Black,true,true);
+        }else Opponent(pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
         if(machine){
             // Lens centers in the 1254 px source, transformed with the portrait.
             Vector2 Eye(float x,float y){
@@ -123,7 +130,11 @@ namespace RainPost {
             hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
-        Txt(420,machine||f.Enemy>=3?573:531,760,72,hint,20,Paper);
+        if(f.Enemy==StoryRoute.Mirror){
+            Box(446,511,708,86,Fade(Black,.91f),10);
+            Txt(450,513,700,42,f.Forecast,22,Gold,Center,true);
+            Txt(450,552,700,39,hint,18,Paper);
+        }else Txt(420,machine||f.Enemy>=3?573:531,760,72,hint,20,Paper);
     }
 
     int lastPulse;
@@ -289,6 +300,10 @@ namespace RainPost {
                 angle+=12*entering;
             }
             Ink.PostalCard(f.Hand[i],center,180,angle,f.CardBlock(i)=="",chosen);
+            if(f.Enhanced(i)){
+                Box(center.x-20,center.y-139,40,39,Jade,19);
+                Txt(center.x-20,center.y-139,40,39,"＋",25,Night,Center,true);
+            }
         }
         if(hot<0)return;
         Slot(hot,n,out var pos,out _);
@@ -298,10 +313,10 @@ namespace RainPost {
         float x=pos.x>800?46:1174;
         Sheet(x,657,380,194);
         Border(x,657,380,194,Gold,12,2);
-        Txt(x+21,666,223,48,Combat.Name(id),27,Gold,Left,true);
+        Txt(x+21,666,223,48,Combat.Name(id)+(f.Enhanced(hot)?"＋":""),27,Gold,Left,true);
         Txt(x+238,666,120,48,id>=21&&id<=25?"诅咒":id==17||id==20?"异常邮件":Combat.Cost(id)+" 行动力",20,Jade,Right);
         Line(x+20,717,x+360,717,1,Gold);
-        Txt(x+21,721,338,81,Combat.Desc(id),21,Paper,Left);
+        Txt(x+21,721,338,81,Combat.Desc(id)+(f.Enhanced(hot)?" · "+Combat.Bonus(id):""),19,Paper,Left);
         string prompt=battle.aim==hot?"已选中 · 点击包裹查验":Combat.Targeted(id)?"点击后选择包裹":"点击出牌";
         Txt(x+21,801,338,40,reason==""?prompt:reason,18,reason==""?Jade:Red,Left);
         if(Click(0,606,1600,294))game.Queue(()=>battle.PickCard(hot));

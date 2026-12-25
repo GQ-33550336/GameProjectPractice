@@ -5,13 +5,13 @@ using System.Linq;
 namespace RainPost {
     public sealed class NightPanel:BasePanel {
         int selected,member,removePage,removeSlot=-1;
-        bool removing,party;
+        bool removing,party,boosting,letter;
         Run R=>game.run;
         Journey J=>R.trip;
         public NightPanel(PostViews pages):base(pages){
             game.UI.OverlayChanged+=m=>{if(m==Modal.RouteMap)Locate();else dragging=false;};
             game.UI.ScreenChanged+=s=>{
-                party=removing=false;removePage=0;removeSlot=-1;
+                party=removing=boosting=letter=false;removePage=0;removeSlot=-1;
                 if(R?.trip==null)return;
                 Locate();
                 member=J.partner;
@@ -183,63 +183,99 @@ namespace RainPost {
         void Visit(int i)=>game.Queue(()=>game.Visit(i));
         public override void Draw(){
             pages.RunBar();
-            if(removing){Remove();return;}
+            if(removing||boosting){EditDeck();return;}
+            if(J.stop==Stop.Phone){Cafe();return;}
             if(J.stop==Stop.Shop){Shop();return;}
             var names=new[]{"神秘的无人邮包","黑市邮差","夜间加急订单"};
-            Obj(J.stop==Stop.Phone?"postbox":J.stop==Stop.Gift?"box":"letter",198,250,394);
+            Obj(J.stop==Stop.Gift?"box":"letter",198,250,394);
             Sheet(637,162,852,600);
             Brush(657,213,812,82,J.stop==Stop.Event?names[J.variant]:Stops[(int)J.stop],55,Gold);
             string[] choices=Market.Options(R);
             for(int i=0;i<choices.Length;i++)
                 if(Btn(723,331+104*i,681,74,choices[i],"",0,true,22)){
-                    if(J.stop==Stop.Phone&&i==1)removing=true;
-                    else Visit(i);
+                    Visit(i);
                 }
             if(Btn(902,655,314,56,"继续赶路","arrow"))Visit(-1);
         }
-        void Remove(){
+        void Counter(bool flower){
+            Shade(0,94,1570,810,Fade(Black,.65f));
+            if(flower)ImageUV(new Rect(0,94,550,806),Tex("Art/Florist"),new Rect(0,.175f,1,.825f),Color.white);
+            else ImageUV(new Rect(0,94,550,806),Tex("Art/NightStops"),new Rect(.668f,.135f,.331f,.865f),Color.white);
+            Shade(355,94,200,806,Black,true);
+            Shade(0,560,556,340,Black,true,true);
+            Brush(20,660,517,94,flower?"深夜花店":"雨夜咖啡馆",56,Paper);
+            Txt(27,754,502,89,flower?"“有些信放得太久，会长出花来。\n你想带哪一封走？”":"“你的影子刚来过。\n她坐在这里，点了两杯热可可。”",22,Paper);
+            Sheet(570,113,969,754,.93f);
+        }
+        void Cafe(){
+            Counter(false);
+            if(letter){
+                Brush(616,176,876,85,"没写地址的信",51,Gold,Left);
+                Txt(626,286,847,286,"“每年这个时候，总有个邮差进来，点两杯热可可。\n她把其中一杯留给窗子里的自己。”\n\n店长从旧报纸里抽出一封信。信封上没有地址，\n只有你小时候写的那句话。\n\n「等雨停了，记得回来接我。」",26,Paper,Left);
+                if(Btn(626,688,218,66,"返回","back"))letter=false;
+                if(Btn(879,688,590,66,"收下旧信，恢复 5 点生命","letter",1))Visit(4);
+                return;
+            }
+            Brush(622,142,870,72,"歇一会儿吧",43,Gold,Left);
+            Txt(1120,152,355,50,"本次到访可选一项",21,Muted,Right);
+            string[] names={"热可可","整理邮包","翻阅报纸","和店长聊聊","寄回旧信","联系邮局"};
+            string[] details={"恢复 "+Market.RestHp(R)+" 点生命","强化一张卡牌，持续至本局结束","下一场战斗首轮额外查验一件包裹","听故事，收下旧信并恢复 5 点生命","免费移除一张牌，至少保留五张","获得 2 张查验券，上限 3 张"};
+            bool[] can={R.hp<J.max,R.deck.Where((id,k)=>id<16&&!J.upgraded.Contains(k)).Any(),!J.newspaper,!J.oldLetter,R.deck.Count>5,R.tickets<3};
+            string[] disabled={"生命已满","无可强化","已读报","已收信","仅剩五张","券已满"};
+            for(int i=0;i<6;i++){
+                int y=238+i*84;
+                Line(618,y-7,1490,y-7,1,Fade(Gold,.32f));
+                Txt(625,y,174,62,names[i],24,Gold,Left,true);
+                Txt(810,y,482,62,details[i],20,Paper,Left);
+                if(!Btn(1305,y+4,177,54,can[i]?(i==1||i==4?"选牌":i==3?"听故事":"选择"):disabled[i],"",0,can[i],20))continue;
+                if(i==1)boosting=true;
+                else if(i==3)letter=true;
+                else if(i==4)removing=true;
+                else Visit(i==0?0:i==2?3:2);
+            }
+            if(Btn(1110,761,370,67,"继续赶路","arrow",1))Visit(-1);
+        }
+        void EditDeck(){
             const int perPage=6;
             int count=R.deck.Count,pagesCount=(count+perPage-1)/perPage;
             bool free=J.stop==Stop.Phone;
             Box(0,94,1600,806,Fade(Black,.80f));
-            Brush(83,111,620,75,free?"整理邮件":"移除卡牌",49,Gold,Left);
-            Txt(700,129,811,42,"选择一张牌移出本局牌组    /    至少保留 5 张    /    当前 "+count+" 张",21,Paper,Right);
+            Brush(83,111,620,75,boosting?"整理邮包":free?"整理邮件":"移除卡牌",49,Gold,Left);
+            Txt(700,129,811,42,boosting?"每次强化一张，同名牌分开计算":"选择一张牌移出本局牌组    /    至少保留 5 张    /    当前 "+count+" 张",21,Paper,Right);
             for(int i=0;i<perPage;i++){
                 int k=i+removePage*perPage;
                 if(k>=count)break;
                 int id=R.deck[k],price=Market.RemovalCost(R,id);
                 float x=80+i%3*486,y=204+i/3*269;
                 bool hot=Hover(x,y,466,250);
-                if(Click(x,y,466,250)){removeSlot=k;game.Sfx("select");}
+                bool plus=J.upgraded.Contains(k);
+                if((!boosting||!plus&&id<16)&&Click(x,y,466,250)){removeSlot=k;game.Sfx("select");}
                 bool sel=k==removeSlot;
                 Box(x,y,466,250,sel?Hex("253660"):hot?Hex("1e2d50"):Night,12);
                 Border(x,y,466,250,sel?Gold:hot?Jade:Fade(Muted,.50f),12,sel?3:1);
                 PostalCard(id,new Vector2(x+85,y+124),126,0,true,sel);
-                Txt(x+169,y+18,274,44,Combat.Name(id),25,Paper,Left,true);
+                Txt(x+169,y+18,274,44,Combat.Name(id)+(plus?"＋":""),25,Paper,Left,true);
                 Txt(x+170,y+63,270,33,id>=21?"诅咒":id==17||id==20?"无法打出":Combat.Cost(id)+" 费",19,id>=21?Red:Jade,Left);
                 Line(x+170,y+105,x+440,y+105,1,Fade(Muted,.4f));
                 Txt(x+170,y+110,273,83,Combat.Desc(id),20,Paper,Left);
-                Txt(x+170,y+196,270,36,free?"免费移除":"移除 · "+price+" 星邮币",19,J.money<price?Red:Gold,Left);
+                string detail=boosting?(plus?"已强化":id>=16?"此牌无法强化":Combat.Bonus(id)):free?"免费移除":"移除 · "+price+" 星邮币";
+                Txt(x+170,y+196,246,36,detail,18,J.money<price?Red:Gold,Left);
                 if(sel)Icon("check",x+406,y+198,27,Gold);
             }
             if(Btn(80,776,183,62,"上一页","",0,removePage>0)){removePage--;removeSlot=-1;}
             Txt(265,776,152,62,(removePage+1)+" / "+pagesCount,21,Paper);
             if(Btn(420,776,183,62,"下一页","",0,removePage+1<pagesCount)){removePage++;removeSlot=-1;}
-            if(Btn(910,776,214,62,"返回","back")){removing=false;removeSlot=-1;}
+            if(Btn(910,776,214,62,"返回","back")){removing=boosting=false;removePage=0;removeSlot=-1;}
             bool ready=removeSlot>=0&&removeSlot<count;
             bool poor=ready&&J.money<Market.RemovalCost(R,R.deck[removeSlot]);
-            if(Btn(1152,776,366,62,count<=5?"至少保留 5 张":poor?"星邮币不足":"确认移除","discard",1,ready&&!poor&&count>5))
+            if(boosting){
+                if(Btn(1152,776,366,62,"确认强化","star",1,ready))Visit(Market.BoostStart+removeSlot);
+            }else if(Btn(1152,776,366,62,count<=5?"至少保留 5 张":poor?"星邮币不足":"确认移除","discard",1,ready&&!poor&&count>5))
                 Visit(removeSlot+10);
         }
         void Shop(){
-            Shade(0,94,1570,810,Fade(Black,.65f));
-            pages.portraits.Draw(3,Tex("NightRun/Keeper"),new Rect(-64,136,747,1121),0,Color.clear);
-            Shade(0,634,715,266,Fade(Black,.9f),true,true);
-            Box(0,720,586,180,Fade(Black,.65f));
-            Brush(27,735,537,91,"雨夜杂货铺",61,Paper);
-            Txt(29,826,536,45,"「 今晚想带点什么上路？ 」",21,Gold);
-            Sheet(592,111,944,750,.91f);
-            Txt(636,137,400,44,"今 夜 到 货    /    背包 "+J.items.Count+" · 3",23,Gold,Left);
+            Counter(true);
+            Txt(636,137,400,44,"今 夜 花 信    /    背包 "+J.items.Count+" · 3",23,Gold,Left);
             if(Btn(1257,136,237,49,"刷新   "+(15+J.revisionShop*5),"rotate",0,true,19))Visit(8);
             var stock=Market.Stock(R);
             string desc="悬停查看详情，点击购买    ·    遗物持续到本次冒险结束";
@@ -257,10 +293,11 @@ namespace RainPost {
                 if(!sold&&Click(x,y,211,196))Visit(i);
             }
             Txt(620,625,888,65,desc,21,Jade);
-            Line(630,704,1492,704,1,Fade(Gold,.5f));
+            if(Btn(628,692,359,47,J.herbsSold?"花草药包 · 已售罄":"花草药包  +10 生命 · "+Market.HerbsPrice,"",0,!J.herbsSold&&R.hp<J.max&&J.money>=Market.HerbsPrice,18))Visit(Market.Herbs);
+            if(Btn(1003,692,480,47,J.flowerCharm?"勿忘我花符 · 已拥有":"勿忘我花符  每战前两轮各 +2 盾 · "+Market.CharmPrice,"",0,!J.flowerCharm&&J.money>=Market.CharmPrice,18))Visit(Market.FlowerCharm);
             if(Btn(628,749,247,61,"恢复 15 生命 · 35","",0,true,19))Visit(9);
             if(Btn(897,749,236,61,"移除卡牌","discard",0,true,20))removing=true;
-            if(Btn(1170,745,313,69,"离开商店","arrow",1))Visit(-1);
+            if(Btn(1170,745,313,69,"离开花店","arrow",1))Visit(-1);
         }
     }
 }

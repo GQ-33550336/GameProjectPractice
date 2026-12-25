@@ -466,6 +466,14 @@ namespace RainPost {
             for(int k=0;k<5;k++)mail.deck.Add(16+row*5+k);
             game.Resume(mail);yield return Snap(View.Fight,"Mail"+row);
         }
+        var mirror=demo.Copy();
+        mirror.trip.stop=Stop.Elite;mirror.trip.enemy=StoryRoute.Mirror;
+        mirror.trip.upgraded.Add(0);game.Resume(mirror);yield return Snap(View.Fight,"Mirror");
+        var cafe=demo.Copy();cafe.trip.stop=Stop.Phone;cafe.hp=35;
+        game.Resume(cafe);yield return Snap(View.Station,"Cafe");
+        yield return Press(1375,350);yield return Press(240,280);yield return Snap(View.Station,"Boost");
+        yield return Press(1280,801);
+        if(game.run.trip.upgraded.Count!=1)throw new Exception("cafe upgrade");
         Debug.Log("NIGHT_SHOP_OK");
         RegressionTests.RunAll();
         for(int branch=2;branch<=3;branch++){

@@ -86,6 +86,9 @@ namespace RainPost
             if (Tutorial)
                 foreach (int id in TeachingHand)
                     if (!draw.Remove(id)) throw new ArgumentException("教学缺少起始牌", nameof(deck));
+            // Within draw/discard only, a negative ID marks one upgraded copy.
+            if(Trip!=null&&!Tutorial)
+                foreach(int slot in Trip.upgraded)draw[slot]=-draw[slot];
             deckStream.Shuffle(draw);
             if (Tutorial)
                 for (int i = TeachingHand.Length - 1; i >= 0; i--) draw.Add(TeachingHand[i]);
@@ -108,6 +111,8 @@ namespace RainPost
             Draw(5 + bonusDraw);
             DealParcels();
             if (Equipment.inspect) Inspect(Roll(5, 3));
+            if(Turn==1&&Trip?.newspaper==true)InspectExtra();
+            ApplyEcho();
         }
 
         internal void Draw(int count)
@@ -122,8 +127,10 @@ namespace RainPost
                     deckStream.Shuffle(draw);
                 }
                 int last = draw.Count - 1;
-                CardsInHand.Add(draw[last]);
-                OnDraw(draw[last]);
+                int card=draw[last];
+                enhanced.Add(card<0);
+                CardsInHand.Add(Math.Abs(card));
+                OnDraw(Math.Abs(card));
                 draw.RemoveAt(last);
             }
         }
@@ -185,25 +192,29 @@ namespace RainPost
             }
             // Validate the target before payment, and keep the played card
             // out of the discard pile until its draw effect is fully resolved.
+            bool plus=Enhanced(handIndex);
+            enhanced.RemoveAt(handIndex);
             CardsInHand.RemoveAt(handIndex);
             Ap -= Cost(id);
             int oldHp = Hp, oldShield = Shield, oldHand = Hand.Count;
             int oldEnemy = EnemyHp + EnemyShield;
             playing=true;
             CardEffects.Execute(Card(id), this, target);
+            if(plus&&!Done)Enhance(id);
             playing=false;
+            if(Enemy==StoryRoute.Mirror)RecordEcho(id,oldEnemy-EnemyHp-EnemyShield,Shield-oldShield);
             if (Card(id).exhaust) ExileCount++;
-            else discard.Add(id);
+            else discard.Add(plus?-id:id);
 
             string feedback;
             if(id>=16&&id<=25)feedback="异常邮件已清理";
             else if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
-            else if (Card(id).Has("Protect")) feedback = "护盾 +3，自收黑信免伤";
+            else if (Card(id).Has("Protect")) feedback = $"护盾 +{Shield-oldShield}，自收黑信免伤";
             else if (Card(id).Has("Draw")) feedback = $"抽到 {Hand.Count - oldHand} 张牌";
             else if (Card(id).Has("Heal")) feedback = $"生命 +{Hp - oldHp}";
             else if (Shield > oldShield) feedback = $"护盾 +{Shield - oldShield}";
             else feedback = $"造成 {oldEnemy - EnemyHp - EnemyShield} 点伤害";
-            Message = Name(id) + " · " + feedback;
+            Message = Name(id) + (plus?"＋":"") + " · " + feedback;
             return true;
         }
 
@@ -271,7 +282,8 @@ namespace RainPost
             if (Done) return Reject("对决已结束");
             if (!Signed) return Reject("还差一份签收");
             EndPowers();
-            discard.AddRange(Hand);
+            for(int i=0;i<Hand.Count;i++)discard.Add(Enhanced(i)?-Hand[i]:Hand[i]);
+            enhanced.Clear();
             CardsInHand.Clear();
             int before = Hp;
             HitPlayer(Attack);
