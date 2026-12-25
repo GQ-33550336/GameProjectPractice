@@ -148,6 +148,7 @@ namespace RainPost {
 #endif
         public void Resume(Run r){
             if(r==null||r.trip?.mode==RunMode.Challenge&&!ChallengeUnlocked)return;
+            NightRoute.ExtendChallenge(r);
             if(r.trip!=null)r.trip.collection=Collection;
             clock.ClearResult();
             State.Publish(r);

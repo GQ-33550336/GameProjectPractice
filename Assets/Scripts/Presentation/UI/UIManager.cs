@@ -11,6 +11,7 @@ namespace RainPost
         readonly PostViews pages;
         readonly OverlayPanel overlayPanel;
         readonly StoryPanel story;
+        readonly NightPanel night;
         public bool Reading=>story.Reading;
         readonly Dictionary<View,Action> screens = new Dictionary<View,Action>();
         readonly Dictionary<Type, Func<IMiniGame,Action<bool>>> panels = new Dictionary<Type, Func<IMiniGame,Action<bool>>>();
@@ -34,7 +35,7 @@ namespace RainPost
             Register(View.Title,menu.Title);
             Register(View.Home,menu.Draw);
             Register(View.Intro, new DialoguePanel(pages).Draw);
-            var night=new NightPanel(pages);
+            night=new NightPanel(pages);
             var oldMap=new MapPanel(pages);
             Register(View.Map,()=>{if(game.run.trip==null)oldMap.Draw();else night.DrawMap();});
             Register(View.Station,night.Draw);
@@ -79,8 +80,18 @@ namespace RainPost
                 return;
             }
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
+            if(overlay==Modal.RouteMap){
+                Active=!game.Busy;
+                night.DrawMap(true);
+                End();return;
+            }
+            bool route=game.Running&&game.run.trip!=null&&(Reading||game.view!=View.Map);
             if(Reading){
+                if(route&&Active&&(story.ShowControls&&Click(950,14,74,75)||Input.GetKeyDown(KeyCode.Tab))){
+                    game.Open(Modal.RouteMap);Active=false;
+                }
                 story.Draw();
+                if(route&&overlay==Modal.None&&story.ShowControls)Shortcut(950,14,"map","Tab");
                 if(overlay!=Modal.None){Active=!game.Busy;overlayPanel.Draw();}
                 End();return;
             }
@@ -96,6 +107,8 @@ namespace RainPost
                 }
                 Box(450,24,196,54,Night,8);Txt(393,25,305,56,"星邮币  +"+gain,22,Gold);
             }
+            int mapX=game.view==View.Fight?1226:game.view==View.Station?1315:1405;
+            if(route&&overlay==Modal.None&&Shortcut(mapX,14,"map","Tab",KeyCode.Tab))game.Open(Modal.RouteMap);
             if(game.Running&&Shortcut(1496,14,"pause","Esc"))game.Open(Modal.Pause);
             if(game.toastEnd>game.now&&game.modal==Modal.None){
                 float w=Mathf.Min(1100,60+game.toast.Length*24);

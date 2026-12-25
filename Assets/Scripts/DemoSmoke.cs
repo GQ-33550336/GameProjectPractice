@@ -294,6 +294,12 @@ namespace RainPost {
             }
             if(ui.Reading)yield return ReadStory();
             game.Travel(level==2?1:0);
+            if(level==1){
+                yield return Press(984,43);
+                yield return CaptureModal(Modal.RouteMap,"StoryRoute");
+                game.Escape();
+                if(!ui.Reading)throw new Exception("map interrupted dialogue");
+            }
             if(level==1||level==7){
                 yield return new WaitForSecondsRealtime(1.4f);
                 yield return Snap(game.view,"Dialogue"+level);
@@ -308,7 +314,15 @@ namespace RainPost {
                     if(game.view==View.Relic){game.Select(0);game.TakeChoice();}
                     break;
                 case View.SideRules:
-                    game.StartSide();game.side.Advance(35,0,-1);game.PaySide();game.BackToMap();break;
+                    game.StartSide();
+                    yield return Snap(View.Side,"MapButton");
+                    yield return Press(1440,42);
+                    yield return CaptureModal(Modal.RouteMap,"SideRoute");
+                    float beforeMap=game.now;
+                    yield return null;
+                    if(game.now!=beforeMap)throw new Exception("map pause");
+                    game.Escape();
+                    game.side.Advance(35,0,-1);game.PaySide();game.BackToMap();break;
                 case View.Station:game.Visit(level==3?-1:level==2?1:0);break;
                 default:throw new Exception("story node "+game.view);
             }
@@ -326,6 +340,18 @@ namespace RainPost {
         if(!game.ChallengeUnlocked||game.available.trip.mode!=RunMode.Challenge||game.available.trip.partner!=2)
             throw new Exception("persist challenge");
         game.Resume(game.available);game.Travel(0);CheckScreen(View.Fight);
+        var fightBefore=game.fight;
+        yield return Press(1263,42);
+        yield return CaptureModal(Modal.RouteMap,"RoutePreview");
+        float pausedAt=game.now;
+        yield return Press(1040,163);
+        yield return CaptureModal(Modal.RouteMap,"RouteTop");
+        yield return Press(1310,565);
+        if(game.now!=pausedAt||game.run.step!=0||game.modal!=Modal.RouteMap)throw new Exception("preview changed run");
+        yield return Press(1310,785);
+        CheckScreen(View.Fight);
+        if(game.fight!=fightBefore||game.modal!=Modal.None)throw new Exception("preview return");
+        Debug.Log("ROUTE_PREVIEW_OK");
         game.Home();game.StartMode(RunMode.Story);
         if(game.run.trip.team!=7)throw new Exception("replay roster");
         game.Home();
@@ -387,7 +413,7 @@ namespace RainPost {
         for(int i=16;i<=25;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
         game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");
         var firstMap=game.run;
-        Ink.TestPointer=new Vector2(1310,473);Ink.TestClick=true;
+        Ink.TestPointer=new Vector2(1350,44);Ink.TestClick=true;
         yield return null;yield return null;
         if(game.modal!=Modal.Rules)throw new Exception("map handbook");
         yield return new WaitForEndOfFrame();
@@ -411,6 +437,11 @@ namespace RainPost {
         game.Travel(1);yield return Snap(View.Fight,"Night");
         var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
         game.Resume(demo);yield return Snap(View.Station,"Shop");
+        yield return Press(1009,780);
+        yield return Press(310,278);
+        yield return Snap(View.Station,"Removal");
+        if(game.run.deck.Count!=demo.deck.Count||game.run.trip.money!=198)throw new Exception("removal preview");
+        yield return Press(1000,805);
         captureStrike=true;
         game.Resume(demo);
         for(int j=0;j<15;j++)yield return null;
@@ -533,7 +564,7 @@ namespace RainPost {
             game.Home();
             game.StartRequested();yield return CaptureModal(Modal.Modes,"LegacyUnlocked");
             yield return Press(1036,597);CheckScreen(View.Map);
-            if(game.run.trip.mode!=RunMode.Challenge||game.run.trip.Length!=16||game.run.trip.team!=7)
+            if(game.run.trip.mode!=RunMode.Challenge||game.run.trip.Length!=17||game.run.trip.team!=7)
                 throw new Exception("migrated challenge");
             File.Move(dbPath,dbPath+".migrated");
             Debug.Log("LEGACY_MIGRATION_OK");

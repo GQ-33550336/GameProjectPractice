@@ -18,7 +18,7 @@ namespace RainPost
                 var story=NightRoute.Start(seed,RunMode.Story,false);
                 Check(story.trip.Length==8&&story.trip.team==1&&story.phase=="Intro","story setup");
                 var challenge=NightRoute.Start(seed,RunMode.Challenge,true);
-                Check(challenge.trip.Length==16&&challenge.trip.team==7&&challenge.phase=="Map","challenge setup");
+                Check(challenge.trip.Length==17&&challenge.trip.team==7&&challenge.phase=="Map","challenge setup");
                 Check(NightRoute.Width(challenge,0)==1&&NightRoute.Open(challenge,0)
                     &&NightRoute.Enter(challenge,1)==null&&NightRoute.Enter(challenge,2)==null,"single challenge start");
                 challenge.step=1;
@@ -32,19 +32,18 @@ namespace RainPost
                 for(int l=0;l<story.trip.Length;l++){
                     story.step=l;
                     int width=NightRoute.Width(story,l);
-                    Check(width==(l==2||l==5?2:1)&&NightRoute.Horizon(story)==Math.Min(l+5,8),"story width");
+                    Check(width==(l==2||l==5?2:1),"story width");
                     for(int k=0;k<width;k++){
                         if(l>0)Check(NightRoute.Edge(story,l,0,k),"story orphan");
                         if(l<7)Check(NightRoute.Edge(story,l+1,k,0),"story dead end");
                         Check((NightRoute.Kind(story,l,k)==Stop.Friend)==(l==1),"story recruitment");
                     }
                 }
-                Check(NightRoute.Enemy(story,1,0)==0&&NightRoute.Enemy(story,7,0)==2&&NightRoute.Enemy(challenge,15,0)==8,"bosses");
+                Check(NightRoute.Enemy(story,1,0)==0&&NightRoute.Enemy(story,7,0)==2&&NightRoute.Enemy(challenge,16,0)==8,"bosses");
                 var r=NightRoute.New(seed);r.phase="Map";
                 int games=0,friends=0,shops=0,single=0,forks=0;
                 for(int level=0;level<Journey.Floors;level++){
                     r.step=level;
-                    Check(NightRoute.Horizon(r)==Math.Min(level+5,Journey.Floors),"rain curtain");
                     int w=NightRoute.Width(r,level);
                     if(level>0){
                         int last=-1;
@@ -61,6 +60,12 @@ namespace RainPost
                         if(level<Journey.Floors-1)Check(Enumerable.Range(0,NightRoute.Width(r,level+1)).Any(p=>NightRoute.Edge(r,level+1,k,p)),"dead end");
                         var kind=NightRoute.Kind(r,level,k);
                         if(level==0&&k>0)continue;
+                        if(level==15){
+                            Check(NightRoute.Width(challenge,15)==1&&NightRoute.Kind(challenge,15,0)==Stop.Phone,"last phone");
+                            Check(NightRoute.Width(challenge,16)==1&&NightRoute.Kind(challenge,16,0)==Stop.Boss&&NightRoute.Edge(challenge,16,0,0),"final boss");
+                            for(int p=0;p<NightRoute.Width(challenge,14);p++)Check(NightRoute.Edge(challenge,15,p,0),"phone access");
+                            continue;
+                        }
                         var type=NightRoute.Kind(challenge,level,k);
                         Check(type!=Stop.Friend && (kind==Stop.Friend||kind==type) && NightRoute.Width(challenge,level)==(level==0?1:w),"challenge layout");
                         if(kind==Stop.Friend)friends++;
@@ -71,6 +76,15 @@ namespace RainPost
                 Check(single>forks&&forks>0,"branch density");
                 Check(games>=4&&friends==2&&shops>=3,"route mix");
             }
+            var old=NightRoute.Start(214,RunMode.Challenge,true);
+            old.step=15;old.trip.path=new int[16];old.rounds=new int[16];
+            old.Validate(old.id,0);
+            var final=NightRoute.Enter(old,0);
+            NightRoute.ExtendChallenge(final);
+            Check(final.trip.Length==16&&final.trip.stop==Stop.Boss,"preserve old boss");
+            NightRoute.ExtendChallenge(old);
+            old.Validate(old.id,0);
+            Check(NightRoute.Enter(old,0).trip.stop==Stop.Phone,"upgrade challenge");
             var run=NightRoute.Start(214,RunMode.Challenge,true);
             run.phase="Map";
             run.trip.charms.AddRange(new[]{8,10,11,12});
@@ -104,7 +118,7 @@ namespace RainPost
                 run=JsonUtility.FromJson<Run>(JsonUtility.ToJson(run));
                 run.Validate(run.id,0);
             }
-            Check(run.phase=="Letter"&&run.step==15,"terminal");
+            Check(run.phase=="Letter"&&run.step==16,"terminal");
             var t=new Journey();
             var b=new Combat(3,214,new[]{21,23,20,22,16},trip:t);
             Check(b.Ap==2&&b.Hp==48&&b.Trip.money==27&&t.money==30&&b.UseTicket(0)&&b.Tickets==0,"curses + free");

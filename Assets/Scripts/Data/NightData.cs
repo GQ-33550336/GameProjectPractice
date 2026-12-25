@@ -24,10 +24,10 @@ namespace RainPost {
     }
     [Serializable]
     public class Journey {
-        public const int Floors=16;
+        public const int Floors=16, ChallengeFloors=17;
         public RunMode mode;
         [NonSerialized] public CollectionData collection;
-        public int Length=>mode==RunMode.Story?StoryRoute.Length:Floors;
+        public int Length=>mode==RunMode.Story?StoryRoute.Length:path.Length;
         public int money=30,max=50,team=1,partner,enemy,revisionShop,sold,bonus,earned,variant;
         public Stop stop;
         public int[] path=new int[Floors];
@@ -40,7 +40,7 @@ namespace RainPost {
             return j;
         }
         public bool Valid()=>Enum.IsDefined(typeof(RunMode),mode) && money>=0 && max>=50 && team>=1 && team<=7 && partner>=0 && partner<3 &&
-            (team&(1<<partner))!=0 && enemy>=0 && enemy<9 && path?.Length==Floors &&
+            (team&(1<<partner))!=0 && enemy>=0 && enemy<9 && (path?.Length==Floors || mode==RunMode.Challenge && path?.Length==ChallengeFloors) &&
             path.All(x=>x>=0&&x<5) && items!=null && items.Count<=3 && items.All(x=>x>=0&&x<8) &&
             charms!=null && charms.All(x=>x>=8&&x<15) && Enum.IsDefined(typeof(Stop),stop);
     }

@@ -14,6 +14,7 @@ namespace RainPost {
         int index,history=-1;
         bool auto,hidden;
         float elapsed;
+        public bool ShowControls=>!hidden;
         public bool Reading=>index<lines.Count;
         public StoryPanel(PostViews pages):base(pages){
             var script=JsonUtility.FromJson<StoryBook>(Resources.Load<TextAsset>("Letters").text);

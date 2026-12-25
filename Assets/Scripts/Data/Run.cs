@@ -33,7 +33,7 @@ namespace RainPost {
                    trip.mode==RunMode.Challenge&&(trip.stop==Stop.Friend||trip.team!=7)||
                    phase=="Letter"&&(step!=trip.Length-1||trip.stop!=Stop.Boss)||
                    hp<1||hp>trip.max||tickets<0||tickets>3||relic<0||relic>=Catalog.Relics.Count||
-                   rounds?.Length!=Journey.Floors||deck==null||deck.Count<5||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||
+                   rounds?.Length!=trip.path.Length||deck==null||deck.Count<5||deck.Exists(i=>!Catalog.Cards.ContainsKey(i))||
                    !new HashSet<string>{"Intro","Map","Inside","Choose","Letter","Receipt","Relic"}.Contains(phase)||
                    phase=="Choose"&&(offers?.Length!=3||Array.Exists(offers,a=>!Catalog.Cards.TryGetValue(a,out var c)||!c.reward))||
                    phase=="Inside"&&trip.stop==Stop.Game&&!Catalog.SupportsRoute(route))

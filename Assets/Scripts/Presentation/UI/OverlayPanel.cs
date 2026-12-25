@@ -29,7 +29,7 @@ namespace RainPost
                 Txt(x+3,y+68,302,45,Notes[i],17,Muted,Left);
                 Line(x,y+122,x+282,y+122,1,Fade(Gold,.24f));
             }
-            Txt(335,636,930,38,"金色为已选站点，白色可选。每前进一层，雨幕便揭开下一段路线。",19,Jade);
+            Txt(335,636,930,38,"滚轮或拖动浏览全图，青色为已走路线。关卡中按 Tab 查看地图，Esc 返回。",19,Jade);
         }
 
         void Modes(){
@@ -42,7 +42,7 @@ namespace RainPost
             Brush(345,364,438,84,"剧情模式",49,Paper);
             Brush(817,364,438,84,"挑战模式",49,open?Paper:Muted);
             Txt(345,454,438,43,"8 层    ·    两处分岔    ·    雨幕剧场",20,Jade);
-            Txt(817,454,438,43,"16 层    ·    随机路线    ·    雨幕处刑者",20,open?Jade:Muted);
+            Txt(817,454,438,43,"17 层    ·    随机路线    ·    雨幕处刑者",20,open?Jade:Muted);
             Txt(345,500,438,49,open?"与伙伴重走雨夜的投递路":"第 2 关遇见夏弥，终点迎战弥生",19,Paper);
             Txt(817,500,438,49,open?"任选一位伙伴，挑战新的雨夜":"完成剧情的最后一次签收后开启",19,Paper);
             if(Btn(393,565,342,66,"开始剧情","mail",1))game.Queue(()=>game.StartMode(RunMode.Story));
@@ -95,7 +95,7 @@ namespace RainPost
                     return;
                 case Modal.Rules:
                     if(legend){title="地图图鉴";Legend();break;}
-                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n白栞同行时可在右侧包裹栏阅读清单与线索。夏弥强化黑信，弥生可改签。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nEsc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
+                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n白栞同行时可在右侧包裹栏阅读清单与线索。夏弥强化黑信，弥生可改签。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nTab 地图    ·    Esc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
                 case Modal.Deck:
                     title="本局牌组";var entries=new System.Collections.Generic.List<string>();foreach(int i in Catalog.Cards.Keys){int n=game.run.deck.FindAll(v=>v==i).Count;if(n>0)entries.Add(Combat.Name(i)+" ×"+n+"    /    "+Combat.Cost(i)+" 费     "+Combat.Desc(i));}
                     if(game.run.relic>0)entries.Add(Catalog.Relics[game.run.relic].title+"    "+Catalog.Relics[game.run.relic].description);

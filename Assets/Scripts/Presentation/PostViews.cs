@@ -87,7 +87,7 @@ namespace RainPost {
         string bonus=game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
         Txt(688,24,210,56,bonus,19,Jade,Left);
         Txt(916,24,300,56,"已投递  "+game.run.step+" / "+(game.run.trip?.Length??5),20,Paper);
-        Txt(1215,24,182,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
+        Txt(1150,24,148,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
         if(Shortcut(1405,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
     }
 

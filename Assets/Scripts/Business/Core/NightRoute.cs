@@ -13,12 +13,19 @@ namespace RainPost {
             r.version=5;
             r.trip.mode=mode;
             if(cleared)r.trip.team=7;
-            if(mode==RunMode.Challenge){r.phase="Map";r.skip=true;}
+            if(mode==RunMode.Challenge){ExtendChallenge(r);r.phase="Map";r.skip=true;}
             return r;
+        }
+        // Keep the original combat seed for a saved final battle already in progress.
+        public static void ExtendChallenge(Run r){
+            if(r.trip?.mode!=RunMode.Challenge||r.trip.Length!=Journey.Floors)return;
+            if(r.step==Journey.Floors-1&&r.phase!="Map"&&r.phase!="Receipt")return;
+            Array.Resize(ref r.trip.path,Journey.ChallengeFloors);
+            Array.Resize(ref r.rounds,Journey.ChallengeFloors);
         }
         public static int Seed(Run r,int level)=>unchecked(r.seed^(level+17)*739391);
         public static int Width(Run r,int level)=>r.trip.mode==RunMode.Story?StoryRoute.Width(level):
-            level==Journey.Floors-1?1:level==0?(r.trip.mode==RunMode.Challenge?1:3):3+new Random(Seed(r,level)).Next(3);
+            level>=Journey.Floors-1?1:level==0?(r.trip.mode==RunMode.Challenge?1:3):3+new Random(Seed(r,level)).Next(3);
         public static bool Edge(Run r,int level,int from,int to){
             if(level==0)return true;
             int a=Width(r,level-1),b=Width(r,level);
@@ -37,13 +44,13 @@ namespace RainPost {
                 return u+1<n&&Lane(u)==boundary&&Lane(u+1)==boundary+1&&v==boundary+1;
             return u>0&&Lane(u)==boundary+1&&Lane(u-1)==boundary&&v==boundary;
         }
-        public static int Horizon(Run r)=>Math.Min(r.trip.Length,r.step+5);
         public static bool Open(Run r,int col)=>r.phase=="Map"&&col>=0&&col<Width(r,r.step)&&
             // Older challenge saves can still hold first-floor columns 1 or 2.
             (r.step==0||Edge(r,r.step,r.step==1&&r.trip.mode==RunMode.Challenge?0:r.trip.path[r.step-1],col));
         public static Stop Kind(Run r,int level,int col){
             if(r.trip.mode==RunMode.Story)return StoryRoute.Node(level,col).stop;
-            if(level==Journey.Floors-1)return Stop.Boss;
+            if(level==r.trip.Length-1)return Stop.Boss;
+            if(level==Journey.Floors-1)return Stop.Phone;
             var rng=new Random(Seed(r,level));
             int w=Width(r,level),slot=(col+rng.Next(w))%w;
             if(level==Journey.Floors-2)return slot%2==0?Stop.Phone:Stop.Gift;
@@ -120,6 +127,7 @@ namespace RainPost {
         public static string Title(int code)=>code<0?Combat.Name(-code):NightData.Names[code-1];
         public static string Detail(int code)=>code<0?Combat.Desc(-code):NightData.Effects[code-1];
         public static int Price(Run r,int code)=>(int)Math.Ceiling((code<0?45:NightData.Prices[code-1])*(r.trip.charms.Contains(13)?.85:1));
+        public static int RemovalCost(Run r,int card)=>r.trip.stop==Stop.Phone?0:card>=21?40:50;
         public static bool Remove(Run r,int i,int cost){
             if(i<0||i>=r.deck.Count||r.deck.Count<=5||r.trip.money<cost)return false;
             r.trip.money-=cost;r.deck.RemoveAt(i);return true;
@@ -137,7 +145,7 @@ namespace RainPost {
             }
             if(slot>=10){
                 int i=slot-10;
-                return i<r.deck.Count&&Remove(r,i,r.deck[i]>=21?40:50);
+                return i<r.deck.Count&&Remove(r,i,RemovalCost(r,r.deck[i]));
             }
             if(slot<0||(j.sold&(1<<slot))!=0)return false;
             int code=Stock(r)[slot],price=Price(r,code);

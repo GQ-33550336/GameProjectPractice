@@ -4,14 +4,16 @@ using static RainPost.NightData;
 using System.Linq;
 namespace RainPost {
     public sealed class NightPanel:BasePanel {
-        int selected,member,removePage;
+        int selected,member,removePage,removeSlot=-1;
         bool removing,party;
         Run R=>game.run;
         Journey J=>R.trip;
         public NightPanel(PostViews pages):base(pages){
+            game.UI.OverlayChanged+=m=>{if(m==Modal.RouteMap)Locate();else dragging=false;};
             game.UI.ScreenChanged+=s=>{
-                party=removing=false;removePage=0;
+                party=removing=false;removePage=0;removeSlot=-1;
                 if(R?.trip==null)return;
+                Locate();
                 member=J.partner;
 
                 selected=Enumerable.Range(0,NightRoute.Width(R,R.step)).FirstOrDefault(i=>NightRoute.Open(R,i));
@@ -22,84 +24,139 @@ namespace RainPost {
             if(J.mode==RunMode.Story)return n==1?550+64*Mathf.Sin(l*1.6f):350+col*400;
             return n==1?560:153+col*814f/(n-1)+17*Mathf.Sin(l*7.3f+col*4.4f+R.seed%101);
         }
-        float Y(int l){
-            int remaining=NightRoute.Horizon(R)-R.step;
-            float spacing=remaining>=5?134:Mathf.Min(212,536f/Mathf.Max(1,remaining-1));
-            return 531+((remaining-1)*.5f-(l-R.step))*spacing;
+        const int Rows=5;
+        const float Gap=154;
+        float offset,target,startY,startOffset;
+        bool dragging,slider,moved;
+        int pending=-1;
+        // Receipt and post-level dialogue already point to the next unplayed row.
+        int Current=>R.step>0&&(R.phase=="Receipt"||R.phase=="Map"&&game.modal==Modal.RouteMap)?R.step-1:R.step;
+        int Limit=>Mathf.Max(0,J.Length-Rows);
+        float Y(int level)=>806-(level-offset)*Gap;
+        int Taken(int level)=>level==0&&J.mode==RunMode.Challenge?0:J.path[level];
+        void Locate(){
+            dragging=false;pending=-1;
+            offset=target=Mathf.Clamp(Current-1,0,Limit);
         }
-        void Curtain(){
-            float t=game.now;
-            Shade(0,94,1080,113,Fade(Hex("253d62"),.94f),false,true);
-            for(int i=0;i<107;i++){
-                float x=42+Mathf.Repeat(i*317.3f,1000);
-                float p=Mathf.Repeat(i*.618f+t*(.5f+.1f*(i%5)),1);
-                float y=97+68*p;
-                Line(x,y,x-10,y+29+i%16,1+i%2,Fade(Jade,.42f*Mathf.Sin(p*Mathf.PI)));
-            }
-            for(int i=0;i<3;i++){
-                float prev=197;
-                for(int k=1;k<=36;k++){
-                    float next=197+6*Mathf.Sin(t*.8f+k*.37f+i)+3*i;
-                    Line(30*k-30,prev,30*k,next,2,Fade(Jade,.26f));prev=next;
+        void Scroll(){
+            float thumb=680f*Rows/J.Length,range=680-thumb;
+            if(Active){
+                float wheel=Input.mouseScrollDelta.y;
+                if(Input.GetKeyDown(KeyCode.UpArrow))wheel=1;
+                if(Input.GetKeyDown(KeyCode.DownArrow))wheel=-1;
+                if(wheel!=0)target=Mathf.Clamp(target+Mathf.Sign(wheel)*Mathf.Clamp(Mathf.Abs(wheel),1,3),0,Limit);
+                if(Click(0,100,1080,800)){
+                    dragging=true;slider=Mouse.x>=1010;moved=false;pending=-1;
+                    startY=Mouse.y;startOffset=offset;
+                    if(slider){
+                        float center=838-thumb/2-range*offset/Limit;
+                        if(Mathf.Abs(center-startY)>thumb/2)
+                            startOffset=Limit*(838-thumb/2-startY)/range;
+                    }else if(R.phase=="Map"&&game.modal==Modal.None&&Mathf.Abs(Mouse.y-Y(Current))<=48){
+                        for(int i=0;i<NightRoute.Width(R,Current);i++)
+                            if(NightRoute.Open(R,i)&&Mathf.Abs(Mouse.x-X(Current,i))<=48)pending=i;
+                    }
                 }
-            }
-            Box(359,119,362,50,Fade(Night,.86f),24);
-            Icon("rain",390,130,26,Jade);
-            Txt(418,119,282,50,"雨幕深处   ·   尚未探明",20,Paper);
+                if(dragging){
+                    float delta=Mouse.y-startY;
+                    moved|=Mathf.Abs(delta)>6;
+                    if(slider||moved)
+                        offset=target=Mathf.Clamp(startOffset+delta*(slider?-Limit/range:1/Gap),0,Limit);
+                    if(!Input.GetMouseButton(0)){
+                        if(!moved&&pending>=0){selected=pending;game.Sfx("select");}
+                        dragging=false;target=Mathf.Round(target);
+                    }
+                }
+                if(!dragging)offset=Mathf.MoveTowards(offset,target,Time.unscaledDeltaTime*12);
+            }else dragging=false;
+            Box(1038,158,4,680,Fade(Muted,.32f),2);
+            Box(1035,838-thumb-range*offset/Limit,10,thumb,dragging&&slider?Gold:Jade,5);
+            // Keep the current floor visible on the track even when browsing another section.
+            float mark=838-680f*(Current+.5f)/J.Length;
+            Line(1024,mark,1056,mark,3,Gold);
+            Star(1040,mark,10,Gold);
         }
-        void PathLine(Vector2 a,Vector2 b,bool hot){
+        void PathLine(Vector2 a,Vector2 b,Color color,bool lit){
             var delta=b-a;
             int dots=Mathf.CeilToInt(delta.magnitude/14);
             for(int i=0;i<dots;i++){
                 var p=a+delta*(i+.1f)/dots;
+                if(p.y<116||p.y>884)continue;
                 var q=a+delta*(i+.72f)/dots;
-                Line(p.x,p.y,q.x,q.y,hot?4:2,hot?Gold:Fade(Paper,.56f));
+                Line(p.x,p.y,q.x,q.y,lit?4:2,color);
             }
         }
-        public void DrawMap(){
-            pages.RunBar();
-            if(party){Party();return;}
-            int bottom=R.step,top=NightRoute.Horizon(R);
+        public void DrawMap(bool preview=false){
+            if(preview){
+                Box(0,0,1600,900,Night);
+                Brush(66,14,500,74,"本局地图",45,Paper,Left);
+                Txt(534,19,536,64,"已暂停    /    仅供查看",21,Jade);
+            }else{
+                pages.RunBar();
+                if(Shortcut(1315,14,"info","F1",KeyCode.F1))game.Open(Modal.Rules);
+                if(party){Party();return;}
+            }
             Box(0,100,1080,800,Fade(Black,.26f));
-            if(top<J.Length)Curtain();
-            for(int l=bottom+1;l<top;l++){
+            Scroll();
+            int bottom=Mathf.FloorToInt(offset),top=Mathf.Min(J.Length,bottom+Rows+1);
+            int here=Current,col=preview?Taken(here):selected;
+            for(int l=Mathf.Max(1,bottom);l<top;l++){
                 for(int i=0;i<NightRoute.Width(R,l-1);i++)
                 for(int k=0;k<NightRoute.Width(R,l);k++){
                     if(!NightRoute.Edge(R,l,i,k))continue;
-                    PathLine(new Vector2(X(l-1,i),Y(l-1)),new Vector2(X(l,k),Y(l)),l==bottom+1&&i==selected);
+                    bool walked=l<here||preview&&l==here;
+                    bool past=walked&&i==Taken(l-1)&&k==Taken(l);
+                    bool next=l==here+1&&i==col||!preview&&l==here&&i==Taken(l-1)&&k==col;
+                    PathLine(new Vector2(X(l-1,i),Y(l-1)),new Vector2(X(l,k),Y(l)),
+                        past?Jade:next?Gold:Fade(Paper,walked?.16f:.48f),past||next);
                 }
             }
             for(int l=bottom;l<top;l++){
-                Txt(10,Y(l)-20,44,40,(l+1).ToString("00"),19,l==R.step?Gold:Muted);
+                float y=Y(l);
+                if(y<155||y>844)continue;
+                if(l==here){
+                    Box(6,y-31,62,62,Gold,10);
+                    Txt(6,y-30,62,28,"当前",17,Night,Center,true);
+                    Txt(6,y-5,62,34,(l+1).ToString("00"),23,Night,Center,true);
+                }else Txt(6,y-20,62,40,(l+1).ToString("00"),19,Muted);
                 for(int i=0;i<NightRoute.Width(R,l);i++){
                     Stop kind=NightRoute.Kind(R,l,i);
-                    bool open=l==R.step&&NightRoute.Open(R,i),chosen=open&&i==selected;
-                    float x=X(l,i),y=Y(l);
-                    Color c=chosen?Gold:open?Paper:l==bottom?Fade(Muted,.38f):Muted;
+                    bool open=!preview&&l==here&&NightRoute.Open(R,i),chosen=l==here&&i==col;
+                    bool visited=l<here&&Taken(l)==i;
+                    float x=X(l,i);
+                    Color c=chosen?Gold:visited?Jade:open?Paper:l<=here?Fade(Muted,.38f):Muted;
                     bool hot=open&&Hover(x-48,y-48,96,96);
                     if(hot)c=Jade;
                     float radius=chosen?40:hot?38:34;
                     Box(x-radius,y-radius,2*radius,2*radius,chosen?Gold:Night,radius);
-                    Border(x-radius,y-radius,2*radius,2*radius,c,radius,open?3:1);
+                    Border(x-radius,y-radius,2*radius,2*radius,c,radius,open||visited?3:1);
                     if(chosen){
                         float ring=46+2*Mathf.Sin(game.now*3);
                         Border(x-ring,y-ring,ring*2,ring*2,Fade(Gold,.65f),ring,1);
                         Star(x-ring,y,6,Gold);Star(x+ring,y,6,Gold);
                     }
                     Icon(Icons[(int)kind],x-21,y-21,42,chosen?Night:c);
-                    if(open&&Click(x-48,y-48,96,96)){selected=i;game.Sfx("select");}
+                    if(visited)Icon("check",x+20,y-42,24,Jade);
                 }
             }
             Shade(1040,97,560,803,Fade(Black,.93f),true);
             Brush(1090,119,460,72,DisplayText.Mode(R),54,Paper);
-            Txt(1080,198,482,39,"选择亮起的站点    /    金色虚线为去向",19,Muted);
-            Txt(1090,247,460,54,$"第 {bottom+1} 层    ·    可见至第 {top} 层",23,Jade);
+            Txt(1080,198,482,39,"滚轮或拖动浏览    /    青色为已走路线",19,Muted);
+            Txt(1090,247,460,54,$"第 {here+1} 层    /    共 {J.Length} 层",23,Jade);
+            if(preview){
+                for(int i=0;i<Stops.Length;i++){
+                    float x=1128+i%2*210,y=330+i/2*66;
+                    Icon(Icons[i],x,y,37,Gold);
+                    Txt(x+53,y-5,152,46,Stops[i],21,Paper,Left);
+                }
+                Txt(1090,680,460,46,"金色为当前站点及下一层去向",19,Gold);
+                if(Shortcut(1496,14,"close","Esc")||Btn(1140,758,360,68,"返回关卡    Tab","back",1)||Active&&Input.GetKeyDown(KeyCode.Tab))game.Escape();
+                return;
+            }
             var s=NightRoute.Kind(R,R.step,selected);
-            Border(1261,307,118,118,Fade(Gold,.6f),59,1);
-            Icon(Icons[(int)s],1285,331,70,Gold);
-            Star(1261,366,7,Gold);Star(1379,366,7,Gold);
-            if(Btn(1172,449,296,50,"地图图鉴   F1","book",0,true,20)||(Active&&Input.GetKeyDown(KeyCode.F1)))
-                game.Open(Modal.Rules);
+            Border(1261,345,118,118,Fade(Gold,.6f),59,1);
+            Icon(Icons[(int)s],1285,369,70,Gold);
+            Star(1261,404,7,Gold);Star(1379,404,7,Gold);
             if(Btn(1140,526,360,73,"出 发","arrow",1))game.Queue(()=>game.Travel(selected));
             Line(1118,628,1522,628,1,Gold);
             Photo("NightRun/P"+J.partner,1105,655,141,189,Color.white,ScaleMode.ScaleToFit);
@@ -141,17 +198,38 @@ namespace RainPost {
             if(Btn(902,655,314,56,"继续赶路","arrow"))Visit(-1);
         }
         void Remove(){
-            Sheet(207,127,1186,693);
+            const int perPage=6;
+            int count=R.deck.Count,pagesCount=(count+perPage-1)/perPage;
             bool free=J.stop==Stop.Phone;
-            Brush(270,150,1060,80,free?"整理邮件":"移除卡牌",49,Gold);
-            Txt(280,230,1040,43,"点击移除一张，至少保留五张牌"+(free?"":"    /    诅咒 40，普通卡 50 星邮币"),20,Muted);
-            for(int i=0;i<15;i++){
-                int k=i+removePage*15;if(k>=R.deck.Count)break;
-                if(Btn(267+i%3*362,300+i/3*72,338,56,Combat.Name(R.deck[k]),"",R.deck[k]>=21?3:0,R.deck.Count>5,20))Visit(k+10);
+            Box(0,94,1600,806,Fade(Black,.80f));
+            Brush(83,111,620,75,free?"整理邮件":"移除卡牌",49,Gold,Left);
+            Txt(700,129,811,42,"选择一张牌移出本局牌组    /    至少保留 5 张    /    当前 "+count+" 张",21,Paper,Right);
+            for(int i=0;i<perPage;i++){
+                int k=i+removePage*perPage;
+                if(k>=count)break;
+                int id=R.deck[k],price=Market.RemovalCost(R,id);
+                float x=80+i%3*486,y=204+i/3*269;
+                bool hot=Hover(x,y,466,250);
+                if(Click(x,y,466,250)){removeSlot=k;game.Sfx("select");}
+                bool sel=k==removeSlot;
+                Box(x,y,466,250,sel?Hex("253660"):hot?Hex("1e2d50"):Night,12);
+                Border(x,y,466,250,sel?Gold:hot?Jade:Fade(Muted,.50f),12,sel?3:1);
+                PostalCard(id,new Vector2(x+85,y+124),126,0,true,sel);
+                Txt(x+169,y+18,274,44,Combat.Name(id),25,Paper,Left,true);
+                Txt(x+170,y+63,270,33,id>=21?"诅咒":id==17||id==20?"无法打出":Combat.Cost(id)+" 费",19,id>=21?Red:Jade,Left);
+                Line(x+170,y+105,x+440,y+105,1,Fade(Muted,.4f));
+                Txt(x+170,y+110,273,83,Combat.Desc(id),20,Paper,Left);
+                Txt(x+170,y+196,270,36,free?"免费移除":"移除 · "+price+" 星邮币",19,J.money<price?Red:Gold,Left);
+                if(sel)Icon("check",x+406,y+198,27,Gold);
             }
-            if(Btn(272,708,233,60,"上一页","",0,removePage>0))removePage--;
-            if(Btn(675,708,250,60,"返回","back"))removing=false;
-            if(Btn(1090,708,233,60,"下一页","",0,(removePage+1)*15<R.deck.Count))removePage++;
+            if(Btn(80,776,183,62,"上一页","",0,removePage>0)){removePage--;removeSlot=-1;}
+            Txt(265,776,152,62,(removePage+1)+" / "+pagesCount,21,Paper);
+            if(Btn(420,776,183,62,"下一页","",0,removePage+1<pagesCount)){removePage++;removeSlot=-1;}
+            if(Btn(910,776,214,62,"返回","back")){removing=false;removeSlot=-1;}
+            bool ready=removeSlot>=0&&removeSlot<count;
+            bool poor=ready&&J.money<Market.RemovalCost(R,R.deck[removeSlot]);
+            if(Btn(1152,776,366,62,count<=5?"至少保留 5 张":poor?"星邮币不足":"确认移除","discard",1,ready&&!poor&&count>5))
+                Visit(removeSlot+10);
         }
         void Shop(){
             Shade(0,94,1570,810,Fade(Black,.65f));
