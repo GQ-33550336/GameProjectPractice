@@ -2,7 +2,9 @@
 
 对应 Release：<https://github.com/GQ-33550336/GameProjectPractice/releases/tag/rainpost-mod-v5.2>
 
-完整可运行包：[`release/RainPost-Mod-v5.2-Chibi-Fix.zip`](release/RainPost-Mod-v5.2-Chibi-Fix.zip)（通过 Git LFS 存储）
+完整可运行包约 200MB，通过 GitHub Release 下载：<https://github.com/GQ-33550336/GameProjectPractice/releases/tag/rainpost-mod-v5.2>
+
+分支内的下载说明见 [`release/DOWNLOAD.md`](release/DOWNLOAD.md)。
 
 完整包 SHA256：
 
@@ -21,7 +23,7 @@ RainPostMod-v5.2/
 │  ├─ RainPostTweaks.dll          # 已编译插件
 │  ├─ RainPostArt/26.png ... 30.png
 │  └─ RainPostChibi/0.png ... 9.png
-└─ release/                       # 完整游戏修改版压缩包（Git LFS）
+└─ release/DOWNLOAD.md            # 完整游戏修改版 Release 下载说明
 ```
 
 ## 运行安装
