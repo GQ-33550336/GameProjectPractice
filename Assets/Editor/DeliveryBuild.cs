@@ -58,6 +58,11 @@ public static class DeliveryBuild {
         var dir=Environment.GetEnvironmentVariable("RAINPOST_OUTPUT");
         if(string.IsNullOrEmpty(dir)) dir="Build/Windows";
         Directory.CreateDirectory(dir);
+        // LocalArt is deliberately excluded from source control.
+        string opening=Resources.Load<Texture2D>("LocalArt/Opening/Shop")?"LocalArt/Opening/":"LocalArt/";
+        foreach(string layer in new[]{"Shop","main_menu"})
+            if(!Resources.Load<Texture2D>(opening+layer))
+                throw new Exception("Missing opening background: "+opening+layer+". See README.md before building.");
         if(smoke)CheckStoryTextures();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());

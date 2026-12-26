@@ -54,6 +54,20 @@ namespace RainPost
             yield return new WaitForSecondsRealtime(2);
             if(game.view!=View.Title||game.modal!=Modal.None){Application.Quit(1);yield break;}
             Debug.Log("RAINPOST_TITLE_OK "+Application.version);
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-capture-opening")>=0){
+                string folder=Path.Combine(Path.GetTempPath(),"RainPostOpening-"+System.Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(folder);
+                foreach(var screen in new[]{View.Title,View.Home}){
+                    if(screen==View.Home)game.Home();
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    if(game.view!=screen){Application.Quit(1);yield break;}
+                    var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,screen+".png"),shot.EncodeToPNG());
+                    Destroy(shot);
+                }
+                Debug.Log("RAINPOST_OPENING_OK "+folder);
+            }
             Application.Quit();
         }
         partial void ConfigureTesting();

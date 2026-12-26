@@ -122,7 +122,11 @@
 
 战斗中从底部扇形手牌选择一张。鼠标悬停可抬起并查看牌名、费用、效果和使用条件，点击出牌。查验牌需要再点包裹，右键可取消。战后选牌直接显示卡面、名称、行动力费用和效果。
 
-如需使用额外的星夜美术资源，可按以下步骤自行构建。
+### V0.52 开场背景修复
+
+主菜单与开场共用上一版的月夜街景和星空叠层。构建前，将上版工程 Assets/Resources/LocalArt 中的 Shop.png 与 main_menu.png 原样复制到本工程 Assets/Resources/LocalArt/Opening/，由 Unity 自动导入。请勿提交原图。专用目录仅影响开场；缺少背景时构建会提示，以免误用备用照片。
+
+如需使用完整星夜美术资源，也可按以下步骤自行构建。
 
 1. 将 Gui_Starry_Night_PNG_Ver.zip 和 Anime_VN_Backgrounds_FREE_Sample_Pack.zip 放在工程的上一级目录。
 2. 在项目根目录运行 `python Tools/import_starry.py`，也可以在命令末尾传入两个压缩包所在目录，例如 `python Tools/import_starry.py ../素材`。

@@ -44,14 +44,16 @@ namespace RainPost {
         string scene=game.view==View.Station&&game.run.trip.stop==Stop.Shop?"Shop":main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
             fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
             map&&game.run.step>=3?"Rail":"City";
-        string path=Tex("LocalArt/"+scene)?"LocalArt/"+scene:"Art/"+scene;
+        // Keep opening-only assets separate from the shop used during play.
+        string local=main&&Tex("LocalArt/Opening/Shop")?"LocalArt/Opening/":"LocalArt/";
+        string path=Tex(local+scene)?local+scene:"Art/"+scene;
         if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.SideRules||game.view==View.Letter)){
             Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
         }else{
-        if(scene=="Shop"&&Tex("LocalArt/Shop"))
+        if(scene=="Shop"&&Tex(local+"Shop"))
             ImageUV(new Rect(0,0,1600,900),Tex(path),new Rect(0,.134f,1,.844f),Color.white);
         else Photo(path,0,0,1600,900,Color.white);
-        Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
+        Photo(local+"main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
         }
         Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);
