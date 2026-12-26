@@ -122,15 +122,16 @@
 
 战斗中从底部扇形手牌选择一张。鼠标悬停可抬起并查看牌名、费用、效果和使用条件，点击出牌。查验牌需要再点包裹，右键可取消。战后选牌直接显示卡面、名称、行动力费用和效果。
 
-### V0.52 开场背景修复
+### V0.52 星空界面与场景素材
 
-主菜单与开场共用上一版的月夜街景和星空叠层。构建前，将上版工程 Assets/Resources/LocalArt 中的 Shop.png 与 main_menu.png 原样复制到本工程 Assets/Resources/LocalArt/Opening/，由 Unity 自动导入。请勿提交原图。专用目录仅影响开场；缺少背景时构建会提示，以免误用备用照片。
+新工作树不会带上受许可约束的 LocalArt 原图。首次打开 Unity 前，请在工程根目录任选一种方式导入。
 
-如需使用完整星夜美术资源，也可按以下步骤自行构建。
+- 已有获授权的旧工程时，运行 `python Tools/import_starry.py ../RainPost-Ember/Assets/Resources/LocalArt`。
+- 持有原始素材包时，运行 `python Tools/import_starry.py ../素材`。目录内应有 Gui_Starry_Night_PNG_Ver.zip 和 Anime_VN_Backgrounds_FREE_Sample_Pack.zip。
 
-1. 将 Gui_Starry_Night_PNG_Ver.zip 和 Anime_VN_Backgrounds_FREE_Sample_Pack.zip 放在工程的上一级目录。
-2. 在项目根目录运行 `python Tools/import_starry.py`，也可以在命令末尾传入两个压缩包所在目录，例如 `python Tools/import_starry.py ../素材`。
-3. 打开 Unity 并等待导入完成，再运行或构建。LocalArt 原图不进入 Git，缺少资源时使用工程自带背景和基础控件。作者信息见 Notices/Starry.txt。
+导入器会校验并补齐 8 张原图，遇到不同内容时停止，不覆盖已有文件。请保留 Assets/Resources/LocalArt 目录层级，不要单独放进 Opening 子目录。原图不进入 Git，不可另行分发，署名及许可见 Notices/Starry.txt。
+
+Unity 导入完成后，选择 Rain Post → Validate V0.52 Art。项目的 Windows 构建和回归构建都会校验 Tools/art-v052.sha256 中的 8 张本地素材、5 张新卡面和 10 张战斗小人，并检查资源加载路径和星空贴图导入设置。
 
 主菜单按 H 打开投递记录。主菜单与战斗按 F1 查看指南。地图、街角事件及战斗按 B 查看牌组。
 

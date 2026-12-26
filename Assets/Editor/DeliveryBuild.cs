@@ -49,6 +49,32 @@ public static class DeliveryBuild {
             Debug.Log($"RAIN_TEXTURE {folder} {paths.Length} BC7");
         }
     }
+    // LocalArt is gitignored. Detect incomplete worktrees before shipping fallback art.
+    [MenuItem("Rain Post/Validate V0.52 Art")]
+    public static void CheckArt(){
+        var seen=new System.Collections.Generic.HashSet<string>();
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            foreach(string entry in File.ReadAllLines("Tools/art-v052.sha256")){
+                string relative=entry.Substring(66);
+                string path="Assets/Resources/"+relative;
+                if(!File.Exists(path)||!seen.Add(relative))
+                    throw new Exception("Missing or duplicate art: "+path+" (see README.md)");
+                using(var input=File.OpenRead(path)){
+                    string digest=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
+                    if(digest!=entry.Substring(0,64))throw new Exception("Unexpected V0.52 art: "+path);
+                }
+                var tex=Resources.Load<Texture2D>(relative.Substring(0,relative.Length-4));
+                if(!tex || AssetDatabase.GetAssetPath(tex)!=path)throw new Exception("Cannot load "+path);
+                if(relative.StartsWith("LocalArt/")){
+                    var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+                    if(importer.mipmapEnabled || importer.npotScale!=TextureImporterNPOTScale.None ||
+                       importer.wrapMode!=TextureWrapMode.Clamp)throw new Exception("Check StarryTextures import: "+path);
+                }
+                Debug.Log($"RAIN_ART_OK {relative} {tex.width}x{tex.height}");
+            }
+        }
+        if(seen.Count!=23)throw new Exception("Incomplete V0.52 art manifest");
+    }
     public static void Smoke(){smoke=true;Build();}
     static bool smoke;
     public static void Rebuild(){Setup();Build();}
@@ -58,11 +84,7 @@ public static class DeliveryBuild {
         var dir=Environment.GetEnvironmentVariable("RAINPOST_OUTPUT");
         if(string.IsNullOrEmpty(dir)) dir="Build/Windows";
         Directory.CreateDirectory(dir);
-        // LocalArt is deliberately excluded from source control.
-        string opening=Resources.Load<Texture2D>("LocalArt/Opening/Shop")?"LocalArt/Opening/":"LocalArt/";
-        foreach(string layer in new[]{"Shop","main_menu"})
-            if(!Resources.Load<Texture2D>(opening+layer))
-                throw new Exception("Missing opening background: "+opening+layer+". See README.md before building.");
+        CheckArt();
         if(smoke)CheckStoryTextures();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
