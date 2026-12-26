@@ -113,6 +113,14 @@ namespace RainPost
             if (Equipment.inspect) Inspect(Roll(5, 3));
             if(Turn==1&&Trip?.newspaper==true)InspectExtra();
             ApplyEcho();
+            if(Turn>1 && Bleed>0 && !Done){
+                int loss=Math.Min(EnemyHp,Bleed);
+                EnemyHp-=loss;
+                Bleed=Math.Max(0,Bleed-2);
+                EnemyHit?.Invoke(loss,0,false);
+                if(!Phase && Opponent.threshold>0 && EnemyHp<=Opponent.threshold)PhasePending=!Done;
+                Message="流血造成 "+loss+" 点伤害";
+            }
         }
 
         internal void Draw(int count)
@@ -208,6 +216,10 @@ namespace RainPost
 
             string feedback;
             if(id>=16&&id<=25)feedback="异常邮件已清理";
+            else if(id>=26&&id<=33)feedback=Card(id).Has("Bleed")?"流血 "+Bleed+" 层":
+                Card(id).Has("Thorns")?"倒刺 "+Thorns+" 层":
+                Card(id).Has("Riposte")?"护盾 +"+(Shield-oldShield)+" / 反弹 "+Ripostes+" 次":
+                "引爆伤害 "+(oldEnemy-EnemyHp-EnemyShield);
             else if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
             else if (Card(id).Has("Protect")) feedback = $"护盾 +{Shield-oldShield}，自收黑信免伤";
             else if (Card(id).Has("Draw")) feedback = $"抽到 {Hand.Count - oldHand} 张牌";
@@ -286,17 +298,48 @@ namespace RainPost
             enhanced.Clear();
             CardsInHand.Clear();
             int before = Hp;
-            HitPlayer(Attack);
+            int riposte=Ripostes,thorns=Thorns;
+            if(!Done)HitPlayer(Attack,true);
+            if(riposte>Ripostes){Message="荆棘雨棚抵消伤害并反弹 "+ripostePower+" 点";return true;}
+            if(thorns>Thorns){Message=$"生命 -{before-Hp}，倒刺反伤 {thornPower} 点";return true;}
             Message = Hp == before ? "护盾挡住了攻击" : $"受到攻击 · 生命 -{before - Hp}";
             return true;
         }
 
-        void HitPlayer(int amount)
+        public int Bleed {get;private set;}
+        public int Ripostes {get;private set;}
+        public int Thorns {get;private set;}
+        int ripostePower,thornPower;
+        internal void AddBleed(int n)=>Bleed+=n;
+        internal void Burst(int n){
+            int damage=Bleed*n;
+            Bleed=0;
+            if(damage>0)HitEnemy(damage);
+        }
+        internal void ArmRiposte(int n){
+            ripostePower=Ripostes==0?n:Math.Max(n,ripostePower);
+            Ripostes++;
+        }
+        internal void ArmThorns(int n){
+            thornPower=Thorns==0?n:Math.Max(n,thornPower);
+            Thorns+=3;
+        }
+        void HitPlayer(int amount,bool strike=false)
         {
             int absorbed = Math.Min(Shield, amount);
             if(amount>absorbed&&radio){amount=Math.Max(absorbed,amount-2);radio=false;}
             Shield -= absorbed;
+            if(amount<=absorbed)return;
+            if(strike&&Ripostes>0){
+                Ripostes--;
+                HitEnemy(ripostePower);
+                return;
+            }
             Hp = Math.Max(0, Hp - (amount - absorbed));
+            if(strike&&!Done&&Thorns>0){
+                Thorns--;
+                HitEnemy(thornPower);
+            }
         }
 
         internal void Guard(int amount) => Shield += amount;

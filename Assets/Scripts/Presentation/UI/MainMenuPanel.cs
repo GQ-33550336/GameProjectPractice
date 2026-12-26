@@ -40,6 +40,7 @@ namespace RainPost
             Star(800,502,6,blue);
             Color prompt=Fade(ink,.72f+.23f*Mathf.Cos(t*2.1f));
             Txt(500,682,600,62,"点击任意位置开始游戏",25,prompt);
+            Txt(680,751,240,38,"V"+Application.version,18,ink);
             Line(568,713,645,713,1,blue);Star(649,713,4,blue);
             Line(955,713,1032,713,1,blue);Star(951,713,4,blue);
             if(ClickAnywhere||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)){

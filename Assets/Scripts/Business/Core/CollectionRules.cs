@@ -21,13 +21,13 @@ namespace RainPost {
             return (cleared+(r.win?5:0),cleared/2+(r.win?3:0));
         }
         // Draws are local and use earned stamps only. Duplicates have a fixed page value.
-        public static DrawAward Draw(CollectionData c,Random rng){
+        public static DrawAward Draw(CollectionData c,Random rng,int who=0){
             if(c.stamps<1)throw new InvalidOperationException();
             c.stamps--;
             int roll=rng.Next(++c.pity>=10?20:100);
             if(roll>=20){c.pages+=3;return new DrawAward(0);}
             c.pity=0;
-            int i=rng.Next(3);
+            int i=Math.Max(0,Math.Min(2,who));
             bool weapon=roll<12;
             if(!weapon)i+=3*rng.Next(NightData.WardrobeSize(i));
             int bit=1<<i;

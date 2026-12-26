@@ -85,13 +85,9 @@ namespace RainPost
                 night.DrawMap(true);
                 End();return;
             }
-            bool route=game.Running&&game.run.trip!=null&&(Reading||game.view!=View.Map);
+            bool route=game.Running&&game.run.trip!=null&&game.view!=View.Map;
             if(Reading){
-                if(route&&Active&&(story.ShowControls&&Click(950,14,74,75)||Input.GetKeyDown(KeyCode.Tab))){
-                    game.Open(Modal.RouteMap);Active=false;
-                }
                 story.Draw();
-                if(route&&overlay==Modal.None&&story.ShowControls)Shortcut(950,14,"map","Tab");
                 if(overlay!=Modal.None){Active=!game.Busy;overlayPanel.Draw();}
                 End();return;
             }

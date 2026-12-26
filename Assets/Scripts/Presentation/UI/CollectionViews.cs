@@ -124,7 +124,7 @@ namespace RainPost {
         static int Category(int id)=>id<2?1:id<5?2:3;
         static string NameOf(int id)=>id==0?"成长书页":id==1?"招募邮票":id<5?Weapons[id-2]:Outfits[id-5];
         int Count(int id)=>id==0?C.pages:id==1?C.stamps:(id<5?C.OwnsWeapon(id-2):C.OwnsSkin(id-5))?1:0;
-        static Color Tone(int id)=>id<2?Hex("6d9dc3"):id<5?Hex("c88c51"):Hex("9974bc");
+        static Color Tone(int id)=>id<2?Hex("6d9dc3"):id<5?Hex("9974bc"):Hex("c88c51");
         void ItemArt(int id,float x,float y,float size){
             if(id>=5){Face((id-5)%3,x,y,size,size,id-5);return;}
             // All measurements below use a 100-unit square, shared by grid and reward cards.
@@ -281,7 +281,7 @@ namespace RainPost {
                 Line(287,428,680,428,1,Gold);Star(688,428,7,Gold);
                 Txt(286,456,540,58,Partners[h]+"   ·   专武「"+Weapons[h]+"」",28,Paper,Left,true);
                 Txt(286,514,540,53,Traits[h],24,Light[h],Left);
-                Txt(286,606,640,53,"切换展示不改变奖池或概率。含圣诞系列时装。",18,Paper,Left);
+                Txt(286,606,640,53,"仅招募当前角色的专武与时装，切换角色共用保底。",18,Paper,Left);
             }else{
                 if(ActionButton(651,137,298,"返回奖池",true,false))game.Open(Modal.Draw);
                 for(int i=0;i<results.Length;i++){
@@ -300,15 +300,15 @@ namespace RainPost {
             if(details){
                 Box(191,150,1355,553,Fade(Black,.97f),8);
                 Brush(270,196,1187,84,"招募详情",54,Gold);
-                Txt(363,290,1060,273,"每抽消耗 1 张招募邮票，单抽和十连共用保底进度。\n\n成长书页 ×3     80%          专武     12%          时装     8%\n\n连续 9 抽均为书页，第 10 抽必出专武或时装，概率分别为 60% 和 40%。\n三名角色在同类奖励中等概率。重复专武或时装转为 10 书页。\n抽取物品不会提前解锁角色。",22,Paper,Left);
+                Txt(363,290,1060,273,"每抽消耗 1 张招募邮票，单抽和十连共用保底进度。\n\n成长书页 ×3     80%          专武     12%          时装     8%\n\n连续 9 抽均为书页，第 10 抽必出专武或时装，概率分别为 60% 和 40%。\n仅出当前角色专武或等概率时装。重复专武或时装转为 10 书页。\n抽取物品不会提前解锁角色。",22,Paper,Left);
                 if(ActionButton(703,586,292,"收起详情"))details=false;
             }
             Shade(0,715,1600,185,Fade(Night,.8f),true,true);
             if(ActionButton(53,777,213,"招募详情",!details,false))details=true;
             Txt(295,759,545,42,"最多再抽 "+(10-C.pity)+" 次获得专武或时装",22,Gold,Left,true);
             Txt(295,803,545,39,"成长书页 80%    /    专武 12%    /    时装 8%",18,Paper,Left);
-            if(ActionButton(893,775,304,"单抽    /    1 邮票",!details&&C.stamps>=1))game.Queue(()=>game.Draw(1));
-            if(ActionButton(1223,775,304,"十连    /    10 邮票",!details&&C.stamps>=10))game.Queue(()=>game.Draw(10));
+            if(ActionButton(893,775,304,"单抽    /    1 邮票",!details&&C.stamps>=1))game.Queue(()=>game.Draw(1,banner));
+            if(ActionButton(1223,775,304,"十连    /    10 邮票",!details&&C.stamps>=10))game.Queue(()=>game.Draw(10,banner));
         }
     }
 }

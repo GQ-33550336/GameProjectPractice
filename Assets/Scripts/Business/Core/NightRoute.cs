@@ -129,7 +129,7 @@ namespace RainPost {
         public static string Title(int code)=>code<0?Combat.Name(-code):NightData.Names[code-1];
         public static string Detail(int code)=>code<0?Combat.Desc(-code):NightData.Effects[code-1];
         public static int Price(Run r,int code)=>(int)Math.Ceiling((code<0?45:NightData.Prices[code-1])*(r.trip.charms.Contains(13)?.85:1));
-        public static int RemovalCost(Run r,int card)=>r.trip.stop==Stop.Phone?0:card>=21?40:50;
+        public static int RemovalCost(Run r,int card)=>r.trip.stop==Stop.Phone?0:Catalog.Curse(card)?40:50;
         public static bool Remove(Run r,int i,int cost){
             if(i<0||i>=r.deck.Count||r.deck.Count<=5||r.trip.money<cost)return false;
             r.trip.money-=cost;r.deck.RemoveAt(i);
@@ -195,7 +195,7 @@ namespace RainPost {
             }
             if(slot>=BoostStart&&j.stop==Stop.Phone){
                 int index=slot-BoostStart;
-                if(index>=r.deck.Count||r.deck[index]>=16||j.upgraded.Contains(index))return false;
+                if(index>=r.deck.Count||!Catalog.CanBoost(r.deck[index])||j.upgraded.Contains(index))return false;
                 j.upgraded.Add(index);
             }else if(slot==3&&j.stop==Stop.Phone){
                 if(j.newspaper)return false;

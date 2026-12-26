@@ -46,11 +46,11 @@ namespace RainPost {
             if(modal==Modal.Problem)UI.SetOverlay(results==null?Modal.Characters:Modal.Draw);
             Sfx(results==null?"stamp":"bonus");
         }
-        public void Draw(int count){
+        public void Draw(int count,int who=0){
             if(PresentingDraw||modal!=Modal.Draw||Running||(count!=1&&count!=10)||Collection.stamps<count)return;
             var next=Collection.Copy();
             var results=new DrawAward[count];
-            for(int i=0;i<count;i++)results[i]=CollectionRules.Draw(next,draws);
+            for(int i=0;i<count;i++)results[i]=CollectionRules.Draw(next,draws,who);
             ApplyCollection(next,results);
         }
         public void Dress(int who,int id){
@@ -295,7 +295,7 @@ namespace RainPost {
         }
         public void Open(Modal m){
             if(m==Modal.Draw){DrawResults=Array.Empty<DrawAward>();PresentingDraw=false;}
-            UI.SetOverlay(m,true);
+            UI.SetOverlay(m,!(modal==Modal.Deck&&m==Modal.Rules));
         }
     }
 }

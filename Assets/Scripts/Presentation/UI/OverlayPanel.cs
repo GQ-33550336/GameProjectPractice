@@ -6,11 +6,16 @@ namespace RainPost
 {
     public sealed partial class OverlayPanel : BasePanel
     {
-        bool legend;
+
         public OverlayPanel(PostViews pages) : base(pages) {
             game.UI.OverlayChanged+=m=>{
                 if(m==Modal.Draw)details=false;
-                if(m==Modal.Rules)legend=game.view==View.Map&&game.run?.trip!=null;
+                if(m==Modal.Rules){
+                    RulesTab=PendingRulesTab??(game.view==View.Map&&game.run?.trip!=null?1:0);
+                    PendingRulesTab=null;
+                    draggingCodexScrollbar=false;
+                }
+                if(m==Modal.Deck){DeckPage=0;selectedDeck=-1;}
             };
         }
 
@@ -71,9 +76,11 @@ namespace RainPost
             }
         }
 
-        int deckPage;
+
         public override void Draw(){
             switch(game.modal){
+                case Modal.Rules:DrawRules();return;
+                case Modal.Deck:DrawDeck();return;
                 case Modal.Characters:Characters();return;
                 case Modal.Draw:Recruit();return;
                 case Modal.Bag:Bag();return;
@@ -93,30 +100,6 @@ namespace RainPost
                     if(Btn(570,536,460,66,game.muted?"开启声音":"关闭声音",game.muted?"mute":"sound"))game.ToggleMute();
                     if(Btn(570,621,460,66,"返回主菜单","home"))game.Open(Modal.QuitRun);
                     return;
-                case Modal.Rules:
-                    if(legend){title="地图图鉴";Legend();break;}
-                    title="投递指南"; body="每轮抽 5 张牌，获得 3 点行动力。悬停查看费用与效果，点击出牌。\n从三件包裹中选择一件，决定自己签收或转交对手，然后结束回合。\n可先出牌，也能先签收。提前击败对手立即获胜。\n\n白栞同行时可在右侧包裹栏阅读清单与线索。夏弥强化黑信，弥生可改签。\n先点查验牌或券，再点未知包裹。选目标时可右键取消。\n\n黑信造成 8 点伤害，明信片恢复 6 点生命。\n雨伞自收得 7 盾，转交给对手下轮加 7 盾。护盾每轮清空。\n星光邮票自收行动力 +1，转交使对手本轮攻击 +4。\n\nTab 地图    ·    Esc 暂停    ·    M 切换声音    ·    Alt + Enter 切换全屏";break;
-                case Modal.Deck:
-                    title="本局牌组";var entries=new System.Collections.Generic.List<string>();foreach(int i in Catalog.Cards.Keys){int n=game.run.deck.FindAll(v=>v==i).Count;if(n>0)entries.Add(Combat.Name(i)+" ×"+n+"    /    "+Combat.Cost(i)+" 费     "+Combat.Desc(i));}
-                    if(game.run.relic>0)entries.Add(Catalog.Relics[game.run.relic].title+"    "+Catalog.Relics[game.run.relic].description);
-                    if(game.run.trip!=null)foreach(int charm in game.run.trip.charms)entries.Add(NightData.Names[charm]+"    "+NightData.Effects[charm]);
-                    var trip=game.run.trip;
-                    if(trip!=null){
-                        if(trip.flowerCharm)entries.Add("勿忘我花符    每场战斗前两轮各获得 2 点护盾");
-                        if(trip.newspaper)entries.Add("旧报纸    下一战首轮额外查验一件包裹");
-                        if(trip.oldLetter)entries.Add("没写地址的信    「等雨停了，记得回来接我。」");
-                        foreach(int slot in trip.upgraded){
-                            int id=game.run.deck[slot];
-                            entries.Add(Combat.Name(id)+"＋    一张已强化    /    "+Combat.Bonus(id));
-                        }
-                    }
-                    deckPage=Mathf.Min(deckPage,(entries.Count-1)/9);
-                    for(int k=deckPage*9;k<Mathf.Min(entries.Count,deckPage*9+9);k++)body+=entries[k]+"\n";
-                    if(entries.Count>9){
-                        if(Btn(369,694,202,52,"上一页","",0,deckPage>0))deckPage--;
-                        if(Btn(1033,694,202,52,"下一页","",0,(deckPage+1)*9<entries.Count))deckPage++;
-                    }
-                    break;
                 case Modal.Credits:title="午夜邮局  /  制作与素材";body="角色立绘    GQ-33550336 / GameProjectPractice\n星夜界面    Otoke Neko  /  @otokeneko\n夜景背景    Neon Hazard\n场景摄影    Unsplash\n竖版卡画    AI 辅助绘制    /    图标    Game-icons.net  ·  Lorc / Delapouite / Sbed\n界面与物件    Lucide  ·  Microsoft Fluent Emoji\n中文字体    马善政毛笔楷书  ·  Noto Sans SC\n交互音效    Kenney\n\n完整署名、素材链接和许可收录于游戏目录 Notices。";break;
                 case Modal.Problem:title="存档读写遇到问题";body=game.error+"\n\n"+(game.retry==null?"请检查文件和磁盘后重试。":"本次操作未确认，请重试保存。");break;
                 case Modal.Modes:Modes();return;
@@ -124,10 +107,7 @@ namespace RainPost
             }
             Brush(334,130,930,90,title,54,Gold);
             Txt(357,235,890,420,body,21,Paper,Left);
-            if(game.modal==Modal.Rules){
-                if(Btn(467,698,314,61,legend?"战斗指南":"地图图鉴","book"))legend=!legend;
-                if(Btn(819,698,314,61,"返回","back",1))game.Escape();
-            }else if(game.modal==Modal.Problem){
+            if(game.modal==Modal.Problem){
                 if(Btn(632,686,335,66,game.retry==null?"返回主菜单":"重试保存","retry",1))game.Queue(game.retry??game.Home);
             }else if(Btn(632,686,335,66,"返回","back",1))game.Escape();
         }

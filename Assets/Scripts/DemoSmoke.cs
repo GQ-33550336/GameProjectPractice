@@ -195,6 +195,10 @@ namespace RainPost {
         yield return CaptureDelivery();
         yield return CaptureModal(Modal.Draw,"TenDraw");
         c=store.Collection();
+        foreach(var award in game.DrawResults){
+            int id=award.item;
+            if(id!=0&&id!=4&&(id<5||(id-5)%3!=2))throw new Exception("selected banner");
+        }
         if(c.stamps!=7||game.DrawResults.Length!=10||(c.weapons|c.skins)==0)throw new Exception("ten draws");
         game.Draw(10);
         if(game.Collection.stamps!=7)throw new Exception("overspend");
@@ -216,6 +220,7 @@ namespace RainPost {
         owned=store.Collection();owned.skins=1023;owned.revision++;store.SaveCollection(owned);
         game.Home();game.Open(Modal.Characters);
         for(int suit=0;suit<10;suit++){
+            if(!Ink.Tex("RainPostChibi/"+suit))throw new Exception("art "+suit);
             game.Dress(suit%3,suit);
             if(store.Collection().Equipped(suit%3)!=suit)throw new Exception("wardrobe "+suit);
         }
@@ -223,11 +228,13 @@ namespace RainPost {
         if(store.Collection().Dressed(0))throw new Exception("original");
         Debug.Log("WARDROBE_OK");
         game.Escape();game.StartMode(RunMode.Challenge);game.Travel(0);
+        yield return Snap(View.Fight,"Original");
         if(game.fight.Ap!=4||game.fight.Manifest==""||!game.fight.UseTicket(0)||game.fight.Shield!=2)throw new Exception("bai skill");
         game.Home();game.StartMode(RunMode.Challenge);game.Equip(2);game.Travel(0);
         var f=game.fight;
         if(f.Shield!=6||f.Manifest!=""||f.Contents.Count!=0||f.Clue!=""||f.Marks[0]!="普通包装")throw new Exception("hidden mail");
         yield return Press(1480,311);yield return new WaitForSecondsRealtime(.3f);
+        if(!Ink.Tex("RainPostChibi/8")||game.Collection.Equipped(2)!=8)throw new Exception("chibi");
         yield return Snap(View.Fight,"Sealed");
         game.battle.PickParcel(0);game.battle.Sign(true);
         yield return CaptureModal(Modal.Redirect,"Redirect");
@@ -296,8 +303,7 @@ namespace RainPost {
             game.Travel(level==2?1:0);
             if(level==1){
                 yield return Press(984,43);
-                yield return CaptureModal(Modal.RouteMap,"StoryRoute");
-                game.Escape();
+                if(game.modal!=Modal.None)throw new Exception("story map entry");
                 if(!ui.Reading)throw new Exception("map interrupted dialogue");
             }
             if(level==1||level==7){
@@ -366,12 +372,16 @@ namespace RainPost {
         if(SavePath(fresh)!=current)throw new Exception("new save path");
         var original=new DataManager(new PostStore(previous));
         var run=NightRoute.Start(88,RunMode.Story,false);
+        run.deck.AddRange(new[]{26,27,28,29,30,31,32,33});
+        run.trip.upgraded.Add(run.deck.Count-1);
         original.Start(run,false);
         var profile=original.Collection();
         profile.levels[0]=3;profile.stamps=6;profile.weapons=1;profile.skins=2;profile.revision++;
         original.SaveCollection(profile);
         var reopened=new DataManager(new PostStore(SavePath(fresh)));
         var result=reopened.Collection();
+        var saved=reopened.Load();
+        if(saved.deck[saved.trip.upgraded[0]]!=33||saved.deck.Count!=run.deck.Count)throw new Exception("052 save");
         if(reopened.Load()?.id!=run.id||result.levels[0]!=3||result.stamps!=6||result.weapons!=1||result.skins!=2)
             throw new Exception("old save compatibility");
         new DataManager(new PostStore(current)).Start(new Run(),false);
@@ -386,6 +396,7 @@ namespace RainPost {
         Debug.Log("GUI frames "+paints);
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}
         Debug.Log(CombatTests.Run());
+        Debug.Log("V052_COMBAT_POOL_OK");
 
         LayerTests.RunAll();
         for(int n=1;n<=12;n++){
@@ -410,7 +421,7 @@ namespace RainPost {
         Debug.Log("TITLE_OK");
         yield return PosePreview();
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
-        for(int i=16;i<=25;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
+        for(int i=16;i<=33;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
         game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");
         var firstMap=game.run;
         Ink.TestPointer=new Vector2(1350,44);Ink.TestClick=true;
@@ -425,6 +436,11 @@ namespace RainPost {
         if(game.modal!=Modal.Rules)throw new Exception("guide switch");
         game.Escape();Ink.TestPointer=Vector2.zero;
         CheckScreen(View.Map);
+        game.Open(Modal.Deck);yield return CaptureModal(Modal.Deck,"Deck052");
+        yield return Press(853,740);yield return CaptureModal(Modal.Rules,"Codex052");
+        yield return Press(1240,430);yield return Press(1240,430);
+        yield return Press(1081,442);yield return CaptureModal(Modal.Rules,"Cards052");
+        game.Escape();CheckScreen(View.Map);
         Debug.Log("GUIDE_OK");
         foreach(int level in new[]{6,11,14,15}){
             var map=firstMap.Copy();map.step=level;

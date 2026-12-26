@@ -27,7 +27,8 @@ namespace RainPost
             QualitySettings.vSyncCount = 0;
             var config = Resources.Load<GameConfig>("GameConfig");
             GameRules.Install(config.cards,config.enemies,config.relics,config.events);
-            dbPath = SavePath(Application.persistentDataPath);
+            bool verify=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-rainpost-verify")>=0;
+            dbPath = verify ? Path.Combine(Path.GetTempPath(),System.Guid.NewGuid()+".sqlite") : SavePath(Application.persistentDataPath);
             ConfigureTesting();
             sound = new PostAudio(gameObject);
             game = new GameManager(new DataManager(new PostStore(dbPath)), sound, PlayerPrefs.GetInt("Mute", 0) == 1,showTitle:true);
@@ -44,8 +45,17 @@ namespace RainPost
             ui = new UIManager(game,cast);
             if(!Application.isEditor)Application.wantsToQuit+=ConfirmClose;
             StartTests();
+            if(verify)StartCoroutine(VerifyLaunch());
         }
 
+        System.Collections.IEnumerator VerifyLaunch(){
+            Application.runInBackground=true;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSecondsRealtime(2);
+            if(game.view!=View.Title||game.modal!=Modal.None){Application.Quit(1);yield break;}
+            Debug.Log("RAINPOST_TITLE_OK "+Application.version);
+            Application.Quit();
+        }
         partial void ConfigureTesting();
         partial void StartTests();
         bool closing;

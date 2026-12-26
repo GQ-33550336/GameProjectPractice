@@ -121,6 +121,10 @@ namespace RainPost {
         string intent=f.NextShield>0?(f.Phase?"第二阶段 · ":"")+"下轮额外护盾 +"+f.NextShield:
             f.PhasePending?"下一轮进入第二阶段":f.Phase?"第二阶段":"第 "+f.Turn+" 轮结束时攻击";
         Txt(821,91,249,43,intent,18,Paper,Right);
+        if(f.Bleed+f.Ripostes+f.Thorns>0){
+            Box(598,137,404,37,Fade(Black,.85f),8);
+            Txt(598,137,404,37,$"流血 {f.Bleed}     反弹 {f.Ripostes}     倒刺 {f.Thorns}",18,Gold);
+        }
 
         if(battle.Strike!=null)return;
         string hint=f.Message;
@@ -146,7 +150,9 @@ namespace RainPost {
         float jump=age<.55f?Mathf.Sin(age*5.71f)*30:0;
         if(f.Won)jump=25*Mathf.Abs(Mathf.Sin(game.now*12));
         float shake=battle.Strike?.Damage>0?8*Mathf.Sin(game.now*44):0;
-        Photo("NightRun/P"+j.partner,30+shake,591+4*Mathf.Sin(game.now*3)-jump,197,277,Color.white,ScaleMode.ScaleToFit);
+        int outfit=game.Collection?.Equipped(j.partner)??-1;
+        string custom="RainPostChibi/"+outfit;
+        Photo(outfit>=0&&Tex(custom)?custom:"NightRun/P"+j.partner,30+shake,591+4*Mathf.Sin(game.now*3)-jump,197,277,Color.white,ScaleMode.ScaleToFit);
         Txt(204,725,195,46,NightData.Partners[j.partner],24,Gold);
         Txt(202,771,207,70,j.partner==2?"剩余改签 "+f.Redirects+" 次":CollectionRules.Power(game.Collection,j.partner),17,Paper);
         Txt(222,38,183,45,"星邮币  "+j.money,18,Gold);

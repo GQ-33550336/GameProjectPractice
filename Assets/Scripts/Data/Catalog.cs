@@ -68,6 +68,8 @@ namespace RainPost
         public static IReadOnlyList<EventData> Events { get; private set; }
         public static IEnumerable<int> Rewards => Cards.Values.Where(c => c.reward).Select(c => c.id).OrderBy(i => i);
 
+        public static bool CanBoost(int id)=>id>0&&(id<16||id>=26&&id<=33);
+        public static bool Curse(int id)=>id>=21&&id<=25;
         public static int[] StarterDeck => new[] { 1,1,1,1,2,2,2,3,4,5 };
         static readonly HashSet<string> routes = new HashSet<string>();
         internal static void AddRoute(string route) => routes.Add(route);

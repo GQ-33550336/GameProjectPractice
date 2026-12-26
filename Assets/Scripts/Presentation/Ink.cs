@@ -372,6 +372,7 @@ namespace RainPost {
         static Material burnMaterial;
         static readonly Dictionary<int,RenderTexture> inserts=new Dictionary<int,RenderTexture>();
         public static Texture CardFace(int id){
+            if(id>=26&&id<=33)return Tex("RainPostArt/"+ExtraCards.ArtFileId(id));
             if(id<16||id>25)return Tex("PostalCards/"+id);
             if(inserts.TryGetValue(id,out var face)&&face.IsCreated())return face;
             if(!face)inserts[id]=face=new RenderTexture(300,500,0){wrapMode=TextureWrapMode.Clamp};

@@ -220,7 +220,7 @@ namespace RainPost {
             Txt(1120,152,355,50,"本次到访可选一项",21,Muted,Right);
             string[] names={"热可可","整理邮包","翻阅报纸","和店长聊聊","寄回旧信","联系邮局"};
             string[] details={"恢复 "+Market.RestHp(R)+" 点生命","强化一张卡牌，持续至本局结束","下一场战斗首轮额外查验一件包裹","听故事，收下旧信并恢复 5 点生命","免费移除一张牌，至少保留五张","获得 2 张查验券，上限 3 张"};
-            bool[] can={R.hp<J.max,R.deck.Where((id,k)=>id<16&&!J.upgraded.Contains(k)).Any(),!J.newspaper,!J.oldLetter,R.deck.Count>5,R.tickets<3};
+            bool[] can={R.hp<J.max,R.deck.Where((id,k)=>Catalog.CanBoost(id)&&!J.upgraded.Contains(k)).Any(),!J.newspaper,!J.oldLetter,R.deck.Count>5,R.tickets<3};
             string[] disabled={"生命已满","无可强化","已读报","已收信","仅剩五张","券已满"};
             for(int i=0;i<6;i++){
                 int y=238+i*84;
@@ -249,16 +249,16 @@ namespace RainPost {
                 float x=80+i%3*486,y=204+i/3*269;
                 bool hot=Hover(x,y,466,250);
                 bool plus=J.upgraded.Contains(k);
-                if((!boosting||!plus&&id<16)&&Click(x,y,466,250)){removeSlot=k;game.Sfx("select");}
+                if((!boosting||!plus&&Catalog.CanBoost(id))&&Click(x,y,466,250)){removeSlot=k;game.Sfx("select");}
                 bool sel=k==removeSlot;
                 Box(x,y,466,250,sel?Hex("253660"):hot?Hex("1e2d50"):Night,12);
                 Border(x,y,466,250,sel?Gold:hot?Jade:Fade(Muted,.50f),12,sel?3:1);
                 PostalCard(id,new Vector2(x+85,y+124),126,0,true,sel);
                 Txt(x+169,y+18,274,44,Combat.Name(id)+(plus?"＋":""),25,Paper,Left,true);
-                Txt(x+170,y+63,270,33,id>=21?"诅咒":id==17||id==20?"无法打出":Combat.Cost(id)+" 费",19,id>=21?Red:Jade,Left);
+                Txt(x+170,y+63,270,33,Catalog.Curse(id)?"诅咒":id==17||id==20?"无法打出":Combat.Cost(id)+" 费",19,Catalog.Curse(id)?Red:Jade,Left);
                 Line(x+170,y+105,x+440,y+105,1,Fade(Muted,.4f));
                 Txt(x+170,y+110,273,83,Combat.Desc(id),20,Paper,Left);
-                string detail=boosting?(plus?"已强化":id>=16?"此牌无法强化":Combat.Bonus(id)):free?"免费移除":"移除 · "+price+" 星邮币";
+                string detail=boosting?(plus?"已强化":!Catalog.CanBoost(id)?"此牌无法强化":Combat.Bonus(id)):free?"免费移除":"移除 · "+price+" 星邮币";
                 Txt(x+170,y+196,246,36,detail,18,J.money<price?Red:Gold,Left);
                 if(sel)Icon("check",x+406,y+198,27,Gold);
             }
@@ -289,7 +289,7 @@ namespace RainPost {
                 if(code<0)PostalCard(-code,new Vector2(x+105,y+56),62,0,true,false);
                 else StockArt.Draw(code-1,x+57,y+9);
                 Txt(x,y+109,211,38,Market.Title(code),20,Paper);
-                Txt(x,y+146,211,36,sold?"已售罄":(code<0?"卡牌":code>8?"遗物":"补给")+"  ·  "+price,19,sold?Muted:price>J.money?Red:Gold);
+                Txt(x,y+146,211,36,sold?"已售罄":(code<0?Combat.Cost(-code)+"费":code>8?"遗物":"补给")+"  ·  "+price+(code<0?"星邮币":""),19,sold?Muted:price>J.money?Red:Gold);
                 if(!sold&&Click(x,y,211,196))Visit(i);
             }
             Txt(620,625,888,65,desc,21,Jade);
