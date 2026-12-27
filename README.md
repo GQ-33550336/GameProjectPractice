@@ -1,5 +1,11 @@
 # 雨停前
 
+## 白栞分层立绘动画样板
+
+[下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Motion.zip) · [实机演示](MotionReview/BaiMotion.mp4) · [制作说明](白栞动画样板.md) · [回归测试](MotionReview/Smoke.txt)
+
+点击主菜单里的白栞体验递信。原装和「月下归信」已支持分层动作，另外三套服装保留轻微待机。试玩包使用 Git LFS 存储，大小为 189,753,794 字节。请直接点上面的下载链接，完整解压到新目录。
+
 ## V0.52 · 2026-12-26
 
 解压完整目录，双击「雨停前.exe」。Windows x64 原生版，无需安装插件。请用新目录，避免旧版加载器混入。
