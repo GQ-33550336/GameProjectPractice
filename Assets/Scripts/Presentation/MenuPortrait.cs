@@ -6,6 +6,7 @@ namespace RainPost {
     sealed class MenuPortrait {
         sealed class Rig {
             public readonly Texture2D body,hand;
+            public readonly BaiSkeleton bones;
             public readonly Vector2 elbow,wrist,center;
             public readonly bool sorting;
             public readonly float lidProfile;
@@ -15,14 +16,22 @@ namespace RainPost {
                 center=new Vector2(leftEdge+128,top+128);
                 sorting=name=="sort";
                 lidProfile=name=="xmas"?2:1;
+                elbow=e;wrist=w;neck=n;left=l;right=r;mouth=m;lift=a;counter=c;
+                if(name=="original")bones=new BaiSkeleton();
+                else foreach(var suit in BaiSuit.All){
+                    if(suit.name==name){bones=new BaiSkeleton(suit);break;}
+                }
+                if(bones!=null&&bones.Ready)return;
+                bones=null;
+                Debug.LogWarning("Missing skeletal portrait for "+name+". Using legacy layers.");
                 body=Tex("PostalRig/"+name+"_body");
                 hand=Tex("PostalRig/"+name+"_hand");
-                elbow=e;wrist=w;neck=n;left=l;right=r;mouth=m;lift=a;counter=c;
                 if(!body||!hand)Debug.LogWarning("Missing PostalRig layers for "+name+". Using standard portrait.");
             }
         }
         readonly GameManager game;
         Rig rig;
+        BaiSkeleton skeleton;
         Texture2D art;
         int outfit=int.MinValue;
         float start,hello,blinkAt;
@@ -59,7 +68,9 @@ namespace RainPost {
             float now=game.now;
             if(id!=outfit){
                 outfit=id;rig=Bind(id);
-                art=rig!=null&&rig.body&&rig.hand?rig.body:views.Variant(0,id);start=now;hello=-20;blinkAt=2.1f;
+                skeleton=rig?.bones;
+                art=skeleton!=null?skeleton.Head:rig!=null&&rig.body&&rig.hand?rig.body:views.Variant(0,id);
+                start=now;hello=-20;blinkAt=2.1f;
             }
             if(!art)return;
             var rect=new Rect(x,y,width,width*art.height/art.width);
@@ -73,9 +84,10 @@ namespace RainPost {
             float age=now-hello;
             float greet=Ease(age,.08f,.61f)*(1-Ease(age,.90f,1.64f));
             float breath=Mathf.Sin(t*1.29f+.22f*Mathf.Sin(t*.83f));
+            var bindRect=rect;
             rect.y-=3.1f*breath;
             rect.x+=1.8f*Mathf.Sin(.91f*t);
-            if(rig==null||!rig.body||!rig.hand){
+            if(skeleton==null&&(rig==null||!rig.body||!rig.hand)){
                 rect.y-=4*greet;
                 ImageUV(rect,art,new Rect(0,0,1,1),Fade(Color.white,alpha));
                 return;
@@ -86,6 +98,11 @@ namespace RainPost {
                 if(age<.65f)blinkAt=Mathf.Max(blinkAt,t+1.2f);
             }
             float shut=Mathf.Max(Blink(t-blinkAt),Blink(age-.25f));
+            if(skeleton!=null){
+                skeleton.Pose(t,age,breath,rig.neck);
+                skeleton.Draw(bindRect,alpha,rig.neck,rig.left,rig.right,rig.mouth,new Vector4(shut,shut,greet,greet));
+                return;
+            }
             // Start the glance before the arm moves and settle after the wrist.
             float glance=Ease(age,.01f,.42f)*(1-Ease(age,1.02f,1.70f));
             float tilt=.011f*breath+(rig.sorting?-.036f:.048f)*glance;

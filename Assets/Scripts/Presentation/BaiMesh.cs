@@ -1,0 +1,212 @@
+using UnityEngine;
+using UnityEngine.UI;
+using static UnityEngine.Mathf;
+
+namespace RainPost {
+    // Bind-space coordinates use the source drawing's downward Y axis.
+    sealed class BaiSkeleton {
+        internal enum Bone { Root,Chest,Neck,Strand,Hair,Tip,Hem,Shoulder,Elbow,Wrist,Paper,Reach,Parcel }
+        static float Weight(float a,float b,float v)=>SmoothStep(0,1,InverseLerp(a,b,v));
+        internal struct Joint {
+            public Vector3 position;
+            public Vector2 uv;
+            public Bone a,b;
+            public float mix;
+            public Joint(float x,float y,float u,float v,Bone part,BaiSuit suit){
+                position=new Vector3(x,y);uv=new Vector2(u,1-v);
+                a=b=part;mix=0;
+                if(suit!=null){
+                    // Adjacent sleeve pieces share the same weights at the seam.
+                    if(part==Bone.Shoulder||part==Bone.Elbow||part==Bone.Wrist){
+                        if(suit.Sorting){
+                            if(y<448&&part==Bone.Shoulder){a=Bone.Chest;b=Bone.Shoulder;mix=Weight(410,448,y);}
+                            else if(x<259){a=Bone.Shoulder;b=Bone.Elbow;mix=Weight(219,259,x);}
+                            else {a=Bone.Elbow;b=Bone.Wrist;mix=Weight(259,304,x);}
+                        }else{
+                            float e=suit.elbow.y,w=suit.wrist.y;
+                            if(y<e-16){a=Bone.Chest;b=Bone.Shoulder;mix=Weight(suit.shoulder.y+6,e-16,y);}
+                            else if(y<(e+w)/2){a=Bone.Shoulder;b=Bone.Elbow;mix=Weight(e-16,(e+w)/2,y);}
+                            else {a=Bone.Elbow;b=Bone.Wrist;mix=Weight((e+w)/2,w+12,y);}
+                        }
+                        return;
+                    }
+                    if(part==Bone.Reach){
+                        a=Bone.Chest;b=Bone.Reach;mix=Weight(608,661,x);
+                        if(x>661){a=Bone.Reach;b=Bone.Parcel;mix=Weight(661,717,x);}
+                        return;
+                    }
+                    if(part==Bone.Strand){
+                        float end=suit.name=="rain"||suit.name=="xmas"?332:291;
+                        a=Bone.Neck;mix=Weight(end-58,end,y);return;
+                    }
+                    if(part==Bone.Hair){
+                        a=Bone.Chest;b=Bone.Root;mix=Weight(458,595,y);
+                        if(y>=595){a=Bone.Root;b=Bone.Hem;mix=Weight(598,795,y)*Weight(1020,840,y);}
+                        if(y<458){
+                            float free=Weight(458,383,y);
+                            a=Bone.Chest;b=Bone.Hair;mix=Weight(750,960,x)*free;
+                        }
+                        return;
+                    }
+                }
+                switch(part){
+                    case Bone.Chest:
+                    case Bone.Hem:
+                        a=Bone.Chest;b=Bone.Root;mix=Weight(458,595,y);
+                        if(y>=595){a=Bone.Root;b=Bone.Hem;mix=Weight(598,795,y)*Weight(1020,840,y);}
+                        break;
+                    case Bone.Hair:
+                        a=Bone.Chest;b=Bone.Hair;mix=Weight(746,860,x);
+                        if(x>860){a=Bone.Hair;b=Bone.Tip;mix=Weight(860,990,x);}
+                        break;
+                    case Bone.Strand:
+                        a=Bone.Neck;mix=Weight(253,313,y);break;
+                    case Bone.Shoulder:
+                    case Bone.Elbow:
+                    case Bone.Wrist:
+                        if(y<442){a=Bone.Chest;b=Bone.Shoulder;mix=Weight(414,442,y);}
+                        else if(y<480){a=Bone.Shoulder;b=Bone.Elbow;mix=Weight(442,479,y)*Weight(369,396,x);if(y>463)mix=Lerp(mix,1,Weight(463,479,y));}
+                        else {a=Bone.Elbow;b=Bone.Wrist;mix=Weight(480,521,y);}
+                        break;
+                }
+            }
+        }
+        internal sealed class Layer {
+            public readonly Texture2D texture;
+            public readonly int columns,rows;
+            public readonly Joint[] points;
+            public Layer(string name,int left,int top,Bone part,int step=12,BaiSuit suit=null){
+                texture=Ink.Tex("PostalRig/Bai/"+name);
+                if(!texture)return;
+                columns=CeilToInt(texture.width/(float)step);
+                rows=CeilToInt(texture.height/(float)step);
+                points=new Joint[(columns+1)*(rows+1)];
+                for(int j=0,k=0;j<=rows;j++)for(int i=0;i<=columns;i++){
+                    float u=(float)i/columns,v=(float)j/rows;
+                    points[k++]=new Joint(left+texture.width*u,top+texture.height*v,u,v,part,suit);
+                }
+            }
+        }
+        readonly Layer[] layers;
+        readonly Texture2D head;
+        public Texture2D Head=>head;
+        readonly BaiSuit suit;
+        public BaiSkeleton(BaiSuit profile=null){
+            suit=profile;
+            var dir=suit==null?"":suit.name+"/";
+            head=Ink.Tex("PostalRig/Bai/"+dir+"Head");
+            if(suit!=null){
+                var parts=new System.Collections.Generic.List<Layer>{
+                    new Layer(dir+"Hair",736,144,Bone.Hair,12,suit),
+                    new Layer(dir+"Hem",0,576,Bone.Hem,24,suit),
+                    new Layer(dir+"Body",0,144,Bone.Chest,16,suit),
+                    new Layer(dir+"Lock",320,176,Bone.Strand,6,suit),
+                    new Layer(dir+"Upper",176,336,Bone.Shoulder,4,suit),
+                    new Layer(dir+"Cuff",176,336,Bone.Elbow,4,suit),
+                    new Layer(dir+"Palm",176,336,Bone.Wrist,4,suit),
+                    new Layer(dir+"Letter",176,336,Bone.Paper,400,suit),
+                    new Layer(dir+"Thumb",176,336,Bone.Wrist,4,suit)
+                };
+                if(suit.Sorting){
+                    parts.Add(new Layer(dir+"Reach",576,416,Bone.Reach,4,suit));
+                    parts.Add(new Layer(dir+"Parcel",688,256,Bone.Parcel,300,suit));
+                }
+                layers=parts.ToArray();
+                return;
+            }
+            layers=new Layer[]{
+            new Layer("Hair",512,192,Bone.Hair,16),
+            new Layer("Hem",0,576,Bone.Hem,24),
+            new Layer("Body",0,192,Bone.Chest,16),
+            new Layer("Lock",368,208,Bone.Strand,6),
+            new Layer("Upper",352,384,Bone.Shoulder,4),
+            new Layer("Cuff",352,448,Bone.Elbow,4),
+            new Layer("Palm",336,480,Bone.Wrist,4),
+            new Layer("Letter",248,536,Bone.Paper,256),
+            new Layer("Thumb",368,528,Bone.Wrist,64)
+            };
+        }
+        readonly Matrix4x4[] world=new Matrix4x4[(int)Bone.Parcel+1];
+        public bool Ready {
+            get {
+                if(!head)return false;
+                foreach(var layer in layers)if(!layer.texture)return false;
+                return true;
+            }
+        }
+        float tilt;
+        void Rotate(Bone part,Bone parent,float x,float y,float angle,float dy=0){
+            var p=new Vector3(x,y);
+            world[(int)part]=world[(int)parent]*Matrix4x4.TRS(p+Vector3.up*dy,Quaternion.Euler(0,0,angle),Vector3.one)*Matrix4x4.Translate(-p);
+        }
+        static float Lift(float t)=>Weight(.08f,.56f,t)*(1-Weight(.88f,1.51f,t))
+            -.08f*Weight(0,.08f,t)*(1-Weight(.08f,.22f,t))
+            +.04f*Weight(.39f,.56f,t)*(1-Weight(.56f,.76f,t));
+        public void Pose(float t,float age,float breath,Vector4 neck){
+            world[0]=Matrix4x4.identity;
+            float lean=.34f*Sin(t*.97f)+.85f*Lift(age);
+            tilt=lean+.46f*breath+(suit?.head??2.6f)*Lift(age+.06f);
+            Rotate(Bone.Chest,Bone.Root,495,558,lean,-4*breath);
+            Rotate(Bone.Neck,Bone.Chest,neck.x,neck.y,tilt-lean);
+            Rotate(Bone.Strand,Bone.Neck,411,246,1.6f*Sin(1.7f*t)-3*Lift(age-.13f));
+            Rotate(Bone.Hair,Bone.Chest,720,368,1.2f*Sin(1.36f*t-.8f)+2*Lift(age-.1f));
+            Rotate(Bone.Tip,Bone.Hair,852,406,1.8f*Sin(1.36f*t-1.5f)+2*Lift(age-.19f));
+            Rotate(Bone.Hem,Bone.Root,496,605,.47f*Sin(1.28f*t-.9f)+.5f*Lift(age-.18f));
+            if(suit!=null){
+                Rotate(Bone.Strand,Bone.Neck,neck.x-74,neck.y-18,1.1f*Sin(1.74f*t)-1.6f*Lift(age-.12f));
+                float time=age-(suit.name=="xmas"?.04f:0);
+                Rotate(Bone.Shoulder,Bone.Chest,suit.shoulder.x,suit.shoulder.y,suit.lift*Lift(time)+.35f*breath);
+                Rotate(Bone.Elbow,Bone.Shoulder,suit.elbow.x,suit.elbow.y,suit.bend*Lift(time-.04f));
+                Rotate(Bone.Wrist,Bone.Elbow,suit.wrist.x,suit.wrist.y,suit.counter*Lift(time-.09f));
+                Rotate(Bone.Paper,Bone.Wrist,suit.grip.x,suit.grip.y,
+                    (suit.Sorting?1:-4)*Lift(time-.14f)+.28f*Sin(t*1.32f));
+                if(suit.Sorting){
+                    Rotate(Bone.Reach,Bone.Chest,609,502,-3*Lift(age-.08f));
+                    Rotate(Bone.Parcel,Bone.Reach,734,452,2.4f*Lift(age-.14f));
+                }
+                return;
+            }
+            Rotate(Bone.Shoulder,Bone.Chest,440,408,10*Lift(age)+.55f*breath);
+            Rotate(Bone.Elbow,Bone.Shoulder,419,461,21*Lift(age-.045f));
+            Rotate(Bone.Wrist,Bone.Elbow,408,502,-17*Lift(age-.095f));
+            Rotate(Bone.Paper,Bone.Wrist,389,560,-6*Lift(age-.15f)+.45f*Sin(1.3f*t));
+        }
+        public void Draw(Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 face){
+            foreach(var layer in layers){
+                Ink.Node<BaiMesh>(rect,Ink.Fade(Color.white,alpha)).Bind(layer,world);
+                if(layer==layers[2]){
+                    var r=rect;
+                    r.center=rect.position+(Vector2)world[(int)Bone.Neck].MultiplyPoint3x4(new Vector3(512,768))*(rect.width/1024);
+                    Ink.MenuBody(head,r,alpha,neck,left,right,mouth,new Vector4(suit?.name=="xmas"?2:1,0,0,0),face,tilt);
+                }
+            }
+        }
+    }
+    sealed class BaiMesh:MaskableGraphic {
+        BaiSkeleton.Layer layer;
+        Matrix4x4[] world;
+        public override Texture mainTexture=>layer?.texture;
+        public void Bind(BaiSkeleton.Layer data,Matrix4x4[] transforms){
+            if(layer!=data){layer=data;SetMaterialDirty();}
+            world=transforms;SetVerticesDirty();
+        }
+        protected override void OnPopulateMesh(VertexHelper vh){
+            vh.Clear();
+            if(layer==null)return;
+            float scale=rectTransform.rect.width/1024;
+            Color32 tint=color;
+            foreach(var p in layer.points){
+                var a=world[(int)p.a].MultiplyPoint3x4(p.position);
+                var b=world[(int)p.b].MultiplyPoint3x4(p.position);
+                var v=Vector3.LerpUnclamped(a,b,p.mix);
+                vh.AddVert(new Vector3((v.x-512)*scale,(768-v.y)*scale),tint,p.uv);
+            }
+            int stride=layer.columns+1;
+            for(int j=0;j<layer.rows;j++)for(int i=0;i<layer.columns;i++){
+                int n=j*stride+i;
+                vh.AddTriangle(n,n+1,n+stride);
+                vh.AddTriangle(n+1,n+stride+1,n+stride);
+            }
+        }
+    }
+}

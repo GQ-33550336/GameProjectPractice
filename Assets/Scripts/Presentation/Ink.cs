@@ -172,7 +172,7 @@ namespace RainPost {
         }
 
         // Reuse the same UGUI nodes on stable screens. Preserve stacking on layout changes.
-        static T Node<T>(Rect r,Color color,float angle=0) where T:Graphic
+        internal static T Node<T>(Rect r,Color color,float angle=0) where T:Graphic
         {
             T item=cursor<order.Count ? order[cursor] as T : null;
             if(item==null){
@@ -317,7 +317,7 @@ namespace RainPost {
             Profile(new float[]{1,-5,-7,-8,-8,-8,-6,-2,0},new float[]{1,1.7f,2,2.5f,2.5f,2.6f,3,3,1},new float[]{1,2,8,11,12,11,8,4,1},new float[]{1,2,4,6,7,6,4,2,0})
         };
         static Material menuBody;
-        internal static void MenuBody(Texture2D texture,Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 motion,Vector4 face){
+        internal static void MenuBody(Texture2D texture,Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 motion,Vector4 face,float angle=0){
             if(!menuBody){
                 menuBody=new Material(Resources.Load<Shader>("PortraitPose"));
                 menuBody.SetVectorArray("_LidL",lids[0]);
@@ -329,7 +329,7 @@ namespace RainPost {
             menuBody.SetVector("_EyeR",right);
             menuBody.SetVector("_Mouth",mouth);
             menuBody.SetVector("_Expression",face);
-            var image=Node<RawImage>(rect,Fade(Color.white,alpha));
+            var image=Node<RawImage>(rect,Fade(Color.white,alpha),angle);
             image.texture=texture;
             image.uvRect=new Rect(0,0,1,1);
             image.material=menuBody;

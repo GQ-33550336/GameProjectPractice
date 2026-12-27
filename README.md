@@ -1,6 +1,14 @@
 # 雨停前
 
-## V0.52 战斗平衡试玩版
+## V0.52 白栞五套骨骼动画试玩版
+
+[下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-BaiSuits.zip) · [四套同屏对比](MotionReview/BaiFourCompare.mp4) · [逐套演示](MotionReview/BaiFour.mp4) · [原装演示](MotionReview/BaiSkeleton.mp4) · [制作说明](白栞五套骨骼动作.md) · [回归记录](MotionReview/BaiSuitsTests.txt)
+
+保留上一版战斗平衡调整。完整解压至新目录，运行「雨停前.exe」。在角色页换上已解锁的服装，回到主菜单点击白栞上半身即可触发动作。前三套新服装分别调整了递信姿势，午夜分拣员会收拢信束并轻抬纸箱。剧情与战斗立绘保持原样。
+
+![月下归信、雨夜邮差、冬日来信和午夜分拣员实机截图](MotionReview/BaiFour.jpg)
+
+## 旧版 · V0.52 战斗平衡试玩版
 
 [下载 Windows x64 平衡版](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Balance.zip) · [平衡分析](本地试玩与平衡调整.md) · [剧情试玩记录](BalanceReview/Story.txt) · [回归测试](BalanceReview/Smoke.txt)
 

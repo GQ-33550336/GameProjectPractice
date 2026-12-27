@@ -129,6 +129,10 @@ namespace RainPost {
         if(game.Collection.Equipped(0)!=suit)throw new Exception("failed to change outfit");
         game.Escape();CheckScreen(View.Home);
         captureStrike=true;
+        string folder="PostalRig/Bai/"+(suit<0?"":prefix+"/");
+        if(prefix=="sort"&&(!Ink.Tex(folder+"Reach")||!Ink.Tex(folder+"Parcel")))throw new Exception("Missing parcel arm");
+        foreach(string layer in new[]{"Body","Head","Hair","Lock","Hem","Upper","Cuff","Palm","Letter","Thumb"})
+            if(!Ink.Tex(folder+layer))throw new Exception("Missing Bai layer "+layer);
         if(!Ink.Tex("PostalRig/"+prefix.ToLowerInvariant()+"_body")||
            !Ink.Tex("PostalRig/"+prefix.ToLowerInvariant()+"_hand"))throw new Exception("missing layers "+prefix);
         bool record=Environment.GetEnvironmentVariable("POST_RIG_VIDEO")=="1";

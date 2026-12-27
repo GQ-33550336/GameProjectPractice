@@ -118,7 +118,7 @@ static class PostalRigBake {
         return new Color(lining.r*shade,lining.g*shade,lining.b*shade,alpha);
     }
     // Subpixel edge coverage for each costume's rigid foreground.
-    static float Edge(int[] outline,float x,float y){
+    internal static float Edge(int[] outline,float x,float y){
         bool inside=false;
         float distance=100;
         for(int i=0,j=outline.Length-2;i<outline.Length;j=i,i+=2){
