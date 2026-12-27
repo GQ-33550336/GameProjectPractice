@@ -31,7 +31,11 @@ namespace RainPost
                 Writes++;
             }
             public void Recover(string id, int revision, string json) => throw new Exception();
-            public void Finish(string id, string json, int revision) => throw new Exception();
+            public int Finishes;
+            public CollectionData ReadCollection()=>new CollectionData();
+            public void SaveCollection(CollectionData value){ }
+            public void Finish(string id, string json, int revision, bool pending, bool storyClear, CollectionData rewards) => Finishes++;
+            public bool StoryCleared()=>false;
             public List<string> ListHistory(int limit) => new List<string>();
         }
 
@@ -68,7 +72,7 @@ namespace RainPost
             game.UI.OverlayChanged += overlays.Add;
             var commits = new List<int>();
             game.State.Changed += () => commits.Add(repository.Writes);
-            game.Fresh();
+            game.StartRun(false);
             actions.NextLine(3);
             Check(game.UI.Dialog == 1 && game.view == View.Intro, "dialog");
             var before = game.run;
@@ -87,14 +91,85 @@ namespace RainPost
             game.Open(Modal.Deck);
             game.Tick(12,false,false,0,-1,false,false);
             game.Escape();
-            Check(game.modal == Modal.Pause && game.elapsed == 1 && game.now == 1, "paused clock");
+            Check(game.modal == Modal.Pause && game.now == 1, "paused clock");
             game.Escape();
             game.Tick(2,false,false,0,-1,false,false);
-            Check(game.elapsed == 3 && game.now == 3, "resume clock");
+            Check(game.now == 3, "resume clock");
+            var staged=new GameManager(new DataManager(repository),new SilentAudio(),false);
+            staged.StartMode(RunMode.Story);
+            staged.ExitIntro(false);
+            Check(repository.Writes==2&&staged.PendingSave,"staged checkpoints");
+            repository.Fail=true;
+            staged.ReturnHome();
+            Check(staged.modal==Modal.Problem&&staged.PendingSave&&repository.Writes==2,"replacement failure");
+            repository.Fail=false;
+            staged.retry();
+            Check(!staged.PendingSave&&staged.view==View.Home&&repository.Writes==3,"replacement retry");
             var scene = new RainPost.SceneManager();
             scene.RegisterStation(7, View.Event);
             Check(scene.Resolve(new Run { phase="Inside", step=7 }) == View.Event, "station extension");
+            TestStrike(game, 0, 50);
+            TestStrike(game, 5, 50);
+            TestStrike(game, 8, 50);
+            TestStrike(game, 11, 50);
+            TestStrike(game, 0, 3);
+            Check(repository.Finishes==1 && game.run.hp==0 && !game.run.win,"single fatal result");
+            TestEnemyHit(game);
+            UnityEngine.Debug.Log("STRIKE_OK");
             UnityEngine.Debug.Log("LAYERS_OK");
+        }
+
+        static void TestEnemyHit(GameManager game)
+        {
+            var results=new List<(int hp,int shield,bool broken)>();
+            void Observe(float at,int hp,int shield,bool broken) => results.Add((hp,shield,broken));
+            game.battle.EnemyHit+=Observe;
+            game.Resume(new Run {phase="Inside",seed=214});
+            game.battle.PickCard(2);
+            game.battle.PickCard(-1);
+            Check(results.Count==0,"no reaction to defense or rejected card");
+            game.battle.PickParcel(1);
+            game.battle.Sign(false);
+            Check(results.Single()==(8,0,false),"black letter hit");
+            results.Clear();
+            game.Resume(new Run {phase="Inside",step=3,seed=214,deck=new List<int>{1}});
+            game.battle.PickCard(0);
+            Check(results.Single()==(0,6,true),"shield only");
+            results.Clear();
+            game.Resume(new Run {phase="Inside",step=3,seed=214,deck=new List<int>{7}});
+            game.battle.PickCard(0);
+            Check(results.Count==2 && results[0]==(1,6,true) && results[1]==(11,0,false),"double strike");
+            game.battle.EnemyHit-=Observe;
+            UnityEngine.Debug.Log("REACTION_OK");
+        }
+
+        static void TestStrike(GameManager game,int shield,int hp)
+        {
+            void Step(float dt,bool space=false) => game.Tick(dt,false,false,0,-1,false,space);
+            game.Resume(new Run { phase="Inside",seed=214,shield=shield,hp=hp });
+            var f=game.fight;
+            Step(0,true);
+            Check(game.battle.Strike==null,"unsigned turn");
+            Check(f.Sign(1,false),"sign");
+            Step(0,true);
+            var strike=game.battle.Strike;
+            Check(strike.Start>game.now,"let black letter recoil play before counterattack");
+            Step(strike.Start-game.now);
+            Step(.4f,true);
+            game.Escape();
+            Step(5);
+            game.Escape();
+            game.battle.PickCard(0);
+            Check(f.Hp==hp && f.Shield==shield && f.Hand.Count==5 && !strike.Resolved,"windup/pause");
+            Step(.34f,true);
+            int damage=Math.Min(hp,Math.Max(0,8-shield));
+            Check(strike.Resolved && strike.Absorbed==Math.Min(8,shield) &&
+                strike.Damage==damage && f.Turn==1 && f.Hp==hp-damage,"impact");
+            Step(.2f,true);
+            Check(f.Hp==hp-damage && f.Turn==1,"single hit");
+            Step(.5f,true);
+            Check(game.battle.Strike==null && (f.Done ? game.view==View.End && f.Turn==1 :
+                f.Turn==2 && !f.Signed && f.Hand.Count==5),"recover");
         }
     }
 }

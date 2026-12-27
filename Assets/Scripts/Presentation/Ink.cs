@@ -21,7 +21,11 @@ namespace RainPost {
         }
         public static Color Fade(Color c,float a){c.a=a;return c;}
         public static Texture2D Tex(string name){
-            if(!textures.TryGetValue(name,out var t)) textures[name]=t=Resources.Load<Texture2D>(name);
+            if(!textures.TryGetValue(name,out var t)){
+                t=Resources.Load<Texture2D>(name);
+                if(t&&name.StartsWith("NightRun/"))t=NightPortrait.Load(t);
+                textures[name]=t;
+            }
             return t;
         }
 
@@ -34,7 +38,6 @@ namespace RainPost {
         static readonly Dictionary<Type,Stack<Graphic>> pool = new Dictionary<Type,Stack<Graphic>>();
         static readonly Dictionary<(int,int),Sprite> shapes = new Dictionary<(int,int),Sprite>();
         static Texture2D gradient;
-        static Material burnMaterial,mirrorMaterial;
 
         public static void Setup(Transform parent)
         {
@@ -65,20 +68,53 @@ namespace RainPost {
         static TMP_FontAsset CreateFont(string name) => TMP_FontAsset.CreateFontAsset(
             Resources.Load<Font>("Fonts/"+name),64,6,UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,2048,2048);
 
+        static RenderTexture background;
+        static Texture lastScene;
+        public static void Scenery(int id,bool soften){
+            var art=Tex("ScenesRain/"+id);
+            if(!art)return;
+            Texture image=art;
+            if(soften){
+                if(!background)background=new RenderTexture(640,360,0);
+                if(lastScene!=art||!background.IsCreated()){
+                    Graphics.Blit(art,background);
+                    lastScene=art;
+                }
+                image=background;
+            }
+            ImageUV(new Rect(0,0,1600,900),image,new Rect(0,0,1,1),Color.white);
+        }
         public static void Dispose()
         {
+            if(background){background.Release();UnityEngine.Object.Destroy(background);}
+            lastScene=null;
             foreach(var sprite in shapes.Values){
                 UnityEngine.Object.Destroy(sprite.texture);
                 UnityEngine.Object.Destroy(sprite);
             }
+            if(burnMaterial!=null)UnityEngine.Object.Destroy(burnMaterial);
+            burnMaterial=null;
+            foreach(var face in inserts.Values){face.Release();UnityEngine.Object.Destroy(face);}
+            inserts.Clear();
+            for(int i=0;i<mailLayers.Length;i++){
+                if(mailLayers[i])UnityEngine.Object.Destroy(mailLayers[i]);
+                mailLayers[i]=null;
+            }
+            if(strikeMaterial!=null)UnityEngine.Object.Destroy(strikeMaterial);
+            strikeMaterial=null;
+            if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
+            flashMaterial=null;
+            if(mirrorMaterial)UnityEngine.Object.Destroy(mirrorMaterial);
+            mirrorMaterial=null;
+            if(poseMaterial)UnityEngine.Object.Destroy(poseMaterial);
+            poseMaterial=null;currentPose=-1;
             shapes.Clear();
             pool.Clear();
             order.Clear();
+            foreach(var pair in textures)if(pair.Key.StartsWith("NightRun/")&&pair.Value)UnityEngine.Object.Destroy(pair.Value);
             textures.Clear();
             Cue = null;
             UnityEngine.Object.Destroy(gradient);
-            UnityEngine.Object.Destroy(burnMaterial);
-            UnityEngine.Object.Destroy(mirrorMaterial);
             foreach(var font in new[]{normal,brush}) if(font!=null){
                 foreach(var t in font.atlasTextures) UnityEngine.Object.Destroy(t);
                 UnityEngine.Object.Destroy(font.material);
@@ -157,7 +193,7 @@ namespace RainPost {
             tr.sizeDelta=r.size;
             tr.anchoredPosition=new Vector2(r.center.x,-r.center.y);
             tr.localRotation=Quaternion.Euler(0,0,-angle);
-            item.color=color;
+            item.color=ArtLight==1?color:Color.Lerp(Fade(Black,color.a),color,ArtLight);
             return item;
         }
 
@@ -246,12 +282,95 @@ namespace RainPost {
             Photo("Objects/"+name,x,y,size,size,Fade(Color.white,alpha),ScaleMode.ScaleToFit);
         }
         public static bool Hover(float x,float y,float w,float h)=>Active&&Mouse.x>=x&&Mouse.y>=y&&Mouse.x<x+w&&Mouse.y<y+h;
+        public static bool ClickAnywhere=>Active&&pressed;
         public static bool Click(float x,float y,float w,float h){
             if(Hover(x,y,w,h)&&pressed){
                 pressed=false;return true;
             }
             return false;
         }
+        static Material flashMaterial,poseMaterial,mirrorMaterial;
+        static readonly Vector4[] leftEyes={new Vector4(423,210,24,.29f),new Vector4(475,206,0,.3f),new Vector4(491,171,20,.38f),new Vector4(483,219,22,.36f)};
+        static readonly Vector4[] rightEyes={new Vector4(492,181,25,.39f),new Vector4(549,176,25,.28f),new Vector4(557,143,21,.29f),new Vector4(552,186,25,.47f)};
+        static readonly Vector4[] mouths={new Vector4(477,240,14,.34f),new Vector4(526,232,21,.36f),new Vector4(538,200,14,.35f),new Vector4(534,242,15,.43f)};
+        // Eye-local landmarks every six source pixels, from -24 through +24.
+        // Each knot records lash centre, upper lash half-width, lower rim, closed height.
+        static Vector4[] Profile(float[] top,float[] width,float[] lower,float[] closed){
+            var knots=new Vector4[9];
+            for(int i=0;i<knots.Length;i++)knots[i]=new Vector4(top[i],width[i],lower[i],closed[i]);
+            return knots;
+        }
+        static readonly Vector4[][] lids={
+            // Bai
+            Profile(new float[]{0,-1,-4,-6,-7,-6,-4,0,1},new float[]{1,2,3,3,3,2.5f,2,1,1},new float[]{0,2,6,10,11,10,7,3,1},new float[]{0,1,4,6,7,6,4,1,1}),
+            Profile(new float[]{1,0,-5,-7,-7,-7,-5,-3,-1},new float[]{1,1,2,2.6f,2.6f,3,3,3,1},new float[]{1,3,7,10,11,11,9,4,0},new float[]{1,2,4,6,7,6,5,2,-1}),
+            // Xia Mi already has one eye closed in the original illustration.
+            null,
+            Profile(new float[]{0,-5,-9,-10,-11,-10,-7,-4,-2},new float[]{1,1.5f,2.1f,2.8f,3,3,3.2f,3,1},new float[]{0,6,11,13,13,13,11,6,0},new float[]{0,1,-1,-3,-4,-3,-2,-1,-2}),
+            // Yayoi
+            Profile(new float[]{2,2,0,-3,-4,-4,-3,0,1},new float[]{1,2,3,3,2.4f,2.5f,1.8f,1,1},new float[]{2,4,8,9,8,7,4,1,1},new float[]{2,3,5,6,6,5,3,0,1}),
+            Profile(new float[]{1,-2,-4,-5,-5,-4,-3,0,1},new float[]{1,1.6f,2,2.5f,2.5f,3,3,3,2},new float[]{1,1,5,8,9,9,7,3,1},new float[]{1,1,4,5,6,6,4,1,1}),
+            // Shopkeeper
+            Profile(new float[]{2,1,-2,-6,-7,-6,-4,1,2},new float[]{1,2,2.8f,2,2.4f,2.4f,2.1f,1,1},new float[]{2,3,8,12,12,11,8,4,2},new float[]{2,2,5,6,7,6,4,2,2}),
+            Profile(new float[]{1,-5,-7,-8,-8,-8,-6,-2,0},new float[]{1,1.7f,2,2.5f,2.5f,2.6f,3,3,1},new float[]{1,2,8,11,12,11,8,4,1},new float[]{1,2,4,6,7,6,4,2,0})
+        };
+        static int currentPose=-1;
+        internal static void Portrait(Texture2D texture,Rect rect,float angle,Color flash,float opacity,float fraction,int who,Vector4 pose,Vector4 face){
+            if(!poseMaterial)poseMaterial=new Material(Resources.Load<Shader>("PortraitPose"));
+            poseMaterial.SetVector("_Pose",pose);
+            poseMaterial.SetVector("_Expression",face);
+            if(currentPose!=who){
+                poseMaterial.SetVector("_EyeL",leftEyes[who]);
+                poseMaterial.SetVector("_EyeR",rightEyes[who]);
+                poseMaterial.SetVector("_Mouth",mouths[who]);
+                poseMaterial.SetVectorArray("_LidL",lids[2*who]??lids[0]);
+                poseMaterial.SetVectorArray("_LidR",lids[2*who+1]);
+                currentPose=who;
+            }
+            poseMaterial.SetColor("_Flash",flash);
+            var image=Node<RawImage>(rect,Fade(Color.white,opacity),angle);
+            image.texture=texture;
+            image.uvRect=new Rect(0,1-fraction,1,fraction);
+            image.material=poseMaterial;
+        }
+        public static void Opponent(Texture2D texture, Rect rect, float angle,Color flash)
+        {
+            if(!texture)return;
+            if(flash.a<=0){
+                ImageUV(rect,texture,new Rect(0,0,1,1),Color.white,angle);
+                return;
+            }
+            if(!flashMaterial)flashMaterial=new Material(Resources.Load<Shader>("HitFlash"));
+            var image=Node<RawImage>(rect,flash,angle);
+            image.texture=texture;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=flashMaterial;
+        }
+
+        static readonly Material[] mailLayers=new Material[11];
+        public static void DeliveryLayer(int index,Rect area,float rotation,Color tint,float time,float flap=0,float age=-1){
+            if(!mailLayers[index])mailLayers[index]=new Material(Resources.Load<Shader>("RainDelivery"));
+            var m=mailLayers[index];
+            m.SetVector("_Cue",new Vector4(time,flap,age,index));
+            m.SetVector("_Hue",new Vector4(tint.r,tint.g,tint.b,tint.a));
+            var image=Node<RawImage>(area,Color.white,rotation);
+            image.uvRect=new Rect(0,0,1,1);
+            image.texture=Texture2D.whiteTexture;
+            image.material=m;
+        }
+        public static float ArtLight=1;
+        static Material strikeMaterial;
+        public static void StrikeLight(float time, int style, EnemyStrike attack,Vector4 eyes)
+        {
+            if(!strikeMaterial)strikeMaterial=new Material(Resources.Load<Shader>("EnemyStrike"));
+            strikeMaterial.SetVector("_Eyes",eyes);
+            strikeMaterial.SetVector("_Strike",new Vector4(time,style,attack.ShieldBefore,attack.Damage));
+            var image=Node<RawImage>(new Rect(0,0,1600,900),Color.white);
+            image.texture=Texture2D.whiteTexture;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=strikeMaterial;
+        }
+
         public static void OpponentArt(Texture2D art,Vector2 center,Vector2 size,float tilt,Color flash){
             if(!mirrorMaterial)mirrorMaterial=new Material(Resources.Load<Shader>("MirrorArt"));
             float fraction=Mathf.Min(1,size.y*art.width/(size.x*art.height));
@@ -263,26 +382,43 @@ namespace RainPost {
             image.uvRect=new Rect(0,0,1,1);
             image.material=mirrorMaterial;
         }
-        public static void BurningCard(int id,Vector2 center,float width,float progress){
+        static Material burnMaterial;
+        static readonly Dictionary<int,RenderTexture> inserts=new Dictionary<int,RenderTexture>();
+        public static Texture CardFace(int id){
+            if(id>=26&&id<=33)return Tex("RainPostArt/"+ExtraCards.ArtFileId(id));
+            if(id<16||id>25)return Tex("PostalCards/"+id);
+            if(inserts.TryGetValue(id,out var face)&&face.IsCreated())return face;
+            if(!face)inserts[id]=face=new RenderTexture(300,500,0){wrapMode=TextureWrapMode.Clamp};
+            var atlas=Tex("PostalCards/Abnormal");
+            int tile=id-16;
+            // Inset the UVs to keep atlas seams out of the tilted and dissolving cards.
+            var old=RenderTexture.active;
+            Graphics.Blit(atlas,face,new Vector2(.194f,.49f),new Vector2((tile%5)*.2f+.003f,tile<5?.505f:.005f));
+            RenderTexture.active=old;
+            return face;
+        }
+        public static void BurningCard(int id, Vector2 center, float width, float progress)
+        {
             if(!burnMaterial)burnMaterial=new Material(Resources.Load<Shader>("BurningLetter"));
             var size=new Vector2(width,width*5/3);
             var image=Node<RawImage>(new Rect(center-size/2,size),Fade(Color.white,.05f+.95f*progress));
             image.material=burnMaterial;
-            image.texture=Tex("PostalCards/"+id);
+            image.texture=CardFace(id);
             image.uvRect=new Rect(0,0,1,1);
         }
+
         public static void PostalCard(int id,Vector2 center,float width,float angle,bool usable,bool highlight)
         {
             var size=new Vector2(width,width*5/3);
             var area=new Rect(center-size/2,size);
             var uv=new Rect(0,0,1,1);
             ImageUV(new Rect(area.position+new Vector2(2,6),size),Texture2D.whiteTexture,uv,Fade(Black,.65f),angle);
-            var rim=highlight?Jade:usable?Gold:Muted;
+            var rim=highlight?Jade:id>=21&&id<=25?Hex("ef728c"):id>=16&&id<=20?Hex("be94ff"):usable?Gold:Muted;
             var frame=Node<Image>(area,rim,angle);
             frame.sprite=Shape(12,0);frame.type=Image.Type.Sliced;
             float inset=highlight?6:4;
             var face=new Rect(area.x+inset,area.y+inset,area.width-2*inset,area.height-2*inset);
-            ImageUV(face,Tex("PostalCards/"+id),uv,usable?Color.white:Hex("878799"),angle);
+            ImageUV(face,CardFace(id),uv,usable?Color.white:Hex("878799"),angle);
             float a=angle*Mathf.Deg2Rad;
             var right=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
             var down=new Vector2(-right.y,right.x);

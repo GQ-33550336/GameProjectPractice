@@ -120,8 +120,14 @@ namespace RainPost
             effects.volume = master;
         }
 
+#if RAINPOST_TESTS
+        public Action<AudioClip> PreviewCue;
+#endif
         public void Play(string id)
         {
+#if RAINPOST_TESTS
+            if (PreviewCue!=null && clips.TryGetValue(id,out var preview)) PreviewCue(preview);
+#endif
             if (disposed || muted || !effects || string.IsNullOrEmpty(id)) return;
             recordings.TryGetValue(id, out var sample);
             clips.TryGetValue(id, out var clip);
@@ -189,6 +195,24 @@ namespace RainPost
             Rustle(a, random, 0, .072, .68, .53);
             Tone(a, .094, 193, .12, 42);
             Rustle(a, random, .094, .049, .50, .14);
+            a = cue("charge0", .72);
+            Rustle(a, random, 0, .35, .46, .21);
+            Rustle(a, random, .4, .31, .73, .56);
+            Bell(a, .28, 86, .052, 9);
+            a = cue("charge1", .72);
+            for (int i=0; i<3; i++) Tone(a, .14*i, 830+110*i, .092, 33);
+            Tone(a, .49, 1390, .068, 11);
+            Tone(a, .49, 174, .15, 10);
+            a = cue("charge2", .72);
+            Bell(a, 0, 51, .12, 4);
+            Bell(a, .13, 58, .09, 5);
+            Bell(a, .26, 63, .08, 7);
+            Rustle(a, random, .45, .26, .35, .46);
+            a = cue("block", .52);
+            Bell(a, 0, 81, .19, 9);
+            Tone(a, 0, 213, .14, 17);
+            a = cue("shatter", .45);
+            for (int i=0; i<6; i++) Bell(a, .029*i, 86+(i*7)%15, .047, 18);
             a = cue("hit", .34);
             Tone(a, 0, 91, .32, 18);
             Tone(a, .002, 167, .26, 32);

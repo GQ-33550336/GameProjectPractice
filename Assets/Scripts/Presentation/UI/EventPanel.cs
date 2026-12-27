@@ -33,7 +33,7 @@ namespace RainPost
             if(!l&&!h){
                 if(Btn(650,663,300,55,"继续赶路"))game.Queue(()=>game.EventPick(null));
             }
-            else Txt(300,672,1000,40,"收益不超过上限    /    首轮加成保留至无人车站",18,Muted);
+            else Txt(300,672,1000,40,"收益不超过上限    /    首轮加成保留至下一场战斗",18,Muted);
         }
     }
 }

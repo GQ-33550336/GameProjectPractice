@@ -4,33 +4,79 @@ namespace RainPost
     {
         readonly GameManager game;
         Combat fight => game.fight;
-        public BattlePresenter(GameManager game) { this.game = game; ResetFight(); }
-        public void EndTurn() => Act(fight.EndTurn(),"turn");
-        public event System.Action<int,int,int,bool> CardPlayed;
+        public EnemyStrike Strike { get; private set; }
+        public float LastDeal { get; private set; } = float.NegativeInfinity;
+        float readyAt, nextImpact;
+        Combat observed;
         public event System.Action<float,int,int,bool> EnemyHit;
-        void ReportHit(int hp,int shield,float delay=0){
-            int lost=hp-fight.EnemyHp,blocked=shield-fight.EnemyShield;
-            if(lost>0||blocked>0)
-                EnemyHit?.Invoke(game.now+delay,lost,blocked,shield>0&&fight.EnemyShield==0);
+        void OnHit(int damage,int absorbed,bool broken)
+        {
+            float impact=System.Math.Max(game.now,nextImpact);
+            nextImpact=impact+.135f;
+            readyAt=System.Math.Max(readyAt,impact+.23f);
+            EnemyHit?.Invoke(impact,damage,absorbed,broken);
         }
-        public void Sign(bool self){
-            int hp=fight.EnemyHp,shield=fight.EnemyShield;
-            bool ok=fight.Sign(parcel,self);
-            if(ok)ReportHit(hp,shield);
-            Act(ok,"stamp");
+        public BattlePresenter(GameManager game)
+        {
+            this.game = game;
+            game.UI.ScreenChanged += _ => {
+                Strike = null;
+                readyAt = nextImpact = 0;
+                if(observed!=null)observed.EnemyHit-=OnHit;
+                observed=fight;
+                if(observed!=null)observed.EnemyHit+=OnHit;
+                LastDeal = float.NegativeInfinity;
+            };
         }
-        void Play(int i,int target,string cue){
-            int hp=fight.EnemyHp,shield=fight.EnemyShield,count=fight.Hand.Count;
-            if(i<0||i>=count)return;
-            int id=fight.Hand[i];
-            bool ok=fight.Play(i,target);
-            if(ok){
-                CardPlayed?.Invoke(id,i,count,fight.EnemyHp+fight.EnemyShield<hp+shield);
-                ReportHit(hp,shield,.54f);
+
+        public void EndTurn()
+        {
+            if (Strike != null || fight.Done) return;
+            if (!fight.Signed) { game.Note("还差一份签收"); return; }
+            ResetFight();
+            Strike = new EnemyStrike(fight, System.Math.Max(game.now, readyAt));
+        }
+
+        internal void AdvanceStrike()
+        {
+            var strike = Strike;
+            float time = game.now - strike.Start;
+            if (time < 0) return;
+            if (!strike.Started)
+            {
+                strike.Started = true;
+                game.Sfx("charge" + (fight.Enemy<3?fight.Enemy:fight.Enemy%2*2));
             }
-            Act(ok,cue);
+            if (!strike.Resolved && time >= EnemyStrike.Impact)
+            {
+                strike.Resolve(fight);
+                game.Sfx(strike.Damage == 0 ? "block" : "hit");
+                if (strike.Broken) game.Sfx("shatter");
+            }
+            if (time < EnemyStrike.Duration) return;
+            Strike = null;
+            if (fight.Done) { game.FinishCombat(); return; }
+            fight.DealNextTurn();
+            if(fight.Done){game.DelayResult();return;}
+            LastDeal = game.now;
+            game.Sfx("turn");
         }
-        public void Ticket() { aim = aim == -2 ? -1 : -2; parcel = -1; }
+        public bool OriginalSelf {get;private set;}
+        public void Sign(bool self) {
+            if(Strike!=null||fight.Done||fight.Signed)return;
+            if(fight.Redirects>0&&parcel>=0&&fight.Known[parcel]==0){
+                OriginalSelf=self;game.Open(Modal.Redirect);return;
+            }
+            Act(fight.Sign(parcel,self),"stamp");
+        }
+        public void Confirm(bool change){
+            if(game.modal!=Modal.Redirect)return;
+            game.UI.SetOverlay(Modal.None);
+            if(change)fight.Redirect();
+            Act(fight.Sign(parcel,OriginalSelf^change),"stamp");
+        }
+        public void Item(int slot){if(Strike==null&&!fight.Done)Act(fight.UseItem(slot),"bonus");}
+        public void Ticket() { if(Strike!=null)return; aim = aim == -2 ? -1 : -2; parcel = -1; }
     public int parcel { get => game.UI.Parcel; private set => game.UI.Parcel=value; }
     public int aim { get => game.UI.Aim; private set => game.UI.Aim=value; }
 
@@ -38,17 +84,36 @@ namespace RainPost
     public void Act(bool ok,string cue){
         if(!ok){game.Note(fight.Message);return;}
         game.Sfx(cue);ResetFight();
-        if(fight.Done){game.DelayResult();}
+        if(fight.Done){game.DelayResult(System.Math.Max(0,readyAt-game.now-.5f));}
+    }
+    // Notify only after a successful play. Selecting an inspection target costs nothing.
+    public event System.Action<int,int,int,bool> CardPlayed;
+    void Play(int index,int target,string cue){
+        int count=fight.Hand.Count;
+        if(index<0 || index>=count)return;
+        int id=fight.Hand[index];
+        int before=fight.EnemyHp+fight.EnemyShield;
+        // Sparks from a played card reach the opponent at 610 ms. Black mail hits immediately.
+        float previous=nextImpact;
+        nextImpact=System.Math.Max(previous,game.now+.61f);
+        bool ok=fight.Play(index,target);
+        if(before==fight.EnemyHp+fight.EnemyShield)nextImpact=previous;
+        if(ok)readyAt=System.Math.Max(readyAt,game.now+.61f);
+        if(ok)CardPlayed?.Invoke(id,index,count,fight.EnemyHp+fight.EnemyShield<before);
+        Act(ok,cue);
     }
     public void PickCard(int i){
+        if(Strike!=null)return;
         var why=fight.CardBlock(i);
         if(why!=""){game.Note(why);return;}
         if(Combat.Targeted(fight.Hand[i])){parcel=-1;aim=aim==i?-1:i;game.Sfx("click");}
         else Play(i,-1,"card");
     }
     public void PickParcel(int i){
+        if(Strike!=null)return;
         if(aim==-1){parcel=i;game.Sfx("click");return;}
-        if(aim==-2)Act(fight.UseTicket(i),"inspect");else Play(aim,i,"inspect");
+        if(aim==-2)Act(fight.UseTicket(i),"inspect");
+        else Play(aim,i,"inspect");
     }
     }
 }

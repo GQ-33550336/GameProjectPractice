@@ -7,7 +7,7 @@ namespace RainPost
     /// One battle. The map owns the permanent deck and commits the final HP and
     /// tickets once. Only a successful command changes gameplay state.
     /// </summary>
-    public sealed class Combat : BattleState
+    public sealed partial class Combat : BattleState
     {
         // Enemy IDs: 0 = 夏弥, 1 = 失控验票机, 2 = 弥生. The other IDs start at 1.
         public const int Black = 1, Postcard = 2, Umbrella = 3, Star = 4;
@@ -42,10 +42,12 @@ namespace RainPost
             }
         }
 
+        readonly bool classicCharm, classicNews;
+        public bool Tutorial => Trip==null?Opponent.tutorial:Trip.mode==RunMode.Story&&Enemy==StoryRoute.Bin;
         public string EnemyName => Opponent.title;
-        public int EnemyMax => Opponent.hp;
+        public int EnemyMax => Opponent.hp+(Trip?.bonus>0?(Opponent.hp+4)/5:0);
 
-        public int MaxHp => 50;
+        public int MaxHp => Trip?.max??50;
 
         public bool Won => EnemyHp == 0;
         public bool Done => Won || Hp == 0;
@@ -60,51 +62,16 @@ namespace RainPost
         readonly List<int> draw, discard = new List<int>(12);
         int[] hidden;
         int phaseTurns;
-        readonly bool newspaper, charm;
-        // A negative ID is the one upgraded copy in the private piles.
-        // Hand IDs remain positive for the UI and effect catalog.
-        public int EnhancedIndex { get; private set; } = -1;
-        public int LastCard { get; private set; }
-        public string Echo { get; private set; } = "";
-        public static string Bonus(int id){
-            if(Targeted(id))return "额外查验一件未知包裹";
-            if(Card(id).Has("Draw"))return "额外抽 1 张牌";
-            if(Card(id).Has("Heal"))return "额外恢复 3 点生命";
-            return Card(id).Has("Shield")||Card(id).Has("Protect")||Card(id).Has("Seal")
-                ?"额外获得 3 点护盾":"额外造成 3 点伤害";
-        }
-        void Enhance(int id){
-            if(Targeted(id)){int other=Known.IndexOf(0);if(other>=0)Inspect(other);}
-            else if(Card(id).Has("Draw"))Draw(1);
-            else if(Card(id).Has("Heal"))Heal(3);
-            else if(Card(id).Has("Shield")||Card(id).Has("Protect")||Card(id).Has("Seal"))Guard(3);
-            else HitEnemy(3);
-        }
-        int echoPower;
-        string echoType="";
-        public string Forecast => LastCard==0?"倒影会模仿本轮最后一张牌":"下轮 · "+EchoAction;
-        string EchoAction => Name(LastCard)+" → "+(echoType=="查验"?"遮住邮戳":echoPower==0?"无反应":echoType+" +"+echoPower);
-        void ApplyEcho(){
-            if(Enemy!=3||LastCard==0)return;
-            Echo=EchoAction;
-            if(echoType=="攻击")Attack+=echoPower;
-            if(echoType=="护盾")EnemyShield+=echoPower;
-            if(echoType=="查验"){
-                Clue="邮戳被雨水冲淡，本轮可用查验牌或券";
-                for(int i=0;i<3;i++)Labels[i]="模糊邮戳";
-            }
-            LastCard=0;
-        }
 
         public Combat(int enemy, int seed, IEnumerable<int> deck = null, int hp = 50, int tickets = 0,
-                      int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0,
-                      int upgrade = 0, bool newspaper = false, bool charm = false)
+                      int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0, Journey trip=null, int upgrade=0, bool newspaper=false, bool charm=false)
         {
+            classicCharm=charm;classicNews=newspaper;
+            Trip=trip?.Copy();
             if (enemy < 0 || enemy >= RainPost.Catalog.Enemies.Count) throw new ArgumentOutOfRangeException(nameof(enemy));
             if (hp <= 0 || hp > MaxHp) throw new ArgumentOutOfRangeException(nameof(hp));
             if (tickets < 0 || tickets > 3) throw new ArgumentOutOfRangeException(nameof(tickets));
             if (relic < 0 || relic >= RainPost.Catalog.Relics.Count) throw new ArgumentOutOfRangeException(nameof(relic));
-            this.newspaper=newspaper;this.charm=charm;
             Enemy = enemy;
             EnemyHp = EnemyMax;
             Hp = hp;
@@ -118,16 +85,19 @@ namespace RainPost
 
             // Remove all five copies BEFORE shuffling the remainder. Skipping
             // the tutorial only changes the UI, never the first hand.
-            if (Opponent.tutorial)
+            if (Tutorial)
                 foreach (int id in TeachingHand)
                     if (!draw.Remove(id)) throw new ArgumentException("教学缺少起始牌", nameof(deck));
-            if(upgrade>0){
+            // Within draw/discard only, a negative ID marks one upgraded copy.
+            if(Trip!=null&&!Tutorial)
+                foreach(int slot in Trip.upgraded)draw[slot]=-draw[slot];
+            if(upgrade>0&&!Tutorial){
                 int index=draw.IndexOf(upgrade);
-                if(index<0)throw new ArgumentException("未找到强化卡牌");
+                if(index<0)throw new ArgumentException("强化牌不在牌组中",nameof(upgrade));
                 draw[index]=-upgrade;
             }
             deckStream.Shuffle(draw);
-            if (Opponent.tutorial)
+            if (Tutorial)
                 for (int i = TeachingHand.Length - 1; i >= 0; i--) draw.Add(TeachingHand[i]);
             BeginTurn(bonusShield, bonusDraw, bonusAp);
         }
@@ -139,17 +109,25 @@ namespace RainPost
             if (PhasePending) { Phase = true; PhasePending = false; }
             SignedIndex = -1;
             Self = Protected = Inspected = false;
-            Shield = bonusShield + Equipment.shield + (charm&&Turn<=2?2:0);
+            Shield = bonusShield + Equipment.shield + (classicCharm&&Turn<=2?2:0);
             Ap = 3 + bonusAp + (Turn <= Equipment.turns ? Equipment.ap : 0);
             EnemyShield = intent.guard + NextShield;
             NextShield = 0;
             Attack = intent.attack + (Phase ? Opponent.extraAttack : 0);
+            RoundPowers();
             Draw(5 + bonusDraw);
             DealParcels();
             if (Equipment.inspect) Inspect(Roll(5, 3));
-            if(newspaper && Turn==1)Inspect(Known.IndexOf(0));
-            Echo="";
+            if(Turn==1&&(classicNews||Trip?.newspaper==true))InspectExtra();
             ApplyEcho();
+            if(Turn>1 && Bleed>0 && !Done){
+                int loss=Math.Min(EnemyHp,Bleed);
+                EnemyHp-=loss;
+                Bleed=Math.Max(0,Bleed-2);
+                EnemyHit?.Invoke(loss,0,false);
+                if(!Phase && Opponent.threshold>0 && EnemyHp<=Opponent.threshold)PhasePending=!Done;
+                Message="流血造成 "+loss+" 点伤害";
+            }
         }
 
         internal void Draw(int count)
@@ -164,8 +142,10 @@ namespace RainPost
                     deckStream.Shuffle(draw);
                 }
                 int last = draw.Count - 1;
-                if(draw[last]<0)EnhancedIndex=CardsInHand.Count;
-                CardsInHand.Add(Math.Abs(draw[last]));
+                int card=draw[last];
+                enhanced.Add(card<0);
+                CardsInHand.Add(Math.Abs(card));
+                OnDraw(Math.Abs(card));
                 draw.RemoveAt(last);
             }
         }
@@ -176,6 +156,7 @@ namespace RainPost
             if (Done) return "对决已结束";
             if (handIndex < 0 || handIndex >= Hand.Count) return "请选择手牌";
             int id = Hand[handIndex];
+            if(id==17||id>=20&&id<=25)return "异常邮件无法打出";
             if (Signed && (Targeted(id) || Card(id).Has("Protect"))) return "本轮已签收";
             if (Card(id).requiresForward && (!Signed || Self)) return "需要先转交包裹";
             if (Targeted(id) && Known.IndexOf(0) < 0) return "包裹已全部公开";
@@ -187,7 +168,7 @@ namespace RainPost
         {
             if (Done) return "对决已结束";
             if (Signed) return "本轮已签收";
-            if (Tickets == 0) return "没有查验券";
+            if (Tickets == 0&&!FreeCheck) return "没有查验券";
             if (Known.IndexOf(0) < 0) return "包裹已全部公开";
             return "";
         }
@@ -208,7 +189,7 @@ namespace RainPost
             string error = TicketBlock();
             if (error.Length == 0) error = TargetBlock(target);
             if (error.Length != 0) return Reject(error);
-            Tickets--;
+            if(FreeCheck){checksUsed++;Guard(CollectionRules.Guard(Stats));Pulse++;}else Tickets--;
             Inspect(target);
             Message = $"查验券 · {target + 1} 号是{ItemName(Known[target])}";
             return true;
@@ -226,26 +207,27 @@ namespace RainPost
             }
             // Validate the target before payment, and keep the played card
             // out of the discard pile until its draw effect is fully resolved.
-            bool plus=EnhancedIndex==handIndex;
-            if(plus)EnhancedIndex=-1;
-            else if(EnhancedIndex>handIndex)EnhancedIndex--;
+            bool plus=Enhanced(handIndex);
+            enhanced.RemoveAt(handIndex);
             CardsInHand.RemoveAt(handIndex);
             Ap -= Cost(id);
             int oldHp = Hp, oldShield = Shield, oldHand = Hand.Count;
             int oldEnemy = EnemyHp + EnemyShield;
+            playing=true;
             CardEffects.Execute(Card(id), this, target);
             if(plus&&!Done)Enhance(id);
-            if(Enemy==3){
-                LastCard=id;
-                int damage=oldEnemy-EnemyHp-EnemyShield;
-                echoType=Targeted(id)?"查验":damage>0?"攻击":"护盾";
-                echoPower=damage>0?damage:Shield-oldShield;
-            }
+            playing=false;
+            if(IsMirror)RecordEcho(id,oldEnemy-EnemyHp-EnemyShield,Shield-oldShield);
             if (Card(id).exhaust) ExileCount++;
             else discard.Add(plus?-id:id);
 
             string feedback;
-            if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
+            if(id>=16&&id<=25)feedback="异常邮件已清理";
+            else if(id>=26&&id<=33)feedback=Card(id).Has("Bleed")?"流血 "+Bleed+" 层":
+                Card(id).Has("Thorns")?"倒刺 "+Thorns+" 层":
+                Card(id).Has("Riposte")?"护盾 +"+(Shield-oldShield)+" / 反弹 "+Ripostes+" 次":
+                "引爆伤害 "+(oldEnemy-EnemyHp-EnemyShield);
+            else if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
             else if (Card(id).Has("Protect")) feedback = $"护盾 +{Shield-oldShield}，自收黑信免伤";
             else if (Card(id).Has("Draw")) feedback = $"抽到 {Hand.Count - oldHand} 张牌";
             else if (Card(id).Has("Heal")) feedback = $"生命 +{Hp - oldHp}";
@@ -269,7 +251,11 @@ namespace RainPost
             switch (item)
             {
                 case Black:
-                    if (!self) HitEnemy(8);
+                    if (!self && Trip?.partner==1){
+                        HitEnemy(8+CollectionRules.Damage(Stats));Pulse++;
+                        if(!Done)Draw(1);
+                    }
+                    else if (!self) HitEnemy(8);
                     else if (!refused) HitPlayer(8);
                     break;
                 case Postcard:
@@ -286,6 +272,7 @@ namespace RainPost
                     break;
             }
             string result = ItemDesc(item, self);
+            if(item==Black&&!self&&Trip?.partner==1)result="恶作剧快递 · 伤害 "+(8+CollectionRules.Damage(Stats))+(Done?"":"，抽 1 张");
             if (refused) result = "拒绝签收抵消了伤害";
             if (item == Postcard)
             {
@@ -296,36 +283,90 @@ namespace RainPost
             return true;
         }
 
+        // Simulations use the same two steps as the interactive turn, without waiting.
         public bool EndTurn()
         {
-            if (Done) return Reject("对决已结束");
-            if (!Signed) return Reject("还差一份签收");
-            for(int i=0;i<Hand.Count;i++)discard.Add(i==EnhancedIndex?-Hand[i]:Hand[i]);
-            EnhancedIndex=-1;
-            CardsInHand.Clear();
-            int before = Hp;
-            HitPlayer(Attack);
-            Message = Hp == before ? "护盾挡住了攻击" : $"受到攻击 · 生命 -{before - Hp}";
-            if (!Done) BeginTurn();
+            if (!ResolveStrike()) return false;
+            DealNextTurn();
             return true;
         }
 
-        void HitPlayer(int amount)
+        internal void DealNextTurn()
+        {
+            if (!Done) BeginTurn();
+        }
+
+        internal bool ResolveStrike()
+        {
+            if (Done) return Reject("对决已结束");
+            if (!Signed) return Reject("还差一份签收");
+            EndPowers();
+            for(int i=0;i<Hand.Count;i++)discard.Add(Enhanced(i)?-Hand[i]:Hand[i]);
+            enhanced.Clear();
+            CardsInHand.Clear();
+            int before = Hp;
+            int riposte=Ripostes,thorns=Thorns;
+            if(!Done)HitPlayer(Attack,true);
+            if(riposte>Ripostes){Message="荆棘雨棚抵消伤害并反弹 "+ripostePower+" 点";return true;}
+            if(thorns>Thorns){Message=$"生命 -{before-Hp}，倒刺反伤 {thornPower} 点";return true;}
+            Message = Hp == before ? "护盾挡住了攻击" : $"受到攻击 · 生命 -{before - Hp}";
+            return true;
+        }
+
+        public int Bleed {get;private set;}
+        public int Ripostes {get;private set;}
+        public int Thorns {get;private set;}
+        int ripostePower,thornPower;
+        internal void AddBleed(int n)=>Bleed+=n;
+        internal void Burst(int n){
+            int damage=Bleed*n;
+            Bleed=0;
+            if(damage>0)HitEnemy(damage);
+        }
+        internal void ArmRiposte(int n){
+            ripostePower=Ripostes==0?n:Math.Max(n,ripostePower);
+            Ripostes++;
+        }
+        internal void ArmThorns(int n){
+            thornPower=Thorns==0?n:Math.Max(n,thornPower);
+            Thorns+=3;
+        }
+        void HitPlayer(int amount,bool strike=false)
         {
             int absorbed = Math.Min(Shield, amount);
+            if(amount>absorbed&&radio){amount=Math.Max(absorbed,amount-2);radio=false;}
             Shield -= absorbed;
+            if(amount<=absorbed)return;
+            if(strike&&Ripostes>0){
+                Ripostes--;
+                HitEnemy(ripostePower);
+                return;
+            }
             Hp = Math.Max(0, Hp - (amount - absorbed));
+            if(strike&&!Done&&Thorns>0){
+                Thorns--;
+                HitEnemy(thornPower);
+            }
         }
 
         internal void Guard(int amount) => Shield += amount;
         internal void Protect(int amount) { Guard(amount); Protected = true; }
         internal void Heal(int amount) => Hp = Math.Min(MaxHp, Hp + amount);
 
+        // Emit one result per hit, including each part of a multi-hit card.
+        internal event Action<int,int,bool> EnemyHit;
         internal void HitEnemy(int amount)
         {
+            if(playing&&!attacked){
+                attacked=true;
+                if(heavy)amount=Math.Max(0,amount-3);
+            }
+            int before=EnemyHp;
             int absorbed = Math.Min(EnemyShield, amount);
             EnemyShield -= absorbed;
             EnemyHp = Math.Max(0, EnemyHp - (amount - absorbed));
+            if(before>EnemyHp || absorbed>0)
+                EnemyHit?.Invoke(before-EnemyHp,absorbed,absorbed>0 && EnemyShield==0);
             // Latch the first crossing even if a postcard heals her this turn.
             if (Opponent.threshold > 0 && !Phase && EnemyHp <= Opponent.threshold) PhasePending = !Done;
         }
@@ -387,7 +428,7 @@ namespace RainPost
             Array.Clear(Revealed, 0, 3);
             for (int i = 0; i < 3; i++) Labels[i] = "普通包装";
             int m;
-            bool teaching = Opponent.tutorial && Turn == 1;
+            bool teaching = ReadsMail && Tutorial && Turn == 1;
             if (teaching) m = 0;
             else if (Phase) m = Opponent.secondPhase[phaseTurns++ % Opponent.secondPhase.Length];
             else m = Opponent.Manifest(Roll(1, Opponent.manifests.Length));
@@ -406,6 +447,7 @@ namespace RainPost
                 hidden = row.Items;
                 stamp = row.Stamps[Roll(3, row.Stamps.Count)];
             }
+            if(!ReadsMail){Manifest=Clue="";Contents=Array.Empty<int>();return;}
             if (stamp < 3)
             {
                 Labels[stamp] = "医院邮戳";

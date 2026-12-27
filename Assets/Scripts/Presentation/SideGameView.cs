@@ -75,7 +75,7 @@ namespace RainPost
 
         void DrawHeader()
         {
-            Box(73, 33, 1376, 87, Fade(Dark, .96f), 16);
+            Box(73, 33, 1325, 87, Fade(Dark, .96f), 16);
             Box(93, 51, 51, 48, Petrol, 9);
             Envelope(101, 63, 35, Sand, InkBlue);
             Txt(162, 42, 306, 62, title, 35, Paper, TextAnchor.MiddleLeft, true);
@@ -94,10 +94,10 @@ namespace RainPost
                 bool complete = game.Combo > 0 && game.Combo % goal == 0 && SinceHit < .62f;
                 Disk(1227 + (i - (goal - 1) / 2f) * 14, 75, 5, complete || i < game.Combo % goal ? Sand : Chrome);
             }
-            Txt(1294, 51, 71, 44, "评级", 21, Mist);
-            Txt(1357, 39, 76, 64, game.Grade, 40, RankColor, TextAnchor.MiddleCenter, true);
-            Box(95, 111, 1332, 4, Petrol, 2);
-            if (game.Remaining > 0) Box(95, 111, 1332 * game.Remaining / 30, 4, urgency, 2);
+
+            Txt(1298, 39, 76, 64, game.Grade, 40, RankColor, TextAnchor.MiddleCenter, true);
+            Box(95, 111, 1282, 4, Petrol, 2);
+            if (game.Remaining > 0) Box(95, 111, 1282 * game.Remaining / 30, 4, urgency, 2);
         }
 
         void DrawCountdown()

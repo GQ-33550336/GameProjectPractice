@@ -6,13 +6,11 @@ namespace RainPost
 {
     sealed class EnemyReaction
     {
-        static float Progress(float t,float start,float end) =>
-            Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,t));
         sealed class Hit
         {
             public float time;
             public int damage, absorbed, side;
-            public bool broken;
+            public bool broken, sounded;
         }
         readonly List<Hit> hits = new List<Hit>();
         int direction=1;
@@ -43,14 +41,18 @@ namespace RainPost
                 Hit h=hits[i];
                 float a=game.now-h.time;
                 if(a>.61f){hits.RemoveAt(i);continue;}
-                Trail+=h.damage*(1-Progress(a,.05f,.34f));
+                Trail+=h.damage*(1-StrikeView.Progress(a,.05f,.34f));
                 if(a<0)continue;
-
+                if(!h.sounded){
+                    game.Sfx(h.damage==0?"block":"hit");
+                    if(h.broken)game.Sfx("shatter");
+                    h.sounded=true;
+                }
                 float force=h.damage==0?.43f:Mathf.Clamp(.8f+h.damage*.05f,1,1.6f);
                 float kick=Mathf.Sin(a*28)*Mathf.Exp(-a*11)*force;
                 Offset+=new Vector2(h.side*43*kick,-23*kick);
                 Tilt+=h.side*4.8f*kick;
-                float light=(1-Progress(a,.015f,.16f))*(h.damage>0?.65f:.42f);
+                float light=(1-StrikeView.Progress(a,.015f,.16f))*(h.damage>0?.65f:.42f);
                 if(light>Flash.a)Flash=Fade(h.damage==0?Jade:Hex("fff3da"),light);
             }
         }
@@ -61,8 +63,8 @@ namespace RainPost
             {
                 float age=now-h.time;
                 if(age<0)continue;
-                float life=1-Progress(age,.30f,.61f);
-                float burst=1-Progress(age,0,.28f);
+                float life=1-StrikeView.Progress(age,.30f,.61f);
+                float burst=1-StrikeView.Progress(age,0,.28f);
                 Color color=h.damage>0?Gold:Jade;
                 var origin=new Vector2(800,354);
                 if(burst>0){
@@ -97,7 +99,7 @@ namespace RainPost
                     Star(800,354,52*burst,Fade(Paper,burst));
                 }
                 float x=800+h.side*275;
-                float y=310-92*Progress(age,0,.53f);
+                float y=310-92*StrikeView.Progress(age,0,.53f);
                 string text=h.damage>0?"-"+h.damage:"格挡";
                 int size=Mathf.RoundToInt((h.damage>0?74:48)+13*burst);
                 Brush(x-133,y+4,270,100,text,size,Fade(Black,life));

@@ -1,0 +1,2974 @@
+{
+  "scenes": [
+    {
+      "key": "intro",
+      "lines": [
+        {
+          "bg": 0,
+          "name": "？？？",
+          "text": "……醒醒。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "？？？",
+          "text": "喂，你听得到吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "？？？",
+          "text": "再不醒来的话，我可要把你的那份蛋糕也吃掉了哦。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "？？？",
+          "text": "白栞——！",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "……！",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "我猛地从桌面上抬起头。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "额前的头发湿漉漉地贴在脸颊上，手臂因为长时间保持着同一个姿势而有些发麻。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "窗外正在下雨。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "雨水沿着玻璃缓缓滑落，将街对面的灯光揉成一团模糊的颜色。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "我……睡着了？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "这里是什么地方？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "没有人回答。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "老旧的木质柜台、整齐排列的信箱、摆放在角落里的绿色邮筒。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "墙上的挂钟指向十二点整。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "秒针没有移动。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "啊……来了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "我几乎是下意识地拿起了听筒。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "您好，这里是第零号邮局，请问有什么可以帮您……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "……诶？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "为什么我会说出这句话？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "电话另一端传来机械而平静的声音。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "员工身份确认。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "姓名，白栞。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "员工编号，0003。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "欢迎回来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "欢迎回来？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "那个，不好意思……我好像不记得自己在这里工作过。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "检测到尚未完成的投递订单。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "你有在听我说话吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "本次投递共计八个站点。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "请携带邮包，按照指定路线完成投递。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "等一下，我连这里是哪座城市都不知道。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "本次投递截止时间为……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "听筒里传来一阵刺耳的杂音。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "邮局系统",
+          "text": "雨停之前。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "至少告诉我几点雨停吧。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "我放下听筒。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "柜台上，一只深蓝色的邮包不知什么时候出现在了那里。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "邮包旁边压着一张泛黄的便签。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "上面的字迹让我感到莫名熟悉。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "第零号邮局夜间投递守则",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "一、不要将未查验的黑信交给自己。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "二、不要相信雨水中的倒影。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "三、如果遇到一位骑着摩托车的少女，请照顾好她。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "四、最后一封信，必须由收件人亲自签收。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "五、无论发生什么，都不要忘记……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "最后一行被雨水浸得模糊不清。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "骑着摩托车的少女……？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "这算哪门子的员工守则啊。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "我将便签翻了过来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "背面只有一句话。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "这一次，拜托你了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "我盯着那句话看了很久。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "一种说不清的情绪从胸口慢慢涌了上来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "明明只是一张普通的纸。",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "为什么……",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "",
+          "text": "会有点想哭呢？",
+          "pose": "standard"
+        },
+        {
+          "bg": 0,
+          "name": "白栞",
+          "text": "总之，先出去看看吧。",
+          "pose": "expr_focused"
+        }
+      ]
+    },
+    {
+      "key": "start0",
+      "lines": [
+        {
+          "bg": 1,
+          "name": "",
+          "text": "整条街道只有便利店还亮着灯。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "自动门随着我的靠近缓缓打开。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "便利店广播",
+          "text": "欢迎光临——",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "请问，有人在吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "我是来送快递的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "没有回应。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "货架上摆满了商品，收银台旁的关东煮还在冒着热气。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "可是整个便利店里，一个人都没有。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "奇怪……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "明明看起来刚刚还有人在这里。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "嗯？",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "那里有人吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "堆放在收银台旁边的纸箱突然剧烈地颤抖起来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "一团黑色的东西从纸箱的缝隙中渗出。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "紧接着，是许多个重叠在一起的声音。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "遗失物",
+          "text": "为什么……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "遗失物",
+          "text": "为什么没有人来拿……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "遗失物",
+          "text": "明明说好了……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "遗失物",
+          "text": "明明说好今天会来的……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "纸、纸箱说话了？！",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "检测到异常遗失物。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "请通过邮戳查验，确认异常包裹。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "这种事情应该在员工培训的时候提前说明吧？！",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "after0",
+      "lines": [
+        {
+          "bg": 1,
+          "name": "",
+          "text": "黑色的雾气逐渐散去。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "纸箱重新变回了普通的模样。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "我蹲下身，小心翼翼地将它打开。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "里面是一只已经有些褪色的毛绒兔子。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "兔子的脖子上系着一张小卡片。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "送给小满，祝你六岁生日快乐。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "爸爸今年一定会早点回家。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "……原来是在等人啊。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "我轻轻拍掉兔子身上的灰尘。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "虽然不知道你的收件人在哪里……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "不过，我会帮你找到她的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "一阵微弱的光芒从兔子身上浮起。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "邮包也随之轻轻震动了一下。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "就在我准备离开时，一张照片从纸箱底部滑落下来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "照片中，三个少女站在海边。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "其中一个人比着剪刀手，另一个人似乎正嫌弃地躲避镜头。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "站在中间的人……",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "是我？",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "我翻过照片。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "背面写着一行字。",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "",
+          "text": "下次一定要三个人一起去看真正的大海！",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "白栞",
+          "text": "可是……这张照片不就是在海边拍的吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "？？？",
+          "text": "前面的笨蛋——！",
+          "pose": "standard"
+        },
+        {
+          "bg": 1,
+          "name": "？？？",
+          "text": "快让开啊啊啊！",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start1",
+      "lines": [
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "呼……好险好险。",
+          "pose": "action_rush"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "差一点就要把今天的第一位客人送进医院了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "咦？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "怎么不说话？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "吓傻啦？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "我在考虑一件事情。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "什么事情？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "这个城市有没有交通警察。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "噗——",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "哈哈哈哈哈！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "真不愧是你，连生气的时候都这么一本正经。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "我们认识吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "啊。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "原来已经到这里了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "什么？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "没什么没什么！",
+          "pose": "action_greeting"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "既然如此，那就重新自我介绍一下吧。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "本人夏弥，汐见市最优秀、最可靠、好评率百分之百的超级快递员！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "差点撞到行人的那种？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "那是因为雨天路滑！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "逆行呢？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "没戴头盔呢？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "好啦好啦！不要在意这些细节！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "夏弥突然凑到了我的面前。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "她盯着我看了很久。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "近到我甚至能看清她睫毛上的水珠。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "怎、怎么了？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "嗯……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "头发还是这么乱。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "领子也没有整理好。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "还有，你出门怎么又不带伞？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "她伸出手，十分自然地替我整理了一下衣领。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "那一瞬间，我忽然有种奇怪的感觉。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "好像这样的事情，已经发生过很多次了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "嗯？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "我们以前……关系很好吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "当然啦。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "好到什么程度呢……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "大概就是，如果世界末日只剩下一块蛋糕，我也会分给你一半的程度。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "这样啊。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "不过草莓归我。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "……那还是算了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "两个人不约而同地笑了起来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "然而下一秒，我肩上的重量突然消失了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "……我的邮包？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "嘿嘿，得手！",
+          "pose": "action_gift"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "还给我！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "不要。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "……为什么？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "因为接下来的路很危险。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "而且……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "她的声音渐渐低了下去。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "我不想再看见你哭了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "什么？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "想拿回去的话，就凭本事来抢吧！",
+          "pose": "expr_focused"
+        }
+      ]
+    },
+    {
+      "key": "after1",
+      "lines": [
+        {
+          "bg": 2,
+          "name": "",
+          "text": "夏弥坐在路边的护栏上，晃荡着双腿。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "哎呀，输掉了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "明明这次还偷偷做了不少准备的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "这次？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "口误，口误。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "她将邮包递给了我。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "拿好啦。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "里面有很重要的东西，可千万别弄丢了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "既然知道很重要，为什么还要抢走？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "她抬头望着天空。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "雨水落在她的脸上。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "白栞，我问你一个问题。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "如果你知道一件事情做完以后，就再也没有办法回到现在了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "你还会继续做下去吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "?",
+          "text": "既然已经答应了，就应该完成。|那要看我会失去什么。|我不知道。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "我不知道。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "可是，如果一直停在这里，我就连答案都找不到了吧？",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "也是呢。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "这种时候，你倒是比我勇敢多了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "她从护栏上跳了下来，伸出右手。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "那么，重新认识一下吧！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "我是夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "从现在开始，我就是你的搭档了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "白栞",
+          "text": "等一下，我还没有同意……",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "搭档之间不需要这么客气！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "夏弥",
+          "text": "走啦走啦，下一站还有很长的路呢！",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "同行伙伴 · 夏弥",
+          "pose": "standard"
+        },
+        {
+          "bg": 2,
+          "name": "",
+          "text": "已加入本次投递。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start3",
+      "lines": [
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "欢迎光临，两位小邮差。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "今天也来得很准时呢。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "请问……您认识我们？",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "当然。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "一个总是忘记带伞，另一个总是忘记付钱。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "喂！不要在新顾客面前败坏我的名声啊！",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "上次的三枚星邮币。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "上上次的五枚。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "还有你借走之后一直没有还的剪刀。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "干嘛？",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "我现在解除搭档关系还来得及吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "太过分了吧！",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "after3",
+      "lines": [
+        {
+          "bg": 3,
+          "name": "",
+          "text": "购买结束后，店主从柜台下方取出一束蓝色的小花。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "这个送给你。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "可是，我没有买花。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "这是很久以前就有人预订好的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "是谁？",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "",
+          "text": "店主看向了站在门口的夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "",
+          "text": "夏弥正假装研究一盆仙人掌。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "一位很喜欢笑的客人。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "她说，如果有一天，一个不记得自己为什么来到这里的女孩走进这家店，就把这束花交给她。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "勿忘我……",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "它的花语，你知道吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "白栞",
+          "text": "不要忘记我？",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "嗯。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "不过我更喜欢另一种解释。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "即便有一天我们无法再见，也请带着属于我们的那段记忆，好好生活下去。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "白栞——",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "夏弥",
+          "text": "该走啦。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "一路顺风，两位。",
+          "pose": "standard"
+        },
+        {
+          "bg": 3,
+          "name": "店主",
+          "text": "希望下一次见面的时候，外面已经是晴天了。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start6",
+      "lines": [
+        {
+          "bg": 11,
+          "name": "",
+          "text": "咖啡馆里摆着两杯热饮。靠窗那杯下面压着一封信，信里只有一串电话号码。",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "白栞",
+          "text": "你说过，走过天桥就告诉我。",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "夏弥",
+          "text": "我练习过很多遍。连你会问什么，我都写在了杯垫背面。",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "白栞",
+          "text": "那你第一句准备说什么？",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "夏弥",
+          "text": "……白栞，今天能不能陪我走回家？",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "白栞",
+          "text": "好。",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "夏弥",
+          "text": "你答应得这么快，后面的词我全忘了。",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 11,
+          "name": "",
+          "text": "她把杯垫翻了过来。背面密密麻麻写满了同一句话。",
+          "pose": "standard"
+        },
+        {
+          "bg": 11,
+          "name": "夏弥",
+          "text": "门外有个电话亭。你曾经拜托我，等你愿意陪我走回家的时候，带你去接一通电话。",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "哇，这雨怎么越下越大了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "白栞，你先在这里等一下，我去看看附近有没有自动售货机。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "我跟你一起去吧。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "不用不用。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "还是老样子，热牛奶，双倍糖，对吧？",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "……你怎么知道？",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "因为我是超级快递员嘛！",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "……又是电话？",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "我推开电话亭的门。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "听筒的另一端没有传来邮局系统的声音。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "取而代之的，是一个我无比熟悉的声音。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "今天是十二月二十四日。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "这是我第十七次来到这里。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "如果你听到了这段录音，说明你又忘记了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "这是……我的声音？",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "接下来我要说的事情，你可能不会相信。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "但是拜托你，听到最后。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "不要挂断电话。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "录音中的白栞",
+          "text": "也不要逃跑。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "一年前，我们三个约好一起去海边。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "夏弥说，她从来没有见过真正的大海。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "弥生虽然嘴上嫌麻烦，却提前一个星期就买好了车票。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "只有我，出门的时候又忘了带伞。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "那天的雨很大。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "真的很大……",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "我记得有人喊了我的名字。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "然后，我被推开了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "等我回过神来的时候……",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "夏弥已经躺在了马路中间。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "她没能等到救护车。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "……骗人。",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "明明刚刚还在这里。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "她还说要去给我买牛奶……",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "你现在一定觉得我在骗你吧。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "我第一次听见这些事情的时候，也是这么想的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "所以我才一次又一次地选择忘记。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "只要忘记这一切，我就可以再见到她。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "可以再听她抱怨工作，可以再和她一起吃蛋糕，可以再被她嘲笑忘记带伞。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "可是……",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "",
+          "text": "录音里的声音开始哽咽。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "白栞。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "你有没有发现？",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "每一次重新开始，夏弥都会站在那个十字路口等你。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "你忘记了她一百次。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "她就重新认识了你一百次。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "你觉得……",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "录音中的白栞",
+          "text": "她真的不会难过吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "白栞！我回来啦！",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "今天运气不错，售货机居然还送了一瓶……",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "她看见了我手中的听筒。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "也看见了我脸上的泪水。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "啊。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "听到了啊。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "嗯。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "我是不是……已经忘记你很多次了？",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "夏弥没有回答。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "",
+          "text": "她将温热的牛奶放进了我的手心。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "没关系的。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "反正我每次自我介绍的时候，都比上一次更帅一点。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "真的啦。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "第一次的时候，我紧张得连自己的名字都说错了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "第二次差点把摩托车骑进便利店。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "第三次……",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "别说了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "对不起。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "白栞",
+          "text": "夏弥，对不起……",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "笨蛋。",
+          "pose": "standard"
+        },
+        {
+          "bg": 4,
+          "name": "夏弥",
+          "text": "我等了这么久，可不是为了听你说这个的。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start7",
+      "lines": [
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "晚上好，两位迟到的客人。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "很遗憾，今晚的演出已经接近尾声了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "弥生。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "好久不见，夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "看来这一次，你终于舍得把她送到这里了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "弥生，你一直都知道，对吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "知道什么？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "夏弥的事情，还有这座城市……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "还有我一次又一次忘记你们的事情。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "当然。",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "毕竟这些剧本，每一份都是我亲手写下来的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "",
+          "text": "她轻轻挥了挥手。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "",
+          "text": "剧场的灯光依次亮起。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "",
+          "text": "观众席上的每一个座位，都放着一份厚厚的剧本。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "第一次，你在车站想起了一切。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "第二次，你连便利店都没能走出去。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "第三十七次，你试图带着夏弥离开这座城市。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "第八十九次，你甚至拆掉了邮局的时钟。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "那次还是我帮忙拆的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "我知道。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "修了三个晚上。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "……对不起。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "至于这一次……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "",
+          "text": "她从舞台中央拿起最后一本剧本。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "第一百二十七次。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "你终于亲自来到了我的面前。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "为什么要一直陪着我？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "你以为只有你一个人想念她吗？",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "我也想再听听她的声音。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "想看她因为抢不到最后一块蛋糕而耍赖。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "想听她坐在观众席的第一排，毫无形象地为我鼓掌。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "想再和你们两个一起出去玩。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "哪怕只是去便利店买一瓶饮料也好。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "",
+          "text": "她低下头，看着手中的剧本。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "所以，当你请求我让今晚继续下去的时候……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "我答应了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "因为我也舍不得。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "但是，白栞。",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "现在的你，真的已经做好准备了吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "只要你完成最后一次签收，这场雨就会停止。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "邮局会消失。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "这座剧场会消失。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "站在你身边的那个笨蛋，也会消失。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "为什么这种时候还要叫我笨蛋啊……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "即使如此，你仍然想要迎接明天吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "?",
+          "text": "我已经做好准备了。|我还是很害怕。|我想听听夏弥的答案。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "夏弥。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "如果是你的话，你希望我怎么做？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "我啊……",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "其实也很想一直待在这里。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "每天骑着摩托车到处跑，偶尔去花店赊账，晚上再来这里看弥生演戏。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "听起来很不错吧？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "可是，白栞。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "你已经很久没有见过太阳了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "我也很久没有看见你发自内心地笑过了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "所以……",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "这一次，让我送你回家吧。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "……我明白了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "既然如此，就让我们完成最后一场演出吧。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start2",
+      "lines": [
+        {
+          "bg": 14,
+          "name": "",
+          "text": "传送带上全是信。它们在拐角处挤成一团，像一群急着放学的孩子。",
+          "pose": "standard"
+        },
+        {
+          "bg": 14,
+          "name": "夏弥",
+          "text": "快，左边那捆归你！看邮戳，别看信封上的地址！",
+          "pose": "action_rush"
+        },
+        {
+          "bg": 14,
+          "name": "白栞",
+          "text": "汐见市、东岸路、第三盏坏掉的路灯……这也算地址？",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 14,
+          "name": "夏弥",
+          "text": "算。我就在那里等过人。",
+          "pose": "standard"
+        },
+        {
+          "bg": 14,
+          "name": "白栞",
+          "text": "等了多久？",
+          "pose": "standard"
+        },
+        {
+          "bg": 14,
+          "name": "夏弥",
+          "text": "她来的时候，路灯都修好了。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 14,
+          "name": "白栞",
+          "text": "……对不起。",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 14,
+          "name": "夏弥",
+          "text": "我又没说是你！",
+          "pose": "standard"
+        },
+        {
+          "bg": 14,
+          "name": "",
+          "text": "我从传送带底下抽出一封被压扁的信。寄件人和收件人都是白栞。",
+          "pose": "standard"
+        },
+        {
+          "bg": 14,
+          "name": "白栞",
+          "text": "字也是我的。上面写着，别再让她一个人等了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 14,
+          "name": "夏弥",
+          "text": "先收好。等我们分完这一车，你陪我去一个地方。",
+          "pose": "expr_focused"
+        }
+      ]
+    },
+    {
+      "key": "gift",
+      "lines": [
+        {
+          "bg": 6,
+          "name": "",
+          "text": "仓库深处，有个木箱上写着「过期失物」。箱盖下露出一截蓝色伞柄。",
+          "pose": "standard"
+        },
+        {
+          "bg": 6,
+          "name": "夏弥",
+          "text": "小心！右边第三根伞骨会弹出来！",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 6,
+          "name": "白栞",
+          "text": "你怎么知道？",
+          "pose": "standard"
+        },
+        {
+          "bg": 6,
+          "name": "夏弥",
+          "text": "因为当初就是我给掰断的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 6,
+          "name": "白栞",
+          "text": "伞柄上刻着三个名字。白栞、夏弥……弥生。",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 6,
+          "name": "夏弥",
+          "text": "弥生刻的。她说这样就算你再把伞落在车上，司机也能找到我们。",
+          "pose": "standard"
+        },
+        {
+          "bg": 6,
+          "name": "白栞",
+          "text": "三个名字，连一个电话号码都没留？",
+          "pose": "standard"
+        },
+        {
+          "bg": 6,
+          "name": "夏弥",
+          "text": "对啊。我们三个当时愣是没一个人想到。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 6,
+          "name": "",
+          "text": "我笑了一会儿，把伞撑开。夏弥习惯性地往我左边靠了半步。",
+          "pose": "standard"
+        },
+        {
+          "bg": 6,
+          "name": "白栞",
+          "text": "走吧。右边留给那根坏掉的伞骨。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start4",
+      "lines": [
+        {
+          "bg": 5,
+          "name": "广播",
+          "text": "开往汐见海岸的列车即将进站。请三位乘客站在黄线内。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "白栞",
+          "text": "三位？",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "夏弥",
+          "text": "也许它把你背的包算进去了。说真的，里面装了铅块吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "白栞",
+          "text": "你试试？",
+          "pose": "action_gift"
+        },
+        {
+          "bg": 5,
+          "name": "夏弥",
+          "text": "哎，列车来了！我去找座位！",
+          "pose": "action_rush"
+        },
+        {
+          "bg": 5,
+          "name": "",
+          "text": "她没跑出几步，检票口便落下了铁闸。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "广播",
+          "text": "补票。去程三人，返程两人。请出示第三位乘客的返程凭证。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "白栞",
+          "text": "我们还没去，哪来的返程票？",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 5,
+          "name": "广播",
+          "text": "记录日期，去年今日。同行乘客，白栞、弥生、夏——",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "夏弥",
+          "text": "别念了。",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 5,
+          "name": "",
+          "text": "她一把拔掉插头。验票机的指示灯却一盏接一盏亮起来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "广播",
+          "text": "检测到逃票。启动追缴程序。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "after4",
+      "lines": [
+        {
+          "bg": 5,
+          "name": "",
+          "text": "出票口吐出三张旧车票。第三张的背面粘着半张报纸。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "白栞",
+          "text": "沿海公路发生事故……一名少女遇难。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "夏弥",
+          "text": "……车来了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "白栞",
+          "text": "夏弥，你刚才为什么不让它把名字念完？",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "夏弥",
+          "text": "因为我想自己跟你说。给我一点时间，走过前面那座天桥，好吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 5,
+          "name": "",
+          "text": "列车在我们面前停了一分钟。谁也没有上去。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "start5",
+      "lines": [
+        {
+          "bg": 7,
+          "name": "",
+          "text": "站在天桥上，能看见车灯排成一条长河。夏弥用指尖在玻璃上画了一辆歪歪扭扭的摩托车。",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "夏弥",
+          "text": "这个是我。这个坐在后座、抓着我衣服不肯松手的，是你。",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "白栞",
+          "text": "为什么我头上顶着一口锅？",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "夏弥",
+          "text": "那是头盔！你就不能欣赏一下我的画技吗？",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 7,
+          "name": "",
+          "text": "我抬起手，想替那口锅补上系带。玻璃里的我却先动了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "倒影",
+          "text": "你还打算让她替你挡几次？",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "白栞",
+          "text": "谁？",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 7,
+          "name": "夏弥",
+          "text": "白栞，别看玻璃。看我。把手给我。",
+          "pose": "expr_focused"
+        }
+      ]
+    },
+    {
+      "key": "mirror",
+      "lines": [
+        {
+          "bg": 12,
+          "name": "",
+          "text": "天桥尽头，橱窗里挂着一排排邮包。每块玻璃里都站着一个我。",
+          "pose": "standard"
+        },
+        {
+          "bg": 12,
+          "name": "倒影",
+          "text": "那天你回头去捡的，是这个吧？",
+          "pose": "standard"
+        },
+        {
+          "bg": 12,
+          "name": "",
+          "text": "一只蓝色信封贴上玻璃。封口处画了一辆小小的摩托车。",
+          "pose": "standard"
+        },
+        {
+          "bg": 12,
+          "name": "白栞",
+          "text": "我想起来了。风把它吹到了马路上。",
+          "pose": "expr_focused"
+        },
+        {
+          "bg": 12,
+          "name": "倒影",
+          "text": "你往前跑了三步。要不要看看第四步？",
+          "pose": "standard"
+        },
+        {
+          "bg": 12,
+          "name": "夏弥",
+          "text": "闭眼！",
+          "pose": "action_rush"
+        },
+        {
+          "bg": 12,
+          "name": "",
+          "text": "我攥紧夏弥的手，迎向了玻璃里伸出来的另一只手。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "van",
+      "lines": [
+        {
+          "bg": 7,
+          "name": "",
+          "text": "一辆没有司机的邮车撞开雨帘，车厢里塞满写着同一个收件人的信。",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "夏弥",
+          "text": "你会开车吗？",
+          "pose": "action_rush"
+        },
+        {
+          "bg": 7,
+          "name": "白栞",
+          "text": "我连自己住哪儿都想不起来！",
+          "pose": "standard"
+        },
+        {
+          "bg": 7,
+          "name": "夏弥",
+          "text": "好消息，方向盘上贴着说明书。坏消息，前面马上就要拐弯了！",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "letter",
+      "lines": [
+        {
+          "bg": 9,
+          "name": "",
+          "text": "舞台上只剩下一束光。弥生合上剧本，把最后一页撕了下来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "最后一页，留给你自己写。",
+          "pose": "action_gift"
+        },
+        {
+          "bg": 9,
+          "name": "白栞",
+          "text": "你呢？等灯灭了，你要去哪儿？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "回去睡一觉。然后去医院，看望一位让我在床边趴了一整晚的朋友。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "喂，谢幕之前，能不能让我也说两句？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "弥生",
+          "text": "你哪次等过我同意？",
+          "pose": "standard"
+        },
+        {
+          "bg": 9,
+          "name": "夏弥",
+          "text": "那就借一下你们的舞台。我要带她去看海。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 8,
+          "name": "",
+          "text": "护栏外，灯塔的光扫过海面。那辆摩托车停在红色邮筒旁，后座上扣着一顶像锅一样的头盔。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "白栞，听说这里可以给未来的自己寄信。",
+          "pose": "action_greeting"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "我记得。我还笑过你，说这种话你也信。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "对。然后你在旁边偷偷看我写了半个小时。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "你把信纸折了三次，我只看见最后一句。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "现在可以看啦。",
+          "pose": "action_gift"
+        },
+        {
+          "bg": 8,
+          "name": "",
+          "text": "白栞，生日快乐。等你看到这封信，我大概已经把蛋糕上的草莓吃掉了。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "",
+          "text": "如果我们真的到了海边，记得替我做一件事。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "",
+          "text": "把鞋脱掉，往水里走三步。回来的时候，告诉我海水到底有多凉。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "就这么点事，你还特意寄封信？",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "因为你每次到海边都怕鞋里进沙。总要有人催催你。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "夏弥，我怕我以后只记得那天的车灯。",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "那我考考你。我欠花店多少钱？",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "八枚星邮币。还有一把剪刀。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "你看，连这么丢人的事都记得，我还担心什么呢。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "……我会想你的。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "嗯。我也会。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "",
+          "text": "她伸出手，和我一起按住被风吹起的纸角。",
+          "pose": "standard"
+        },
+        {
+          "bg": 8,
+          "name": "夏弥",
+          "text": "还记得你答应过我什么吗？",
+          "pose": "action_gift"
+        },
+        {
+          "bg": 8,
+          "name": "白栞",
+          "text": "不管过了多久，只要是你寄来的信，我都会亲自签收。",
+          "pose": "standard"
+        }
+      ]
+    },
+    {
+      "key": "end",
+      "lines": [
+        {
+          "bg": 15,
+          "name": "",
+          "text": "睁开眼睛的时候，弥生趴在床边睡着了，手里还攥着一张被折了三次的信纸。",
+          "pose": "standard"
+        },
+        {
+          "bg": 15,
+          "name": "白栞",
+          "text": "弥生。",
+          "pose": "standard"
+        },
+        {
+          "bg": 15,
+          "name": "弥生",
+          "text": "……几点了？演出开始了吗？",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 15,
+          "name": "白栞",
+          "text": "已经谢幕了。观众说演得很好。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 15,
+          "name": "",
+          "text": "她愣了好一会儿，伸手捂住眼睛。",
+          "pose": "standard"
+        },
+        {
+          "bg": 15,
+          "name": "弥生",
+          "text": "那个坐第一排的家伙呢？",
+          "pose": "standard"
+        },
+        {
+          "bg": 15,
+          "name": "白栞",
+          "text": "她说，下次鼓掌的时候一定小点声。",
+          "pose": "standard"
+        },
+        {
+          "bg": 15,
+          "name": "弥生",
+          "text": "……骗子。她才舍不得。",
+          "pose": "standard"
+        },
+        {
+          "bg": 10,
+          "name": "",
+          "text": "出院那天，我们带着一把坏了的蓝伞去了海边。",
+          "pose": "standard"
+        },
+        {
+          "bg": 10,
+          "name": "弥生",
+          "text": "鞋给我。你去吧。",
+          "pose": "standard"
+        },
+        {
+          "bg": 10,
+          "name": "白栞",
+          "text": "一步。两步。",
+          "pose": "standard"
+        },
+        {
+          "bg": 10,
+          "name": "",
+          "text": "第三步还没站稳，一朵浪花就扑上来，打湿了我的裙摆。",
+          "pose": "standard"
+        },
+        {
+          "bg": 10,
+          "name": "白栞",
+          "text": "好凉！",
+          "pose": "expr_surprised"
+        },
+        {
+          "bg": 10,
+          "name": "",
+          "text": "身后传来快门声。弥生举着相机，笑得直不起腰。",
+          "pose": "standard"
+        },
+        {
+          "bg": 13,
+          "name": "",
+          "text": "回去的路上，我在灯塔对面的红邮筒前停了下来。",
+          "pose": "standard"
+        },
+        {
+          "bg": 13,
+          "name": "",
+          "text": "我把刚洗好的照片翻过来，在背面写下回信。",
+          "pose": "standard"
+        },
+        {
+          "bg": 13,
+          "name": "白栞",
+          "text": "夏弥，今天的海水，凉得像你偷偷塞到我衣领里的那罐汽水。",
+          "pose": "standard"
+        },
+        {
+          "bg": 13,
+          "name": "白栞",
+          "text": "还有，花店的钱我替你还了。剪刀你自己想办法。",
+          "pose": "expr_relieved"
+        },
+        {
+          "bg": 13,
+          "name": "",
+          "text": "信落进邮筒，轻轻响了一声。",
+          "pose": "standard"
+        },
+        {
+          "bg": 13,
+          "name": "弥生",
+          "text": "回家吗？",
+          "pose": "standard"
+        },
+        {
+          "bg": 13,
+          "name": "白栞",
+          "text": "嗯。走吧。",
+          "pose": "standard"
+        }
+      ]
+    }
+  ]
+}

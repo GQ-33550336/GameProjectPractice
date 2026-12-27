@@ -9,7 +9,9 @@ namespace RainPost
         public static int[] Stock(int seed)
         {
             var random=new Random(seed^0x464C);
+            // Keep v0.4 stock indices stable across a save/reload.
             var pool=new List<int>(Catalog.Rewards);
+            pool.RemoveAll(id=>id>=26);
             int[] stock=new int[3];
             for(int i=0;i<3;i++){
                 int index=random.Next(pool.Count);

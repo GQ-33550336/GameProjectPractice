@@ -2,8 +2,8 @@ using System;
 
 namespace RainPost
 {
-    public enum View {Home,Intro,Map,Fight,Choose,Relic,Event,SideRules,Side,Receipt,Letter,End,History,Flower,Cafe}
-    public enum Modal {None,Pause,Rules,QuitRun,Replace,Problem,Deck,Credits}
+    public enum View {Home,Intro,Map,Fight,Choose,Relic,Event,SideRules,Side,Receipt,Letter,End,History,Station,Title,Flower,Cafe}
+    public enum Modal {None,Pause,Rules,QuitRun,Modes,Problem,Deck,Credits,Characters,Bag,Draw,Settings,Redirect,RouteMap}
 
     public sealed class UIState
     {

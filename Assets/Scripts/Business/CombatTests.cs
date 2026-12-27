@@ -199,9 +199,53 @@ namespace RainPost
             Check(b.Done && a.Won == b.Won && a.Hp == b.Hp && a.EnemyHp == b.EnemyHp, "final state");
         }
 
+        static void Integration052(){
+            for(int who=0;who<3;who++){
+                var profile=new CollectionData{stamps=50000};
+                var random=new Random(52+who);
+                int weapons=0,skins=0;
+                for(int i=0;i<50000;i++){
+                    int item=CollectionRules.Draw(profile,random,who).item;
+                    if(item==0){Check(profile.pity<10,"pity");continue;}
+                    if(item<5){Check(item==2+who,"weapon pool");weapons++;}
+                    else {Check((item-5)%3==who && item<15,"skin pool");skins++;}
+                }
+                Check(weapons>0&&skins>0&&profile.stamps==0,"pool coverage");
+            }
+            for(int i=26;i<=33;i++)
+                Check(Catalog.Cards.ContainsKey(i)&&Catalog.Rewards.Contains(i)==(i<=30)&&Catalog.CanBoost(i),"extra "+i);
+            var run=NightRoute.Start(52,RunMode.Challenge,true);
+            Check(Market.Price(run,-26)==45&&Combat.Cost(26)==1&&Combat.Cost(30)==2,"shop costs");
+            Check(Market.RemovalCost(run,30)==50&&Market.RemovalCost(run,21)==40,"removal");
+            for(int seed=0;seed<64;seed++){
+                run.seed=seed;
+                Check(Market.Stock(run).All(code=>code>=-30),"shop legacy");
+            }
+            var actual=new Combat(1,52,new[]{26,27,28,29,30},bonusAp:5);
+            Play(actual,27); Play(actual,26);
+            Check(actual.Bleed==9&&actual.Ap==6,"played bleed cards");
+            Play(actual,29);Play(actual,30);
+            Check(actual.Ripostes==1&&actual.Thorns==3&&actual.Shield>=7,"played reaction cards");
+            Play(actual,28);Check(actual.Bleed==0&&actual.Ap==1,"played burst");
+            var b=new Combat(0,214);
+            void Use(int id)=>CardEffects.Execute(Catalog.Cards[id],b,-1);
+            Use(26);Use(27);
+            Check(b.EnemyHp==26&&b.Bleed==9,"bleed stacks");
+            Use(28);Check(b.EnemyHp==8&&b.Bleed==0,"burst");
+            b=new Combat(0,214);Use(27);b.Sign(1,false);b.EndTurn();
+            Check(b.Bleed==4&&b.EnemyHp==18,"bleed tick");
+            b=new Combat(0,214);Use(29);Use(30);b.Sign(1,false);b.EndTurn();
+            Check(b.Hp==50&&b.EnemyHp==18&&b.Ripostes==0&&b.Thorns==3,"riposte priority");
+            b=new Combat(0,214);Use(30);b.Sign(1,false);b.EndTurn();
+            Check(b.Hp==42&&b.EnemyHp==19&&b.Thorns==2,"thorns");
+            b=new Combat(0,214,bonusShield:10);Use(29);Use(30);b.Sign(1,false);b.EndTurn();
+            Check(b.Hp==50&&b.Ripostes==1&&b.Thorns==3,"shield preserves charges");
+        }
+
         public static string Run()
         {
 
+            Integration052();
             Tutorial();
             Clues();
             Parcels();

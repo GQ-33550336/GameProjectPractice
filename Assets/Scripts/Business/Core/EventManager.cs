@@ -11,7 +11,7 @@ namespace RainPost
         public EventOutcome(Run run, EventOption option)
         {
             Option = option;
-            Hp = Math.Min(50 - run.hp, option.hp);
+            Hp = Math.Min((run.trip?.max??50) - run.hp, option.hp);
             Tickets = Math.Min(3 - run.tickets, option.tickets);
             Allowed = run.hp + Hp > 0 &&
                 (Hp > 0 || Tickets > 0 || option.shield > 0 || option.draw > 0 || option.ap > 0);

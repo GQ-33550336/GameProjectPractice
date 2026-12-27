@@ -28,6 +28,7 @@ namespace RainPost
             factories.Add(route, create);
             Catalog.AddRoute(route);
         }
+        public static IEnumerable<string> Routes=>factories.Keys;
         public static bool Supports(string route) => route != null && factories.ContainsKey(route);
         public static IMiniGame Start(string route, int seed) => factories[route](seed ^ 15453);
     }

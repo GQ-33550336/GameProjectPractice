@@ -10,10 +10,16 @@ namespace RainPost
         readonly GameManager game;
         readonly PostViews pages;
         readonly OverlayPanel overlayPanel;
+        readonly StoryPanel story;
+        readonly NightPanel night;
+        public bool Reading=>story.Reading;
         readonly Dictionary<View,Action> screens = new Dictionary<View,Action>();
         readonly Dictionary<Type, Func<IMiniGame,Action<bool>>> panels = new Dictionary<Type, Func<IMiniGame,Action<bool>>>();
         Action<bool> mini;
         Action drawScreen;
+        float paidAt=-10;
+        int gain,previous;
+        string runID;
 
         public void RegisterMini<T>(Func<T,Action<bool>> create) where T : IMiniGame
             => panels.Add(typeof(T), model => create((T)model));
@@ -23,12 +29,18 @@ namespace RainPost
             this.game = game;
             pages = new PostViews(game,cast);
             overlayPanel = new OverlayPanel(pages);
+            story=new StoryPanel(pages);
             var fight = new FightView(game,pages);
-            Register(View.Home, new MainMenuPanel(pages).Draw);
+            var menu=new MainMenuPanel(pages);
+            Register(View.Title,menu.Title);
+            Register(View.Home,menu.Draw);
             Register(View.Intro, new DialoguePanel(pages).Draw);
-            Register(View.Map, new MapPanel(pages).Draw);
+            night=new NightPanel(pages);
+            var oldMap=new MapPanel(pages);
+            Register(View.Map,()=>{if(game.run.trip==null)oldMap.Draw();else night.DrawMap();});
+            Register(View.Station,night.Draw);
             Register(View.Fight, fight.DrawFight);
-            var stops=new NightPanel(pages);
+            var stops=new ClassicPanel(pages);
             Register(View.Flower, stops.Draw);
             Register(View.Cafe, stops.Draw);
             Register(View.Event, new EventPanel(pages).Draw);
@@ -48,8 +60,15 @@ namespace RainPost
 
         void Activate(View screen)
         {
+            var trip=game.run?.trip;
+            if(trip!=null){
+                gain=screen!=View.Station&&runID==game.run.id?trip.money-previous:0;
+                previous=trip.money;runID=game.run.id;
+                if(gain>0)paidAt=game.now;
+            }else {runID=null;gain=0;}
             mini = screen == View.Side ? panels[game.side.GetType()](game.side) : null;
             drawScreen = screens[screen];
+            story.Enter(screen);
         }
         public void Register(View screen, Action draw) => screens.Add(screen, draw);
 
@@ -57,9 +76,38 @@ namespace RainPost
         {
             Begin();
             var overlay = game.modal;
+            if(overlay==Modal.Characters||overlay==Modal.Draw||overlay==Modal.Bag){
+                Active=!game.Busy;
+                overlayPanel.Draw();
+                End();
+                return;
+            }
             Active = overlay == Modal.None && !game.finishing && !game.Busy;
-            pages.Background();
+            if(overlay==Modal.RouteMap){
+                Active=!game.Busy;
+                night.DrawMap(true);
+                End();return;
+            }
+            bool route=game.Running&&game.run.trip!=null&&game.view!=View.Map;
+            if(Reading){
+                story.Draw();
+                if(overlay!=Modal.None){Active=!game.Busy;overlayPanel.Draw();}
+                End();return;
+            }
+            if(game.view!=View.Title)pages.Background();
             drawScreen();
+            if(gain>0&&game.now-paidAt<1.3f&&overlay==Modal.None){
+                float age=game.now-paidAt;
+                for(int i=0;i<9;i++){
+                    float p=Mathf.SmoothStep(0,1,Mathf.Clamp01((age-.04f*i)*1.65f));
+                    if(p<=0||p>=1)continue;
+                    float x=Mathf.Lerp(783+i*12,515,p),y=Mathf.Lerp(414,50,p)-Mathf.Sin(p*Mathf.PI)*(90+i*9);
+                    Box(x-12,y-12,24,24,Gold,12);Star(x,y,9,Night);
+                }
+                Box(450,24,196,54,Night,8);Txt(393,25,305,56,"星邮币  +"+gain,22,Gold);
+            }
+            int mapX=game.view==View.Fight?1226:game.view==View.Station?1315:1405;
+            if(route&&overlay==Modal.None&&Shortcut(mapX,14,"map","Tab",KeyCode.Tab))game.Open(Modal.RouteMap);
             if(game.Running&&Shortcut(1496,14,"pause","Esc"))game.Open(Modal.Pause);
             if(game.toastEnd>game.now&&game.modal==Modal.None){
                 float w=Mathf.Min(1100,60+game.toast.Length*24);

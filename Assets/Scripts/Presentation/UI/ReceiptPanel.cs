@@ -9,7 +9,7 @@ namespace RainPost
         public ReceiptPanel(PostViews pages) : base(pages) { }
 
         public override void Draw(){
-            pages.Heading("本次投递回执",Route(game.run));
+            pages.Heading("本次投递回执",Route(game.run)+(game.run.trip==null?"":"   /   星邮币 +"+game.run.trip.earned));
             Sheet(235,211,1130,460);
             Brush(310,278,345,260,game.run.grade,200,Gold);
             Txt(680,285,605,82,game.run.score+" 分",51,Paper,Left,true);

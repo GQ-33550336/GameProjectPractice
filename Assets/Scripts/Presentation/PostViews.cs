@@ -7,35 +7,55 @@ namespace RainPost {
     internal PagePresenter Actions { get; }
     readonly GameManager game;
     readonly Texture2D[] cast;
+    static readonly string[] Names={"baikan","xiami","yayoi"};
+    internal Texture2D Variant(int who,int id,string pose="standard"){
+        string name=Names[who],style=id<0?"original":NightData.Costumes[id];
+        string root="CharacterVariants/"+name+"/"+name+"_"+style+"_";
+        return Tex(root+pose)??(pose=="expr_relieved"?Tex(root+"expr_gentle"):null)??Tex(root+"standard")??cast[who];
+    }
+    internal Texture2D Skin(int id)=>Variant(id%3,id);
+    internal Texture2D Art(int who,string pose="standard")=>Variant(who,game.Collection.Equipped(who),pose);
+    internal readonly PortraitDirector portraits;
     public PostViews(GameManager game, Texture2D[] cast){
         this.game=game;
         Actions=new PagePresenter(game);
         this.cast=cast;
+        portraits=new PortraitDirector(game);
 
     }
-    internal Texture2D OpponentArt(int enemy) => enemy==1?Tex("Inspector"):enemy==3?Tex("Art/RainEcho"):cast[enemy==0?1:2];
+    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.ClassicMirror?Tex("Art/RainEcho"):enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
-
-        ImageUV(new Rect(x,y,w,w*1.5f*fraction),cast[who],new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
-
+        var art=Art(who);
+        var rect=new Rect(x,y,w,w*art.height/art.width*fraction);
+        if(game.view==View.Home||art==cast[who]){
+            // Only the original has the facial landmarks used by PortraitPose.
+            portraits.Draw(who,art,rect,0,Color.clear,alpha,fraction,game.Collection.Equipped(who)<0);
+            return;
+        }
+        rect.y+=4*Mathf.Sin(Time.unscaledTime*1.8f);
+        ImageUV(rect,art,new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha));
     }
     public void Background(){
 
         bool main=game.view==View.Home||game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        string scene=main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
-            fight?(game.fight.Enemy==3?"City":game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
+        string scene=game.view==View.Station&&game.run.trip.stop==Stop.Shop?"Shop":main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
+            fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
             map&&game.run.step>=3?"Rail":"City";
         string path=Tex("LocalArt/"+scene)?"LocalArt/"+scene:"Art/"+scene;
+        if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.SideRules||game.view==View.Letter)){
+            Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
+        }else{
         if(scene=="Shop"&&Tex("LocalArt/Shop"))
             ImageUV(new Rect(0,0,1600,900),Tex(path),new Rect(0,.134f,1,.844f),Color.white);
         else Photo(path,0,0,1600,900,Color.white);
         Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
+        }
         Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);
-        if(main)Shade(0,0,970,900,Black);
+        if(main)Shade(0,0,970,900,Fade(Black,game.view==View.Home?.65f:1f));
         if(main||map){
             for(int i=0;i<44;i++){
                 float x=Mathf.Repeat(i*611.72f+85,1590),y=Mathf.Repeat(i*i*277.12f+46,690);
@@ -52,7 +72,7 @@ namespace RainPost {
             }
         }
         Shade(0,520,1600,380,Fade(Black,.78f),true,true);
-        if(game.view==View.Home)Actor(0,678+3*Mathf.Sin(game.now*.7f),66+4*Mathf.Cos(game.now*1.4f),887);
+        if(game.view==View.Home)Actor(0,678,104,887);
     }
 
     public void Heading(string main,string sub){
@@ -61,13 +81,13 @@ namespace RainPost {
     }
     public void RunBar(){
         Shade(0,0,1320,96,Fade(Black,.78f));
-        Icon("heart",73,39,26,Red);Txt(112,24,120,56,game.run.hp+" / 50",21,Paper,Left,true);
+        Icon("heart",73,39,26,Red);Txt(112,24,120,56,game.run.hp+" / "+(game.run.trip?.max??50),21,Paper,Left,true);
         Icon("ticket",257,39,26,Gold);Txt(294,24,168,56,"查验券  "+game.run.tickets+" / 3",20,Paper,Left);
-        Txt(490,24,210,56,"道具  ·  "+Catalog.Relics[game.run.relic].title,20,Muted,Left);
-        string bonus=game.run.Flower?"邮票 × "+game.run.stamps:game.run.upgrade>0?Combat.Name(game.run.upgrade)+"＋":game.run.cafe==3?"首轮额外查验":game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
+        Txt(490,24,210,56,game.run.trip==null?"道具  ·  "+Catalog.Relics[game.run.relic].title:"星邮币   "+game.run.trip.money,20,Muted,Left);
+        string bonus=game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
         Txt(688,24,210,56,bonus,19,Jade,Left);
-        Txt(916,24,300,56,"已投递  "+game.run.Progress+" / "+game.run.Total+"     ·     "+Clock(game.elapsed),20,Paper);
-        Txt(1215,24,182,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
+        Txt(916,24,300,56,"已投递  "+game.run.Progress+" / "+(game.run.trip?.Length??game.run.Total),20,Paper);
+        Txt(1150,24,148,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
         if(Shortcut(1405,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
     }
 

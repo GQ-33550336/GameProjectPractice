@@ -1,0 +1,3 @@
+Midnight station ticket inspector
+Assets/Resources/Inspector.png — original character illustration generated for Rain Post using OpenAI image generation.
+The former Cards/16 icon remains credited in Cards.txt.

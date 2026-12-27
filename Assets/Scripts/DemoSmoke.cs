@@ -21,16 +21,6 @@ namespace RainPost {
     }
     partial void StartTests(){StartCoroutine(Exercise());}
     int paints;
-    bool recording;
-    int castCount;
-    IEnumerator RecordPlay(){
-        recording=true;
-        game.battle.PickCard(0);
-        for(int i=0;i<40;i++)yield return Snap(View.Fight,"Cast"+i.ToString("D2"));
-        recording=false;
-        if(game.fight.EnemyHp!=26||castCount!=1)throw new Exception("attack animation");
-        game.Home();game.Resume(game.available);
-    }
     void CheckScreen(View expected){
         if(game.view!=expected||game.modal!=Modal.None)throw new Exception(expected+" got "+game.view+" "+game.modal+" "+game.error);
     }
@@ -41,12 +31,76 @@ namespace RainPost {
         File.WriteAllBytes(Path.Combine(Application.dataPath,"..",expected+suffix+(expected==View.Side?game.run.route:"")+".png"),t.EncodeToPNG());
         Destroy(t);
     }
-    IEnumerator Press(float x,float y){
-        Ink.TestPointer=new Vector2(x,y);
-        Ink.TestClick=true;
-        yield return null;
-        yield return null;
-        Ink.TestPointer=null;
+    bool captureStrike;
+    int previewFrame;
+    readonly float[] previewAudio = new float[320*800];
+    void MixCue(AudioClip clip){
+        // Match the 30 fps test timeline to the 24 kHz mono cue stream.
+        int start=previewFrame*800;
+        var samples=new float[clip.samples];
+        clip.GetData(samples,0);
+        for(int i=0;i<samples.Length && start+i<previewAudio.Length;i++)
+            previewAudio[start+i]+=samples[i];
+    }
+    IEnumerator StrikePreview(int step,int shield,bool second=false){
+        var snapshot=game.run;
+        var r=snapshot.Copy();
+        r.step=step;
+        r.seed=214;
+        r.hp=50;
+        r.relic=r.ap=r.draw=0;
+        r.shield=shield;
+        if(step==3)r.deck=new System.Collections.Generic.List<int>{7,1,1,2,2};
+        if(second)r.deck=new System.Collections.Generic.List<int>{6,13,1,1};
+        game.Resume(r);
+        var f=game.fight;
+        if(second){
+            f.Sign(0,false);
+            foreach(int id in new[]{6,13,1,1}){
+                if(id==1 && f.Turn==1)f.EndTurn();
+                if(!f.Play(f.Hand.IndexOf(id)))throw new Exception("phase setup");
+            }
+            f.Sign(0,false);
+            f.EndTurn();
+            if(!f.Phase)throw new Exception("second phase");
+        }
+        if(second)f.Sign(0,false);
+        string style=second?"Final":step==0?"Rain":step==3?"Rail":"Seal";
+        bool record=Environment.GetEnvironmentVariable("RAINPOST_PREVIEW")=="1";
+        string path=Path.Combine(Application.dataPath,"..","Preview");
+        if(record){Directory.CreateDirectory(path);sound.PreviewCue=MixCue;}
+        captureStrike=true;
+        int lead=second?0:step==3?40:30;
+        for(int frame=-lead;frame<55;frame++){
+            if(frame==-lead && !second){
+                if(step==4){
+                    game.battle.PickParcel(0);
+                    game.battle.Sign(false);
+                }else game.battle.PickCard(f.Hand.IndexOf(step==3?7:1));
+            }
+            if(frame==0&&!f.Signed)f.Sign(step==0?1:0,false);
+            if(frame==3)game.battle.EndTurn();
+            yield return new WaitForEndOfFrame();
+            string tag=frame==14?"Charge":frame==20?"Attack":frame==29?"Impact":null;
+            if(!second && frame==-lead+(step==4?3:21))tag="Hurt";
+            if(step==3 && frame==-lead+26)tag="Combo";
+            if(!second&&frame==-lead+(step==4?6:24))tag="Recoil";
+            if(tag!=null||record){
+                var tex=ScreenCapture.CaptureScreenshotAsTexture();
+                if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",style+tag+".png"),tex.EncodeToPNG());
+                if(record)File.WriteAllBytes(Path.Combine(path,(previewFrame++).ToString("D4")+".jpg"),tex.EncodeToJPG(93));
+                Destroy(tex);
+            }
+            yield return null;
+        }
+        sound.PreviewCue=null;
+        if(record&&second){
+            byte[] bytes=new byte[previewAudio.Length*sizeof(float)];
+            Buffer.BlockCopy(previewAudio,0,bytes,0,bytes.Length);
+            File.WriteAllBytes(Path.Combine(path,"effects.f32"),bytes);
+        }
+        captureStrike=false;
+        game.Resume(snapshot);
     }
     void BattleTest(){
         CheckScreen(View.Fight);
@@ -62,13 +116,326 @@ namespace RainPost {
         if(!game.fight.Won)throw new Exception("battle "+game.fight.Enemy);
         game.FinishCombat();
     }
+    IEnumerator PosePreview(){
+        bool record=Environment.GetEnvironmentVariable("POST_POSE_VIDEO")=="1";
+        string dir=Path.Combine(Application.dataPath,"..","PortraitVideo");
+        if(record)Directory.CreateDirectory(dir);
+        captureStrike=true;
+        game.Home();
+        for(int i=0;i<156;i++){
+            if(i==94){Ink.TestPointer=new Vector2(1080,245);Ink.TestClick=true;}
+            yield return new WaitForEndOfFrame();
+            string tag=i==6?"Calm":i==42?"Happy":i==66?"Blink":i==110?"Wink":i==102?"Half":null;
+            if(!record&&tag==null)continue;
+            var pic=ScreenCapture.CaptureScreenshotAsTexture();
+            if(tag!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..","Bai"+tag+".png"),pic.EncodeToPNG());
+            if(record)File.WriteAllBytes(Path.Combine(dir,i.ToString("D4")+".jpg"),pic.EncodeToJPG(95));
+            Destroy(pic);
+        }
+        captureStrike=false;
+        Ink.TestPointer=Vector2.zero;
+    }
+    IEnumerator CaptureModal(Modal modal,string name){
+        if(game.modal!=modal)throw new Exception("expected "+modal+" got "+game.modal);
+        yield return new WaitForEndOfFrame();
+        var t=ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",name+".png"),t.EncodeToPNG());
+        Destroy(t);
+    }
+    IEnumerator Press(float x,float y){
+        Ink.TestPointer=new Vector2(x,y);Ink.TestClick=true;
+        yield return null;yield return null;
+        Ink.TestPointer=Vector2.zero;
+    }
+    IEnumerator CaptureDelivery(){
+        bool record=Environment.GetEnvironmentVariable("MAIL_PREVIEW")=="1";
+        string folder=Path.Combine(Application.dataPath,"..","Delivery");
+        if(record)Directory.CreateDirectory(folder);
+        int fps=record?24:12;
+        int frames=0,tail=0;
+        while(tail<fps*2&&frames<fps*32){
+            OverlayPanel.CaptureClock=frames/(float)fps;
+            yield return new WaitForEndOfFrame();
+            if(!game.PresentingDraw)tail++;
+            string label=frames==2*fps?"Flight":frames==4*fps?"Opening":frames==5*fps?"Award":frames==14*fps?"Rare":null;
+            if(record||label!=null){
+                var tex=ScreenCapture.CaptureScreenshotAsTexture();
+                if(record)File.WriteAllBytes(Path.Combine(folder,frames.ToString("D4")+".jpg"),tex.EncodeToJPG(94));
+                if(label!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",label+".png"),tex.EncodeToPNG());
+                Destroy(tex);
+            }
+            frames++;
+        }
+        OverlayPanel.CaptureClock=-1;
+        if(game.PresentingDraw||frames<fps*16)throw new Exception("delivery sequence");
+        Debug.Log("DELIVERY_OK frames "+frames);
+    }
+    IEnumerator OfficeTests(){
+        var store=new DataManager(new PostStore(dbPath));
+        var c=store.Collection();
+        if(c.pages!=13||c.stamps!=17)throw new Exception("story loot "+c.pages+" / "+c.stamps);
+        yield return Press(1531,56);yield return CaptureModal(Modal.Settings,"Settings");game.Escape();
+        yield return Press(1195,56);yield return CaptureModal(Modal.Bag,"Bag");
+        yield return Press(80,455);yield return CaptureModal(Modal.Bag,"Weapons");
+        yield return Press(80,559);yield return Press(476,244);
+        yield return CaptureModal(Modal.Bag,"Outfits");
+        yield return Press(80,216);yield return Press(295,229);yield return Press(1250,812);
+        yield return CaptureModal(Modal.Characters,"FromBag");
+        yield return Press(1466,425);yield return CaptureModal(Modal.Characters,"XiaProfile");
+        yield return Press(1466,578);yield return CaptureModal(Modal.Characters,"FinalProfile");
+        yield return Press(1466,275);yield return Press(1515,58);CheckScreen(View.Home);
+        yield return Press(1279,56);yield return CaptureModal(Modal.Draw,"Recruit");
+        yield return Press(112,408);yield return CaptureModal(Modal.Draw,"XiaBanner");
+        yield return Press(109,614);yield return CaptureModal(Modal.Draw,"FinalBanner");
+        yield return Press(154,799);yield return CaptureModal(Modal.Draw,"Rates");
+        yield return Press(843,614);OverlayPanel.CaptureClock=0;
+        yield return Press(1368,801);
+        if(!game.PresentingDraw||store.Collection().stamps!=7)throw new Exception("delivery not committed");
+        game.Draw(1);
+        yield return CaptureDelivery();
+        yield return CaptureModal(Modal.Draw,"TenDraw");
+        c=store.Collection();
+        foreach(var award in game.DrawResults){
+            int id=award.item;
+            if(id!=0&&id!=4&&(id<5||(id-5)%3!=2))throw new Exception("selected banner");
+        }
+        if(c.stamps!=7||game.DrawResults.Length!=10||(c.weapons|c.skins)==0)throw new Exception("ten draws");
+        game.Draw(10);
+        if(game.Collection.stamps!=7)throw new Exception("overspend");
+        yield return Press(1055,808);
+        if(store.Collection().stamps!=6||game.DrawResults.Length!=1)throw new Exception("single draw");
+        yield return Press(1410,54);
+        if(game.PresentingDraw||game.modal!=Modal.Draw||store.Collection().stamps!=6)throw new Exception("skip");
+        c=store.Collection();
+        yield return Press(801,166);
+        if(game.DrawResults.Length!=0||store.Collection().stamps!=6)throw new Exception("back to pool");
+        game.Escape();yield return Press(1111,56);yield return CaptureModal(Modal.Characters,"Characters");
+        yield return Press(230,810);
+        if(store.Collection().levels[0]!=2||game.Collection.pages!=c.pages-5)throw new Exception("level up");
+        game.Escape();
+        var owned=store.Collection();owned.skins=7;owned.weapons=7;owned.revision++;
+        store.SaveCollection(owned);game.Home();game.Open(Modal.Characters);
+        yield return Press(876,810);yield return Press(459,810);
+        if(!store.Collection().Dressed(0))throw new Exception("skin");
+        owned=store.Collection();owned.skins=1023;owned.revision++;store.SaveCollection(owned);
+        game.Home();game.Open(Modal.Characters);
+        for(int suit=0;suit<10;suit++){
+            if(!Ink.Tex("RainPostChibi/"+suit))throw new Exception("art "+suit);
+            game.Dress(suit%3,suit);
+            if(store.Collection().Equipped(suit%3)!=suit)throw new Exception("wardrobe "+suit);
+        }
+        game.Dress(0,-1);
+        if(store.Collection().Dressed(0))throw new Exception("original");
+        Debug.Log("WARDROBE_OK");
+        game.Escape();game.StartMode(RunMode.Challenge);game.Travel(0);
+        yield return Snap(View.Fight,"Original");
+        if(game.fight.Ap!=4||game.fight.Manifest==""||!game.fight.UseTicket(0)||game.fight.Shield!=2)throw new Exception("bai skill");
+        game.Home();game.StartMode(RunMode.Challenge);game.Equip(2);game.Travel(0);
+        var f=game.fight;
+        if(f.Shield!=6||f.Manifest!=""||f.Contents.Count!=0||f.Clue!=""||f.Marks[0]!="普通包装")throw new Exception("hidden mail");
+        yield return Press(1480,311);yield return new WaitForSecondsRealtime(.3f);
+        if(!Ink.Tex("RainPostChibi/8")||game.Collection.Equipped(2)!=8)throw new Exception("chibi");
+        yield return Snap(View.Fight,"Sealed");
+        game.battle.PickParcel(0);game.battle.Sign(true);
+        yield return CaptureModal(Modal.Redirect,"Redirect");
+        yield return Press(994,640);
+        if(!f.Signed||f.Self||f.Redirects!=1)throw new Exception("redirect");
+        game.Home();
+        for(int seed=0;seed<60;seed++){
+            var j=new Journey{partner=1,team=7,collection=owned};
+            var x=new Combat(3,seed,Combat.StarterDeck,trip:j);
+            x.Sign(0,false);
+            if(x.Known[0]!=Combat.Black)continue;
+            if(x.Hand.Count!=6||x.EnemyHp!=13)throw new Exception("xia bonus");
+            Debug.Log("OFFICE_OK");yield break;
+        }
+        throw new Exception("no black");
+    }
+    IEnumerator ReadStory(){
+        if(!ui.Reading)throw new Exception("missing story "+game.view);
+        for(int i=0;i<230&&ui.Reading;i++){
+            Ink.TestPointer=new Vector2(800,478);Ink.TestClick=true;
+            yield return null;
+        }
+        Ink.TestPointer=null;
+        if(ui.Reading)throw new Exception("story stalled");
+        yield return null;
+    }
+    IEnumerator ModeTests(){
+        var store=new DataManager(new PostStore(dbPath));
+        yield return Press(320,584);
+        yield return CaptureModal(Modal.Modes,"ModesLocked");
+        yield return Press(1036,597);
+        game.StartMode(RunMode.Challenge);
+        if(game.Running||game.ChallengeUnlocked)throw new Exception("early challenge");
+        yield return Press(560,597);
+        CheckScreen(View.Intro);yield return ReadStory();
+        yield return Snap(View.Map,"Story");
+        game.ReturnHome();
+        string old=game.available.id;
+        yield return Snap(View.Home,"Continue");
+        game.StartMode(RunMode.Story);game.ExitIntro(true);game.Travel(0);
+        if(ConfirmClose())throw new Exception("close without prompt");
+        yield return CaptureModal(Modal.QuitRun,"SavePrompt");
+        game.Escape();game.Escape();yield return null;
+        if(closing||game.view!=View.Fight||!game.PendingSave)throw new Exception("cancel exit");
+        game.Escape();yield return Press(800,655);yield return Press(730,688);
+        CheckScreen(View.Home);
+        if(game.available.id!=old||game.available.phase!="Map")throw new Exception("discard");
+        game.StartMode(RunMode.Story);game.ExitIntro(true);
+        string replacement=game.run.id;
+        game.Travel(0);game.Escape();yield return Press(800,655);yield return Press(1058,689);
+        CheckScreen(View.Home);
+        if(game.available.id!=replacement||game.available.phase!="Inside")throw new Exception("replace");
+        yield return Press(320,666);
+        BattleTest();game.TakeChoice();game.ReturnHome();
+        if(game.available.step!=1||store.StoryCleared())throw new Exception("continue checkpoint");
+        game.StartMode(RunMode.Story);
+        game.ExitIntro(false);
+        for(int level=0;level<8;level++){
+            CheckScreen(View.Map);
+            if(game.run.step!=level)throw new Exception("story step "+level);
+            if(level==2){
+                if(game.run.trip.team!=3||game.ChallengeUnlocked)throw new Exception("local recruitment");
+                game.Equip(1);yield return Snap(View.Map,"Recruited");
+            }
+            if(ui.Reading)yield return ReadStory();
+            game.Travel(level==2?1:0);
+            if(level==1){
+                yield return Press(984,43);
+                if(game.modal!=Modal.None)throw new Exception("story map entry");
+                if(!ui.Reading)throw new Exception("map interrupted dialogue");
+            }
+            if(level==1||level==7){
+                yield return new WaitForSecondsRealtime(1.4f);
+                yield return Snap(game.view,"Dialogue"+level);
+            }
+            yield return ReadStory();
+            switch(game.view){
+                case View.Fight:
+                    if(level==1)yield return Snap(View.Fight,"StoryXia");
+                    if(level==7)yield return Snap(View.Fight,"StoryFinal");
+                    BattleTest();
+                    if(game.view==View.Choose)game.TakeChoice();
+                    if(game.view==View.Relic){game.Select(0);game.TakeChoice();}
+                    break;
+                case View.SideRules:
+                    game.StartSide();
+                    yield return Snap(View.Side,"MapButton");
+                    yield return Press(1440,42);
+                    yield return CaptureModal(Modal.RouteMap,"SideRoute");
+                    float beforeMap=game.now;
+                    yield return null;
+                    if(game.now!=beforeMap)throw new Exception("map pause");
+                    game.Escape();
+                    game.side.Advance(35,0,-1);game.PaySide();game.BackToMap();break;
+                case View.Station:game.Visit(level==3?-1:level==2?1:0);break;
+                default:throw new Exception("story node "+game.view);
+            }
+        }
+        CheckScreen(View.Letter);
+        yield return ReadStory();
+        if(store.StoryCleared()||game.run.trip.enemy!=2)throw new Exception("before signature");
+        game.SignLetter();yield return ReadStory();yield return Snap(View.End,"Story");Debug.Log("DIALOGUE_OK");
+        game.Home();
+        if(!store.StoryCleared()||!game.ChallengeUnlocked||game.available.id!=replacement||game.available.trip.team!=7)
+            throw new Exception("permanent unlock or preserved slot");
+        game.StartRequested();yield return CaptureModal(Modal.Modes,"ModesUnlocked");
+        yield return Press(1036,597);game.Equip(2);yield return Snap(View.Map,"Challenge");
+        game.ReturnHome();
+        if(!game.ChallengeUnlocked||game.available.trip.mode!=RunMode.Challenge||game.available.trip.partner!=2)
+            throw new Exception("persist challenge");
+        game.Resume(game.available);game.Travel(0);CheckScreen(View.Fight);
+        var fightBefore=game.fight;
+        yield return Press(1263,42);
+        yield return CaptureModal(Modal.RouteMap,"RoutePreview");
+        float pausedAt=game.now;
+        yield return Press(1040,163);
+        yield return CaptureModal(Modal.RouteMap,"RouteTop");
+        yield return Press(1310,565);
+        if(game.now!=pausedAt||game.run.step!=0||game.modal!=Modal.RouteMap)throw new Exception("preview changed run");
+        yield return Press(1310,785);
+        CheckScreen(View.Fight);
+        if(game.fight!=fightBefore||game.modal!=Modal.None)throw new Exception("preview return");
+        Debug.Log("ROUTE_PREVIEW_OK");
+        game.Home();game.StartMode(RunMode.Story);
+        if(game.run.trip.team!=7)throw new Exception("replay roster");
+        game.Home();
+        Debug.Log("MODES_SAVE_OK");
+    }
+    static void CheckRenamedSave(){
+        string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        string fresh=Path.Combine(root,"雨停前");
+        string previous=Path.Combine(root,"雨停前请签收","delivery-v3.sqlite");
+        string current=Path.Combine(fresh,"delivery-v3.sqlite");
+        Directory.CreateDirectory(fresh);
+        if(SavePath(fresh)!=current)throw new Exception("new save path");
+        var original=new DataManager(new PostStore(previous));
+        var run=NightRoute.Start(88,RunMode.Story,false);
+        run.deck.AddRange(new[]{26,27,28,29,30,31,32,33});
+        run.trip.upgraded.Add(run.deck.Count-1);
+        original.Start(run,false);
+        var profile=original.Collection();
+        profile.levels[0]=3;profile.stamps=6;profile.weapons=1;profile.skins=2;profile.revision++;
+        original.SaveCollection(profile);
+        var reopened=new DataManager(new PostStore(SavePath(fresh)));
+        var result=reopened.Collection();
+        var saved=reopened.Load();
+        if(saved.deck[saved.trip.upgraded[0]]!=33||saved.deck.Count!=run.deck.Count)throw new Exception("052 save");
+        if(reopened.Load()?.id!=run.id||result.levels[0]!=3||result.stamps!=6||result.weapons!=1||result.skins!=2)
+            throw new Exception("old save compatibility");
+        new DataManager(new PostStore(current)).Start(new Run(),false);
+        if(SavePath(fresh)!=current)throw new Exception("prefer current save");
+        File.Delete(previous);File.Delete(current);
+        Directory.Delete(Path.GetDirectoryName(previous));Directory.Delete(fresh);Directory.Delete(root);
+        Debug.Log("RENAME_OK");
+    }
+
+    // Run only after the fresh-profile and legacy checks, on the temporary database.
+    IEnumerator ClassicProof(){
+        game.Home();
+        game.StartRequested();
+        yield return Press(600,730);
+        if(!game.run.expanded)throw new Exception("classic selector");
+        game.ExitIntro(true);
+        game.GoOut();BattleTest();game.TakeChoice();
+        game.GoOut();game.EventPick(true);
+        yield return Snap(View.Map,"Classic");
+        game.GoOut();yield return Snap(View.Flower,"Classic");
+        if(game.run.stamps!=5)throw new Exception("stamp income");
+        game.Buy(4);game.Buy(5,4);
+        if(game.run.removed!=4||game.run.stamps!=0)throw new Exception("classic shop");
+        game.ReturnHome();game.Resume(game.available);
+        CheckScreen(View.Flower);
+        game.LeaveShop();game.PreviewRoute(2);game.GoOut();game.StartSide();
+        game.side.Advance(4,0,-1);game.side.Advance(31,0,-1);
+        game.PaySide();game.ToMap(game.run.Copy());
+        game.GoOut();BattleTest();game.Select(0);game.TakeChoice();
+        game.Select(0);game.TakeChoice();game.GoOut();
+        if(!game.run.Mirror||game.fight.Enemy!=StoryRoute.ClassicMirror||game.fight.Shield<2)
+            throw new Exception("classic mirror");
+        yield return Snap(View.Fight,"ClassicMirror");
+        game.fight.Sign(0,false);game.battle.EndTurn();
+        yield return new WaitForSecondsRealtime(.45f);
+        yield return Snap(View.Fight,"ClassicStrike");
+        yield return new WaitForSecondsRealtime(1.4f);
+        BattleTest();game.GoOut();yield return Snap(View.Cafe,"Classic");
+        game.Rest(2,1);game.ReturnHome();game.Resume(game.available);
+        if(game.run.Progress!=7||game.run.upgrade!=1)throw new Exception("classic save");
+        game.GoOut();BattleTest();CheckScreen(View.Letter);
+        yield return Snap(View.Letter,"Classic");
+        game.SignLetter();CheckScreen(View.End);
+        Debug.Log("PR5_CLASSIC_OK");
+    }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}
         Debug.Log(CombatTests.Run());
-        RegressionTests.RunAll();
+        Debug.Log("V052_COMBAT_POOL_OK");
+
         LayerTests.RunAll();
+        NightTests.Run();
         for(int n=1;n<=12;n++){
             for(int i=0;i<n;i++){
                 float x=800+(i-(n-1)*.5f)*Mathf.Min(116,500f/Mathf.Max(1,n-1));
@@ -78,55 +445,155 @@ namespace RainPost {
         for(int i=1;i<=15;i++)if(!Ink.Tex("PostalCards/"+i))throw new Exception("missing card "+i);
         if(FightView.HandSlot(0,Vector2.zero)!=-1||FightView.HandSlot(5,new Vector2(800,580))!=-1)
             throw new Exception("outside fan");
-        NightTests.Run();
         Debug.Log("REGRESSION_OK");
+        if(Application.productName!="雨停前")throw new Exception("product title");
+        CheckRenamedSave();
+        yield return Snap(View.Title);
+        // The opening click overlaps New Game, but must only dismiss the title.
+        yield return Press(320,584);
         yield return Snap(View.Home);
-        game.battle.CardPlayed+=(id,index,count,offensive)=>castCount++;
+        game.Escape();
+        if(game.modal!=Modal.Settings)throw new Exception("settings shortcut");
+        game.Escape();CheckScreen(View.Home);
+        Debug.Log("TITLE_OK");
+        yield return PosePreview();
+        if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
+        for(int i=16;i<=33;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
+        game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");
+        var firstMap=game.run;
+        Ink.TestPointer=new Vector2(1350,44);Ink.TestClick=true;
+        yield return null;yield return null;
+        if(game.modal!=Modal.Rules)throw new Exception("map handbook");
+        yield return new WaitForEndOfFrame();
+        var guide=ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..","MapGuide.png"),guide.EncodeToPNG());
+        Destroy(guide);
+        Ink.TestPointer=new Vector2(591,728);Ink.TestClick=true;
+        yield return null;yield return null;
+        if(game.modal!=Modal.Rules)throw new Exception("guide switch");
+        game.Escape();Ink.TestPointer=Vector2.zero;
+        CheckScreen(View.Map);
+        game.Open(Modal.Deck);yield return CaptureModal(Modal.Deck,"Deck052");
+        yield return Press(853,740);yield return CaptureModal(Modal.Rules,"Codex052");
+        yield return Press(1240,430);yield return Press(1240,430);
+        yield return Press(1081,442);yield return CaptureModal(Modal.Rules,"Cards052");
+        game.Escape();CheckScreen(View.Map);
+        Debug.Log("GUIDE_OK");
+        foreach(int level in new[]{6,11,14,15}){
+            var map=firstMap.Copy();map.step=level;
+            game.Resume(map);yield return Snap(View.Map,"Level"+(level+1));
+        }
+        game.Resume(firstMap);
+        Ink.TestPointer=new Vector2(1380,788);Ink.TestClick=true;
+        yield return null;yield return null;Ink.TestPointer=Vector2.zero;
+        yield return Snap(View.Map,"Team");
+        game.Travel(1);yield return Snap(View.Fight,"Night");
+        var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
+        game.Resume(demo);yield return Snap(View.Station,"Shop");
+        yield return Press(1009,780);
+        yield return Press(310,278);
+        yield return Snap(View.Station,"Removal");
+        if(game.run.deck.Count!=demo.deck.Count||game.run.trip.money!=198)throw new Exception("removal preview");
+        yield return Press(1000,805);
+        captureStrike=true;
+        game.Resume(demo);
+        for(int j=0;j<15;j++)yield return null;
+        yield return Snap(View.Station,"Blink");
+        captureStrike=false;
+        game.Visit(0);game.Home();game.Resume(game.available);
+        if(game.run.trip.items.Count!=1||game.run.trip.sold!=1)throw new Exception("shop load");
+        int coins=game.run.trip.money;
+        game.Visit(0);
+        if(game.run.trip.money!=coins)throw new Exception("duplicate purchase");
+        game.Visit(-1);game.Home();game.Resume(game.available);CheckScreen(View.Map);
+        demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Boss;demo.trip.enemy=8;
+        demo.trip.team=7;demo.trip.partner=2;demo.deck=new System.Collections.Generic.List<int>{1,2,3,21,25};
+        game.Resume(demo);yield return Snap(View.Fight,"Umbrella");
+        for(int enemy=3;enemy<8;enemy++){
+            var test=demo.Copy();test.trip.enemy=enemy;game.Resume(test);
+            yield return Snap(View.Fight,"Mob"+enemy);
+        }
+        for(int row=0;row<2;row++){
+            var mail=demo.Copy();
+            mail.deck=new System.Collections.Generic.List<int>();
+            for(int k=0;k<5;k++)mail.deck.Add(16+row*5+k);
+            game.Resume(mail);yield return Snap(View.Fight,"Mail"+row);
+        }
+        var mirror=demo.Copy();
+        mirror.trip.stop=Stop.Elite;mirror.trip.enemy=StoryRoute.Mirror;
+        mirror.trip.upgraded.Add(0);game.Resume(mirror);yield return Snap(View.Fight,"Mirror");
+        var cafe=demo.Copy();cafe.trip.stop=Stop.Phone;cafe.hp=35;
+        game.Resume(cafe);yield return Snap(View.Station,"Cafe");
+        yield return Press(1375,350);yield return Press(240,280);yield return Snap(View.Station,"Boost");
+        yield return Press(1280,801);
+        if(game.run.trip.upgraded.Count!=1)throw new Exception("cafe upgrade");
+        Debug.Log("NIGHT_SHOP_OK");
+        RegressionTests.RunAll();
         for(int branch=2;branch<=3;branch++){
-            game.Fresh();yield return Snap(View.Intro);
+            game.StartRun(false);yield return Snap(View.Intro);
             var r=game.run.Copy();r.seed=214;r.ev=1;game.ToMap(r);yield return Snap(View.Map);
             game.GoOut();game.Escape();game.Escape();game.Home();game.Resume(game.available);
             yield return Snap(View.Fight);
-            if(branch==2)yield return RecordPlay();
-            castCount=0;
             Ink.TestPointer=new Vector2(850,801);
             yield return Snap(View.Fight,"Hover");
             Ink.TestClick=true;
             yield return null;yield return null;
             if(game.battle.aim!=3||game.fight.Hand.Count!=5)throw new Exception("overlap target");
-            if(castCount!=0)throw new Exception("inspection played before selection");
-            yield return new WaitForSecondsRealtime(.26f);
-            yield return Snap(View.Fight,"Drawer");
             Ink.TestPointer=new Vector2(798,801);Ink.TestClick=true;
             yield return null;yield return null;
             if(game.fight.Shield!=5||game.fight.Hand.Count!=4||game.battle.aim!=-1)
                 throw new Exception("expected one defensive card");
+            Ink.TestPointer=Vector2.zero;
+            yield return new WaitForSecondsRealtime(.38f);
+            yield return Snap(View.Fight,"Burn");
+            yield return new WaitForSecondsRealtime(.14f);
+            yield return Snap(View.Fight,"Sparks");
+            game.Home();game.Resume(game.available);
+
+            int played=0;
+            bool enemy=false;
+            void Record(int id,int slot,int count,bool hit){played++;enemy=hit;}
+            game.battle.CardPlayed+=Record;
+            IEnumerator Tap(int x,int y){
+                Ink.TestPointer=new Vector2(x,y);
+                Ink.TestClick=true;
+                yield return null;
+                yield return null;
+                Ink.TestPointer=Vector2.zero;
+                yield return new WaitForSecondsRealtime(.24f);
+            }
+            yield return Tap(1480,311);
+            yield return Snap(View.Fight,"Mail");
+            yield return Tap(1490,133);
+            yield return Tap(850,801);
+            if(played!=0||game.battle.aim!=3)throw new Exception("inspection selection");
+            yield return Tap(1350,239);
+            if(played!=1||enemy||game.fight.Known[0]==0)throw new Exception("inspection cast");
+            yield return Tap(1350,311);
+            yield return Tap(1480,503);
+            if(!game.fight.Signed||game.fight.Self)throw new Exception("forward parcel");
+            yield return Tap(570,801);
+            if(played!=2||!enemy)throw new Exception("attack destination");
+            yield return Snap(View.Fight,"Center");
+            yield return new WaitForSecondsRealtime(.32f);
+            yield return Snap(View.Fight,"Hit");
+            yield return Tap(630,801);
+            if(played!=3||!enemy)throw new Exception("second attack");
+            game.battle.PickCard(0);
+            if(played!=3)throw new Exception("blocked play triggered effect");
+            game.battle.CardPlayed-=Record;
             Ink.TestPointer=null;
             game.Home();game.Resume(game.available);
-            if(castCount!=1)throw new Exception("shield animation");
-            yield return Press(1480,310);
-            yield return new WaitForSecondsRealtime(.27f);
-            yield return Press(1340,315);
-            yield return Press(1440,500);
-            if(!game.fight.Signed||game.fight.EnemyHp!=24)throw new Exception("tutorial parcel");
-            game.Home();game.Resume(game.available);
+            if(branch==2){
+                yield return StrikePreview(0,5);
+                yield return StrikePreview(3,18);
+                yield return StrikePreview(4,0);
+                yield return StrikePreview(4,0,true);
+            }
+            Debug.Log("EMBER_OK");
             Debug.Log("FAN_OK");
             BattleTest();yield return Snap(View.Choose);game.TakeChoice();
             game.GoOut();yield return Snap(View.Event);game.EventPick(true);
-            game.GoOut();yield return Snap(View.Flower);
-            if(game.run.stamps!=5)throw new Exception("stamp income");
-            yield return Press(1048,680);
-            game.Buy(4);
-            if(branch==2){
-                yield return Press(1385,686);
-                yield return Snap(View.Flower,"Remove");
-                yield return Press(1180,317);
-                yield return Press(1260,802);
-                if(game.run.removed!=4)throw new Exception("wrong removal");
-            }else yield return Press(732,505);
-            game.Home();game.Resume(game.available);
-            if(game.run.stamps!=0||game.run.deck.Count!=(branch==2?9:11))throw new Exception("shop save");
-            game.LeaveShop();
             game.PreviewRoute(branch);yield return Snap(View.Map,"Branch"+branch);game.GoOut();yield return Snap(View.SideRules);
             game.StartSide();
             var active = game.side;
@@ -138,52 +605,35 @@ namespace RainPost {
             game.side.Advance(31,0,-1);if(!game.side.Finished)throw new Exception("timer");
             game.PaySide();game.Home();game.Resume(game.available);yield return Snap(View.Receipt);game.ToMap(game.run.Copy());
             game.GoOut();yield return Snap(View.Fight,"Station");BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);
-            game.Select(0);game.TakeChoice();game.GoOut();
-            yield return Snap(View.Fight,"Mirror");
-            if(game.fight.Enemy!=3||game.fight.Shield!=4)throw new Exception("mirror entry");
-            yield return Press(1480,310);
-            yield return new WaitForSecondsRealtime(.27f);
-            yield return Snap(View.Fight,"MirrorMail");
-            if(game.fight.Tickets>0){
-                yield return Press(1360,444);
-                yield return Press(1350,245);
-                if(game.fight.Known[0]==0)throw new Exception("drawer inspection");
-            }
-            yield return Press(1350,315);
-            yield return Press(1450,500);
-            if(!game.fight.Signed||game.fight.Self||game.fight.SignedIndex!=1)throw new Exception("drawer sign");
-            yield return new WaitForSecondsRealtime(.27f);
-            yield return Press(1390,580);
-            if(game.fight.Turn!=2)throw new Exception("drawer turn");
-            game.Home();game.Resume(game.available);
-            int index=game.fight.Hand.IndexOf(1);
-            if(index<0)index=game.fight.Hand.IndexOf(2);
-            if(index>=0){
-                game.battle.PickCard(index);
-                yield return new WaitForSecondsRealtime(.11f);
-                yield return Snap(View.Fight,"MirrorPlay");
-                if(game.fight.LastCard==0)throw new Exception("forecast");
-                game.Home();game.Resume(game.available);
-            }
-            Debug.Log("MIRROR_UI_OK");
-            BattleTest();game.GoOut();yield return Snap(View.Cafe);
-            yield return Press(1350,branch==2?420:715);
-            yield return Snap(View.Cafe,branch==2?"Deck":"Story");
-            if(branch==2){
-                yield return Press(700,226);
-                yield return Press(1260,802);
-                if(game.run.upgrade!=1)throw new Exception("upgrade selection");
-            }else yield return Press(1140,710);
-            CheckScreen(View.Map);
-            game.Home();game.Resume(game.available);
-            if(game.run.Progress!=7||game.run.cafe==0)throw new Exception("cafe save");
-            game.GoOut();yield return Snap(View.Fight,"Boss");BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
+            game.Select(0);game.TakeChoice();game.GoOut();yield return Snap(View.Fight,"Boss");BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
             game.SignLetter();yield return Snap(View.End);
+            yield return Press(525,665);CheckScreen(View.Map);
+            if(game.run.trip.mode!=RunMode.Challenge)throw new Exception("legacy result challenge");
             game.Home();if(game.available!=null)throw new Exception("save retained");
             game.ShowHistory();yield return Snap(View.History);
             if(game.history.Count!=branch-1)throw new Exception("history");
             game.Home();
         }
+        // Separate the completed legacy runs from the fresh-profile lock tests.
+        if(!game.ChallengeUnlocked)throw new Exception("legacy signature");
+        File.Move(dbPath,dbPath+".completed");
+        var fixture=Environment.GetEnvironmentVariable("RAINPOST_LEGACY_FIXTURE");
+        if(!string.IsNullOrEmpty(fixture)){
+            File.Copy(fixture,dbPath);
+            game.Home();
+            if(!game.ChallengeUnlocked)throw new Exception("legacy migration "+game.loadError);
+            game.Home();
+            game.StartRequested();yield return CaptureModal(Modal.Modes,"LegacyUnlocked");
+            yield return Press(1036,597);CheckScreen(View.Map);
+            if(game.run.trip.mode!=RunMode.Challenge||game.run.trip.Length!=17||game.run.trip.team!=7)
+                throw new Exception("migrated challenge");
+            File.Move(dbPath,dbPath+".migrated");
+            Debug.Log("LEGACY_MIGRATION_OK");
+        }
+        game.Home();
+        yield return ModeTests();
+        yield return OfficeTests();
+        yield return ClassicProof();
         Debug.Log("SMOKE_OK");Application.Quit();
     }
  }

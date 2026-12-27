@@ -24,8 +24,8 @@ public static class DeliveryBuild {
         EditorSceneManager.SaveScene(scene,scenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         PlayerSettings.companyName="Shiomii";
-        PlayerSettings.productName="雨停前请签收";
-        PlayerSettings.bundleVersion="0.4.0";
+        PlayerSettings.productName="雨停前";
+        PlayerSettings.bundleVersion="0.52";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;
@@ -36,6 +36,45 @@ public static class DeliveryBuild {
         AssetDatabase.SaveAssets();
         Debug.Log("RAINPOST_SETUP_OK");
     }
+    // NPOT dimensions can silently fall back to uncompressed RGBA on Windows.
+    static void CheckStoryTextures(){
+        foreach(var folder in new[]{"ScenesRain","CharacterVariants"}){
+            var paths=Directory.GetFiles("Assets/Resources/"+folder,"*.png",SearchOption.AllDirectories);
+            foreach(var path in paths){
+                var t=AssetDatabase.LoadAssetAtPath<Texture2D>(path.Replace('\\','/'));
+                if(!t || t.format!=TextureFormat.BC7 || t.mipmapCount!=1 ||
+                   (folder=="ScenesRain" ? t.width>1920 || t.height>1080 : t.width!=1024 || t.height!=1536))
+                    throw new Exception($"Check texture import: {path} {t?.width}x{t?.height} {t?.format}");
+            }
+            Debug.Log($"RAIN_TEXTURE {folder} {paths.Length} BC7");
+        }
+    }
+    // LocalArt is gitignored. Detect incomplete worktrees before shipping fallback art.
+    [MenuItem("Rain Post/Validate V0.52 Art")]
+    public static void CheckArt(){
+        var seen=new System.Collections.Generic.HashSet<string>();
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            foreach(string entry in File.ReadAllLines("Tools/art-v052.sha256")){
+                string relative=entry.Substring(66);
+                string path="Assets/Resources/"+relative;
+                if(!File.Exists(path)||!seen.Add(relative))
+                    throw new Exception("Missing or duplicate art: "+path+" (see README.md)");
+                using(var input=File.OpenRead(path)){
+                    string digest=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
+                    if(digest!=entry.Substring(0,64))throw new Exception("Unexpected V0.52 art: "+path);
+                }
+                var tex=Resources.Load<Texture2D>(relative.Substring(0,relative.Length-4));
+                if(!tex || AssetDatabase.GetAssetPath(tex)!=path)throw new Exception("Cannot load "+path);
+                if(relative.StartsWith("LocalArt/")){
+                    var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+                    if(importer.mipmapEnabled || importer.npotScale!=TextureImporterNPOTScale.None ||
+                       importer.wrapMode!=TextureWrapMode.Clamp)throw new Exception("Check StarryTextures import: "+path);
+                }
+                Debug.Log($"RAIN_ART_OK {relative} {tex.width}x{tex.height}");
+            }
+        }
+        if(seen.Count!=23)throw new Exception("Incomplete V0.52 art manifest");
+    }
     public static void Smoke(){smoke=true;Build();}
     static bool smoke;
     public static void Rebuild(){Setup();Build();}
@@ -45,7 +84,9 @@ public static class DeliveryBuild {
         var dir=Environment.GetEnvironmentVariable("RAINPOST_OUTPUT");
         if(string.IsNullOrEmpty(dir)) dir="Build/Windows";
         Directory.CreateDirectory(dir);
-        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,"RainPost.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
+        CheckArt();
+        if(smoke)CheckStoryTextures();
+        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
         Directory.CreateDirectory(Path.Combine(dir,"Notices"));
         foreach(var file in Directory.GetFiles("Notices","*.txt"))
