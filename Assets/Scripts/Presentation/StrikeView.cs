@@ -7,6 +7,13 @@ namespace RainPost
     static class StrikeView
     {
         static readonly string[] Titles = { "骤雨回旋", "越站警报", "无主黑信", "终局邮戳" };
+        static readonly string[] NightTitles={"废铁冲撞","血羽疾掠","迷途投递","禁页侵蚀","黑骑突袭","伞下追缉","镜雨回声"};
+        static string StrikeTitle(Combat f,int style){
+            if(f.Enemy<3)return Titles[style];
+            if(f.Enemy==8&&f.Phase)return "终夜暴雨";
+            int index=f.Enemy-3;
+            return index<NightTitles.Length?NightTitles[index]:f.EnemyName;
+        }
         static readonly Vector2 Target = new Vector2(800,672);
         public static float Progress(float t,float start,float end) =>
             Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,t));
@@ -47,7 +54,7 @@ namespace RainPost
             else
             {
                 float y=795+13*(1-fade);
-                Brush(550,y,500,90,f.Enemy<3?Titles[style]:new[]{"废铁冲撞","血羽疾掠","迷途投递","禁页侵蚀","黑骑突袭",f.Phase?"终夜暴雨":"伞下追缉"}[f.Enemy-3],54,Fade(Paper,fade));
+                Brush(550,y,500,90,StrikeTitle(f,style),54,Fade(Paper,fade));
                 Line(570,y+46,669,y+46,1,Fade(tint,fade));
                 Line(931,y+46,1030,y+46,1,Fade(tint,fade));
                 Star(669,y+46,7,Fade(tint,fade));

@@ -1,6 +1,16 @@
 # 雨停前
 
-## 白栞五套服装分层动画
+## V0.52 战斗平衡试玩版
+
+[下载 Windows x64 平衡版](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Balance.zip) · [平衡分析](本地试玩与平衡调整.md) · [剧情试玩记录](BalanceReview/Story.txt) · [回归测试](BalanceReview/Smoke.txt)
+
+本版包含白栞五套服装动画。手牌左上角显示费用，签收后可预览本轮扣血。调整了血偿回执、荆棘雨棚和倒刺伞面，修复了倒影街区攻击时的显示异常。已有存档中的同名牌也会使用新数值。
+
+压缩包大小为 195,168,869 字节。下载后完整解压至新目录，运行「雨停前.exe」。
+
+[战斗界面截图](BalanceReview/FightRisk.png) · [倒影出招截图](BalanceReview/FightMirrorCharge.png) · [调整前模拟](BalanceReview/Before.txt) · [调整后模拟](BalanceReview/After.txt)
+
+## 旧版 · 白栞五套服装分层动画
 
 [下载五套服装版 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Five.zip) · [五套服装实机演示](MotionReview/BaiFive.mp4) · [测试记录](MotionReview/BaiFiveTests.txt)
 

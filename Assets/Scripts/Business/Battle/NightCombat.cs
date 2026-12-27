@@ -75,13 +75,8 @@ namespace RainPost {
             if(id==23&&!debt){Trip.money=Math.Max(0,Trip.money-3);debt=true;}
             if(id==25&&!attacked)heavy=true;
         }
-        void EndPowers(){
+        void InjectMail(){
             if(Trip==null)return;
-            foreach(int id in Hand){
-                if(id==18)HitPlayer(3);
-                if(id==19)Shield=Math.Max(0,Shield-4);
-                if(id==24)Hp=Math.Max(0,Hp-4);
-            }
             Injected=0;
             if(anomalies>=3||Turn%2!=0&&!(Enemy==8&&Phase))return;
             switch(Enemy){

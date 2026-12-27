@@ -8,14 +8,18 @@ namespace RainPost {
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
     [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
-    static extern IntPtr FindWindow(string cls,string title);
+    static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string title);
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern uint GetWindowThreadProcessId(IntPtr window,out uint process);
     partial void ConfigureTesting(){
-        var window=FindWindow("UnityWndClass",Application.productName);
-        GetWindowThreadProcessId(window,out uint owner);
-        if(owner==System.Diagnostics.Process.GetCurrentProcess().Id)
+        var window=IntPtr.Zero;
+        int pid=System.Diagnostics.Process.GetCurrentProcess().Id;
+        while((window=FindWindowEx(IntPtr.Zero,window,"UnityWndClass",Application.productName))!=IntPtr.Zero){
+            GetWindowThreadProcessId(window,out uint owner);
+            if(owner!=pid)continue;
             SetWindowPos(window,IntPtr.Zero,-24000,-24000,0,0,0x55);
+            break;
+        }
         Application.runInBackground=true;
         dbPath=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".sqlite");
     }
@@ -429,6 +433,87 @@ namespace RainPost {
         Debug.Log("RENAME_OK");
     }
 
+    // Use only player-visible clues and the ordinary presenter commands.
+    IEnumerator PublicRoute(){
+        game.StartMode(RunMode.Story);
+        game.ExitIntro(true);
+        for(int floor=0;floor<StoryRoute.Length;floor++){
+            if(game.view==View.End)break;
+            CheckScreen(View.Map);
+            game.Travel(floor==2||floor==5?1:0);
+            yield return null;
+            if(ui.Reading)yield return ReadStory();
+            if(game.view==View.Station){
+                if(floor==3){
+                    if(game.run.trip.money>=Market.CharmPrice)game.Visit(Market.FlowerCharm);
+                    game.Visit(-1);
+                }else game.Visit(floor==2?1:game.run.hp<game.run.trip.max?0:3);
+                continue;
+            }
+            CheckScreen(View.Fight);
+            Combat f=game.fight;
+            var b=game.battle;
+            while(game.view==View.Fight&&!f.Done){
+                if(f.Turn>40)throw new Exception("stalled route");
+                int startHp=f.Hp;
+                bool TryCard(int id,int target=-1){
+                    int i=f.Hand.IndexOf(id);
+                    if(i<0||f.CardBlock(i)!="")return false;
+                    b.PickCard(i);
+                    if(target>=0)b.PickParcel(target);
+                    return true;
+                }
+                TryCard(5);
+                int black=0;
+                foreach(int item in f.Contents)if(item==Combat.Black)black++;
+                int slot=f.Marks[0]=="医院邮戳"?1:0;
+                if(!(black==2&&f.Clue.Contains("没有黑色信封"))){
+                    if(f.TicketBlock()==""){b.Ticket();b.PickParcel(slot);}
+                    else TryCard(3,slot);
+                }
+                if(f.Known[slot]==0)TryCard(4);
+                bool keep=f.Known[slot]>1||f.Known[slot]==0&&f.Protected;
+                b.PickParcel(slot);b.Sign(keep);
+                yield return new WaitForSecondsRealtime(.26f);
+                if(floor==0&&f.Turn==1){
+                    yield return new WaitForSecondsRealtime(.68f);
+                    yield return Snap(View.Fight,"Risk");
+                }
+                for(int n=0;n<18&&!f.Done;n++){
+                    if(TryCard(5)||TryCard(13)||TryCard(26)||TryCard(27)||f.Bleed>=3&&TryCard(28))continue;
+                    if(f.EnemyHp+f.EnemyShield<=6&&TryCard(1))continue;
+                    if(f.EndTurnLoss>0&&(TryCard(29)||TryCard(8)||TryCard(30)||TryCard(2)))continue;
+                    if(TryCard(6)||TryCard(7)||TryCard(1)||TryCard(28)||TryCard(30))continue;
+                    break;
+                }
+                Debug.Log($"PUBLIC_PLAY {f.EnemyName} T{f.Turn} hp={startHp} parcel={slot+1} self={keep} enemy={f.EnemyHp} loss={f.EndTurnLoss}");
+                if(!f.Done){
+                    int expected=f.Hp-f.EndTurnLoss;
+                    b.EndTurn();
+                    if(f.Enemy==StoryRoute.Mirror&&f.Turn==1){
+                        while(b.Strike!=null&&game.now-b.Strike.Start<.32f)yield return null;
+                        yield return Snap(View.Fight,"MirrorCharge");
+                    }
+                    while(b.Strike!=null&&!b.Strike.Resolved)yield return null;
+                    if(f.Hp!=expected)throw new Exception("turn loss mismatch");
+                    while(b.Strike!=null)yield return null;
+                }
+            }
+            while(game.view==View.Fight)yield return null;
+            if(game.view==View.Choose){
+                foreach(int id in new[]{29,26,27,8,30,6,7,28,13}){
+                    int choice=Array.IndexOf(game.run.offers,id);
+                    if(choice>=0){game.Select(choice);break;}
+                }
+                game.TakeChoice();
+            }
+            if(game.view==View.Relic){game.Select(0);game.TakeChoice();}
+        }
+        if(game.view!=View.End&&game.view!=View.Letter)throw new Exception("incomplete story route");
+        Debug.Log("PUBLIC_ROUTE_OK "+game.view+" hp="+game.run.hp);
+        game.Home();
+        Application.Quit();
+    }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
@@ -457,6 +542,9 @@ namespace RainPost {
         if(game.modal!=Modal.Settings)throw new Exception("settings shortcut");
         game.Escape();CheckScreen(View.Home);
         Debug.Log("TITLE_OK");
+        if(Environment.GetEnvironmentVariable("POST_PUBLIC_ROUTE")=="1"){
+            yield return PublicRoute();yield break;
+        }
         yield return PosePreview();
         if(Environment.GetEnvironmentVariable("POST_RIG_ONLY")=="1"){
             var testStore=new DataManager(new PostStore(dbPath));

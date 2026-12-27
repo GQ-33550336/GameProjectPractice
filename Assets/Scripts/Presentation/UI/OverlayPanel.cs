@@ -9,6 +9,8 @@ namespace RainPost
 
         public OverlayPanel(PostViews pages) : base(pages) {
             game.UI.OverlayChanged+=m=>{
+                if(m==Modal.Characters)
+                    for(int i=0;i<previewSuit.Length;i++)previewSuit[i]=C.Equipped(i);
                 if(m==Modal.Draw)details=false;
                 if(m==Modal.Rules){
                     RulesTab=PendingRulesTab??(game.view==View.Map&&game.run?.trip!=null?1:0);

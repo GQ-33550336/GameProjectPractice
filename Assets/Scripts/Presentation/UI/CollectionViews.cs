@@ -107,7 +107,8 @@ namespace RainPost {
                 Box(x,787,133,54,Night,6);
                 if(suit==id)Border(x,787,133,54,Gold,6,2);
                 Txt(x,787,133,54,id<0?"原装":Outfits[id],19,suit==id?Gold:Paper);
-                if(Click(x,787,133,54))previewSuit[h]=id;
+                if(C.Equipped(h)==id)Line(x+14,847,x+119,847,3,Jade);
+                if(Click(x,787,133,54)){previewSuit[h]=id;game.Sfx("select");}
             }
             for(int i=0;i<3;i++){
                 float y=234+i*144;
@@ -233,7 +234,8 @@ namespace RainPost {
             Txt(1068,651,410,88,k<2?"胜负结算时带回邮局，放弃新局不结算。":"通过星夜邮递获得，重复时转为 10 书页。",19,InkBlue,Left);
             bool draw=k==1||k>=2&&Count(k)==0;
             if(ActionButton(1118,788,325,draw?"前往抽卡":"查看角色")){
-                hero=h;if(k>=5)previewSuit[h]=k-5;game.Open(draw?Modal.Draw:Modal.Characters);
+                hero=h;game.Open(draw?Modal.Draw:Modal.Characters);
+                if(!draw&&k>=5)previewSuit[h]=k-5;
             }
         }
 

@@ -77,7 +77,9 @@ namespace RainPost {
             if(soften){
                 if(!background)background=new RenderTexture(640,360,0);
                 if(lastScene!=art||!background.IsCreated()){
-                    Graphics.Blit(art,background);
+                    var previous=RenderTexture.active;
+                    try{Graphics.Blit(art,background);}
+                    finally{RenderTexture.active=previous;}
                     lastScene=art;
                 }
                 image=background;

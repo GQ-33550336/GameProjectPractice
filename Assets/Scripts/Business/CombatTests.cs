@@ -215,7 +215,7 @@ namespace RainPost
             for(int i=26;i<=33;i++)
                 Check(Catalog.Cards.ContainsKey(i)&&Catalog.Rewards.Contains(i)==(i<=30)&&Catalog.CanBoost(i),"extra "+i);
             var run=NightRoute.Start(52,RunMode.Challenge,true);
-            Check(Market.Price(run,-26)==45&&Combat.Cost(26)==1&&Combat.Cost(30)==2,"shop costs");
+            Check(Market.Price(run,-26)==45&&Combat.Cost(26)==1&&Combat.Cost(28)==1&&Combat.Cost(29)==2&&Combat.Cost(30)==1,"shop costs");
             Check(Market.RemovalCost(run,30)==50&&Market.RemovalCost(run,21)==40,"removal");
             for(int seed=0;seed<64;seed++){
                 run.seed=seed;
@@ -225,21 +225,33 @@ namespace RainPost
             Play(actual,27); Play(actual,26);
             Check(actual.Bleed==9&&actual.Ap==6,"played bleed cards");
             Play(actual,29);Play(actual,30);
-            Check(actual.Ripostes==1&&actual.Thorns==3&&actual.Shield>=7,"played reaction cards");
-            Play(actual,28);Check(actual.Bleed==0&&actual.Ap==1,"played burst");
+            Check(actual.Ripostes==1&&actual.Thorns==2&&actual.Shield>=7,"played reaction cards");
+            Play(actual,28);Check(actual.Bleed==0&&actual.Ap==2,"played burst");
             var b=new Combat(0,214);
             void Use(int id)=>CardEffects.Execute(Catalog.Cards[id],b,-1);
             Use(26);Use(27);
             Check(b.EnemyHp==26&&b.Bleed==9,"bleed stacks");
-            Use(28);Check(b.EnemyHp==8&&b.Bleed==0,"burst");
+            Use(28);Check(b.EnemyHp==3&&b.Bleed==0,"burst");
             b=new Combat(0,214);Use(27);b.Sign(1,false);b.EndTurn();
             Check(b.Bleed==4&&b.EnemyHp==18,"bleed tick");
             b=new Combat(0,214);Use(29);Use(30);b.Sign(1,false);b.EndTurn();
-            Check(b.Hp==50&&b.EnemyHp==18&&b.Ripostes==0&&b.Thorns==3,"riposte priority");
+            Check(b.Hp==50&&b.EnemyHp==18&&b.Ripostes==0&&b.Thorns==2,"riposte priority");
             b=new Combat(0,214);Use(30);b.Sign(1,false);b.EndTurn();
-            Check(b.Hp==42&&b.EnemyHp==19&&b.Thorns==2,"thorns");
+            Check(b.Hp==45&&b.EnemyHp==19&&b.Thorns==1,"thorns");
             b=new Combat(0,214,bonusShield:10);Use(29);Use(30);b.Sign(1,false);b.EndTurn();
-            Check(b.Hp==50&&b.Ripostes==1&&b.Thorns==3,"shield preserves charges");
+            Check(b.Hp==50&&b.Ripostes==1&&b.Thorns==2,"shield preserves charges");
+            b=new Combat(0,214);Use(28);
+            Check(b.EnemyHp==27,"burst without bleed");
+            b=new Combat(8,214,new[]{29,30,18,19,24},trip:new Journey());
+            Play(b,29);Play(b,30);b.Sign(0,false);
+            int hp=b.Hp,loss=b.EndTurnLoss;
+            Check(loss==b.EndTurnLoss&&b.Hp==hp&&b.Shield==7&&b.Ripostes==1,"preview is pure");
+            b.ResolveStrike();
+            Check(b.Hp==hp-loss&&loss>=4&&b.Ripostes==0,"mail and retaliation forecast");
+            b=new Combat(8,9,new[]{29},trip:new Journey());
+            Play(b,29);b.Sign(0,false);b.Attack=18;
+            Check(b.EndTurnLoss==7,"large strike exceeds riposte");
+            b.ResolveStrike();Check(b.Hp==43,"riposte cap");
         }
 
         public static string Run()
