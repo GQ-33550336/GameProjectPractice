@@ -391,6 +391,42 @@ namespace RainPost {
         Debug.Log("RENAME_OK");
     }
 
+    // Run only after the fresh-profile and legacy checks, on the temporary database.
+    IEnumerator ClassicProof(){
+        game.Home();
+        game.StartRequested();
+        yield return Press(600,730);
+        if(!game.run.expanded)throw new Exception("classic selector");
+        game.ExitIntro(true);
+        game.GoOut();BattleTest();game.TakeChoice();
+        game.GoOut();game.EventPick(true);
+        yield return Snap(View.Map,"Classic");
+        game.GoOut();yield return Snap(View.Flower,"Classic");
+        if(game.run.stamps!=5)throw new Exception("stamp income");
+        game.Buy(4);game.Buy(5,4);
+        if(game.run.removed!=4||game.run.stamps!=0)throw new Exception("classic shop");
+        game.ReturnHome();game.Resume(game.available);
+        CheckScreen(View.Flower);
+        game.LeaveShop();game.PreviewRoute(2);game.GoOut();game.StartSide();
+        game.side.Advance(4,0,-1);game.side.Advance(31,0,-1);
+        game.PaySide();game.ToMap(game.run.Copy());
+        game.GoOut();BattleTest();game.Select(0);game.TakeChoice();
+        game.Select(0);game.TakeChoice();game.GoOut();
+        if(!game.run.Mirror||game.fight.Enemy!=StoryRoute.ClassicMirror||game.fight.Shield<2)
+            throw new Exception("classic mirror");
+        yield return Snap(View.Fight,"ClassicMirror");
+        game.fight.Sign(0,false);game.battle.EndTurn();
+        yield return new WaitForSecondsRealtime(.45f);
+        yield return Snap(View.Fight,"ClassicStrike");
+        yield return new WaitForSecondsRealtime(1.4f);
+        BattleTest();game.GoOut();yield return Snap(View.Cafe,"Classic");
+        game.Rest(2,1);game.ReturnHome();game.Resume(game.available);
+        if(game.run.Progress!=7||game.run.upgrade!=1)throw new Exception("classic save");
+        game.GoOut();BattleTest();CheckScreen(View.Letter);
+        yield return Snap(View.Letter,"Classic");
+        game.SignLetter();CheckScreen(View.End);
+        Debug.Log("PR5_CLASSIC_OK");
+    }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
@@ -399,6 +435,7 @@ namespace RainPost {
         Debug.Log("V052_COMBAT_POOL_OK");
 
         LayerTests.RunAll();
+        NightTests.Run();
         for(int n=1;n<=12;n++){
             for(int i=0;i<n;i++){
                 float x=800+(i-(n-1)*.5f)*Mathf.Min(116,500f/Mathf.Max(1,n-1));
@@ -596,6 +633,7 @@ namespace RainPost {
         game.Home();
         yield return ModeTests();
         yield return OfficeTests();
+        yield return ClassicProof();
         Debug.Log("SMOKE_OK");Application.Quit();
     }
  }

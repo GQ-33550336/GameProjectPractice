@@ -203,6 +203,16 @@ MonoBehaviour:
       guard: 0
     manifests: 04000000
     secondPhase: 0200000005000000
+  - title: 雨中的另一个我
+    hp: 48
+    tutorial: 0
+    threshold: 0
+    extraAttack: 0
+    turns:
+    - attack: 6
+      guard: 0
+    manifests: 00000000010000000200000003000000
+    secondPhase:
   relics:
   - title: 旧雨衣
     description: 每轮开始时，获得 2 点护盾。

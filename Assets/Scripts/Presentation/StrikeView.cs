@@ -47,7 +47,7 @@ namespace RainPost
             else
             {
                 float y=795+13*(1-fade);
-                Brush(550,y,500,90,f.Enemy<3?Titles[style]:new[]{"废铁冲撞","血羽疾掠","迷途投递","禁页侵蚀","黑骑突袭",f.Phase?"终夜暴雨":"伞下追缉"}[f.Enemy-3],54,Fade(Paper,fade));
+                Brush(550,y,500,90,f.Enemy<3?Titles[style]:f.IsMirror?"倒影回响":new[]{"废铁冲撞","血羽疾掠","迷途投递","禁页侵蚀","黑骑突袭",f.Phase?"终夜暴雨":"伞下追缉"}[f.Enemy-3],54,Fade(Paper,fade));
                 Line(570,y+46,669,y+46,1,Fade(tint,fade));
                 Line(931,y+46,1030,y+46,1,Fade(tint,fade));
                 Star(669,y+46,7,Fade(tint,fade));

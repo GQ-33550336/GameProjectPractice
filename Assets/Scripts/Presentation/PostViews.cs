@@ -23,7 +23,7 @@ namespace RainPost {
         portraits=new PortraitDirector(game);
 
     }
-    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
+    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.ClassicMirror?Tex("Art/RainEcho"):enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
         var art=Art(who);
@@ -86,7 +86,7 @@ namespace RainPost {
         Txt(490,24,210,56,game.run.trip==null?"道具  ·  "+Catalog.Relics[game.run.relic].title:"星邮币   "+game.run.trip.money,20,Muted,Left);
         string bonus=game.run.draw>0?"首轮抽牌 +1":game.run.ap>0?"首轮行动力 +1":game.run.shield>0?"首轮护盾 +5":"";
         Txt(688,24,210,56,bonus,19,Jade,Left);
-        Txt(916,24,300,56,"已投递  "+game.run.step+" / "+(game.run.trip?.Length??5),20,Paper);
+        Txt(916,24,300,56,"已投递  "+game.run.Progress+" / "+(game.run.trip?.Length??game.run.Total),20,Paper);
         Txt(1150,24,148,56,"牌组  "+game.run.deck.Count,19,Paper,Right);
         if(Shortcut(1405,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
     }

@@ -104,6 +104,8 @@ namespace RainPost {
             strikeMaterial=null;
             if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
             flashMaterial=null;
+            if(mirrorMaterial)UnityEngine.Object.Destroy(mirrorMaterial);
+            mirrorMaterial=null;
             if(poseMaterial)UnityEngine.Object.Destroy(poseMaterial);
             poseMaterial=null;currentPose=-1;
             shapes.Clear();
@@ -287,7 +289,7 @@ namespace RainPost {
             }
             return false;
         }
-        static Material flashMaterial,poseMaterial;
+        static Material flashMaterial,poseMaterial,mirrorMaterial;
         static readonly Vector4[] leftEyes={new Vector4(423,210,24,.29f),new Vector4(475,206,0,.3f),new Vector4(491,171,20,.38f),new Vector4(483,219,22,.36f)};
         static readonly Vector4[] rightEyes={new Vector4(492,181,25,.39f),new Vector4(549,176,25,.28f),new Vector4(557,143,21,.29f),new Vector4(552,186,25,.47f)};
         static readonly Vector4[] mouths={new Vector4(477,240,14,.34f),new Vector4(526,232,21,.36f),new Vector4(538,200,14,.35f),new Vector4(534,242,15,.43f)};
@@ -369,6 +371,17 @@ namespace RainPost {
             image.material=strikeMaterial;
         }
 
+        public static void OpponentArt(Texture2D art,Vector2 center,Vector2 size,float tilt,Color flash){
+            if(!mirrorMaterial)mirrorMaterial=new Material(Resources.Load<Shader>("MirrorArt"));
+            float fraction=Mathf.Min(1,size.y*art.width/(size.x*art.height));
+            mirrorMaterial.SetFloat("_Fraction",fraction);
+            // UGUI culls zero-alpha vertices before the shader runs.
+            flash.a=.1f+.9f*flash.a;
+            var image=Node<RawImage>(new Rect(center-size/2,size),flash,tilt);
+            image.texture=art;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=mirrorMaterial;
+        }
         static Material burnMaterial;
         static readonly Dictionary<int,RenderTexture> inserts=new Dictionary<int,RenderTexture>();
         public static Texture CardFace(int id){

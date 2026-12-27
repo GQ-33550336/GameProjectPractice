@@ -54,7 +54,8 @@ namespace RainPost
             if(Btn(865,565,342,66,open?"开始挑战":"尚未解锁","sword",open?1:0,open))
                 game.Queue(()=>game.StartMode(RunMode.Challenge));
             Txt(337,649,926,44,open?"夏弥和弥生已永久加入，可在地图中切换同行伙伴。":"首次通关剧情，永久解锁夏弥、弥生和挑战模式。",19,Gold);
-            if(Btn(671,704,258,53,"返回","back"))game.Escape();
+            if(Btn(466,704,314,53,"经典八站投递","mail"))game.Queue(game.StartClassic);
+            if(Btn(820,704,314,53,"返回","back"))game.Escape();
         }
 
         void QuitPrompt(){

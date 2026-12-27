@@ -35,6 +35,8 @@ namespace RainPost {
             else if(Defensive(id))Guard(3);
             else HitEnemy(3);
         }
+        public bool IsMirror=>Enemy==StoryRoute.Mirror||Enemy==StoryRoute.ClassicMirror;
+        public string Echo {get;private set;}="";
         int echoCard,echoAttack,echoShield;
         public string Forecast=>echoCard==0?"倒影会模仿本轮最后一张牌":
             "下轮 · "+Name(echoCard)+" → "+(Targeted(echoCard)?"遮住邮戳":echoAttack>0?"攻击 +"+echoAttack:echoShield>0?"护盾 +"+echoShield:"无反应");
@@ -44,7 +46,9 @@ namespace RainPost {
             echoShield=Targeted(id)||damage>0?0:Math.Max(0,guard);
         }
         void ApplyEcho(){
-            if(Enemy!=StoryRoute.Mirror||echoCard==0)return;
+            Echo="";
+            if(!IsMirror||echoCard==0)return;
+            Echo=Forecast.Substring("下轮 · ".Length);
             Attack+=echoAttack;EnemyShield+=echoShield;
             if(Targeted(echoCard)){
                 if(ReadsMail)Clue="邮戳被冲淡，请用查验牌或券";

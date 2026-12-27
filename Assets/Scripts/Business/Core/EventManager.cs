@@ -41,6 +41,7 @@ namespace RainPost
             }
             else if (Preview(current,true).Allowed || Preview(current,false).Allowed)
                 throw new InvalidOperationException("请先选择事件");
+            if(next.expanded) next.stamps+=2;
             next.step++;
             return next;
         }

@@ -9,7 +9,7 @@ namespace RainPost {
         public void Tick(float dt, bool ending, bool paused);
     }
 
-    public sealed class GameManager
+    public sealed partial class GameManager
     {
         public readonly BattlePresenter battle;
         public UIState UI { get; } = new UIState();
@@ -79,7 +79,7 @@ namespace RainPost {
         public float toastEnd => clock.ToastEnd;
         public int preview => UI.Preview;
         public int choice => UI.Choice;
-        public void PreviewRoute(int index) { if (view==View.Map && run.step==2 && (index==2||index==3)) UI.Preview=index; }
+        public void PreviewRoute(int index) { if (view==View.Map && run.step==2 && !run.Flower && (index==2||index==3)) UI.Preview=index; }
         public void Select(int index) { if (index>=-1 && index<3) UI.Choice=index; }
         public Action retry { get; private set; }
         Action queued;
@@ -127,6 +127,13 @@ namespace RainPost {
             if(Running)return;
             if(loadError!=""&&!broken){Home();return;}
             UI.SetOverlay(Modal.Modes);
+        }
+        public void StartClassic(){
+            if(Running)return;
+            int seed=Guid.NewGuid().GetHashCode()&int.MaxValue;
+            PendingSave=true;
+            Resume(new Run{expanded=true,seed=seed,ev=new Random(seed^183).Next(Catalog.Events.Count)});
+            Sfx("open");
         }
         public void StartMode(RunMode mode){
             if(Running||!NightRoute.CanStart(mode,ChallengeUnlocked))return;

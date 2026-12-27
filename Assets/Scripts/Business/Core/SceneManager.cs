@@ -18,6 +18,8 @@ namespace RainPost
 
         public View Resolve(Run snapshot)
         {
+            if(snapshot.phase=="Inside" && snapshot.Flower)return View.Flower;
+            if(snapshot.phase=="Inside" && snapshot.Cafe)return View.Cafe;
             if(snapshot.trip!=null&&snapshot.phase=="Inside")return snapshot.trip.stop==Stop.Event&&snapshot.trip.variant==3?View.Event:NightRoute.Screen(snapshot.trip.stop);
             if (snapshot.phase == "Inside")
                 return stations.TryGetValue(snapshot.step, out var station) ? station : View.Fight;

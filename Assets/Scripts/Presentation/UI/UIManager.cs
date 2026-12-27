@@ -40,6 +40,9 @@ namespace RainPost
             Register(View.Map,()=>{if(game.run.trip==null)oldMap.Draw();else night.DrawMap();});
             Register(View.Station,night.Draw);
             Register(View.Fight, fight.DrawFight);
+            var stops=new ClassicPanel(pages);
+            Register(View.Flower, stops.Draw);
+            Register(View.Cafe, stops.Draw);
             Register(View.Event, new EventPanel(pages).Draw);
             Register(View.Choose, new RewardPanel(pages).Draw);
             Register(View.Relic, new RewardPanel(pages).Draw);
