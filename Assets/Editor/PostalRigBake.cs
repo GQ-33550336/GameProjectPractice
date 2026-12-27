@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
-// Geometry in original top-left canvas coordinates. The two costumes have
+// Geometry in original top-left canvas coordinates. The costumes have
 // different sleeve seams, wrist angles, letters and hidden skirt pleats.
 static class PostalRigBake {
     const string Root="Assets/Resources/PostalRig/";
@@ -12,6 +12,19 @@ static class PostalRigBake {
         Directory.CreateDirectory(Root);
         BakeSuit(false);
         BakeSuit(true);
+        BakeLayer("rain",180,400,new int[]{
+            310,455,321,449,335,448,347,453,357,464,361,480,356,515,406,523,
+            372,613,195,579,241,499,276,504,284,493,304,475});
+        BakeLayer("xmas",190,480,new int[]{
+            320,556,335,540,345,534,359,533,373,540,381,552,383,569,373,604,
+            424,612,398,712,212,681,255,585,294,591,296,582});
+        BakeLayer("sort",176,344,new int[]{
+            197,482,202,469,218,448,232,444,247,447,260,456,254,414,262,414,
+            260,405,268,405,266,395,276,396,275,391,401,393,401,406,408,407,
+            408,414,415,414,415,417,423,418,418,436,423,438,405,484,417,483,
+            420,487,415,493,407,497,406,507,398,514,396,519,391,525,390,538,
+            383,537,381,542,367,539,367,550,266,531,266,523,262,523,262,514,
+            234,511,201,499,196,492});
         AssetDatabase.Refresh();
         Debug.Log("POSTAL_RIG_BAKED");
     }
@@ -103,6 +116,84 @@ static class PostalRigBake {
             }
         }
         return new Color(lining.r*shade,lining.g*shade,lining.b*shade,alpha);
+    }
+    // Subpixel edge coverage for each costume's rigid foreground.
+    static float Edge(int[] outline,float x,float y){
+        bool inside=false;
+        float distance=100;
+        for(int i=0,j=outline.Length-2;i<outline.Length;j=i,i+=2){
+            float ax=outline[j],ay=outline[j+1],dx=outline[i]-ax,dy=outline[i+1]-ay;
+            float u=x-ax,v=y-ay;
+            if((ay>y)!=(ay+dy>y)&&u<dx*v/dy)inside=!inside;
+            float k=Clamp01((u*dx+v*dy)/(dx*dx+dy*dy));
+            u-=k*dx;v-=k*dy;
+            distance=Min(distance,u*u+v*v);
+        }
+        return (inside?1:-1)*Sqrt(distance);
+    }
+    static Color Beneath(string style,Texture2D src,int x,int y){
+        if(style=="rain"){
+            // Continue the diagonal shoulder strap and the gold chain.
+            if(y<516)return At(src,366,Min(y,500));
+            if(x<297-.68f*(y-578))return Color.clear;
+            if(x<355-.65f*(y-603)){
+                float chain=x+.58f*(y-600)-307;
+                Color coat=At(src,327,615);
+                return Color.Lerp(coat,At(src,303,606),Clamp01(2-Abs(chain)));
+            }
+            float boundary=406-.38f*(y-523);
+            float inset=Max(0,boundary-x);
+            float v=Clamp(y-.35f*inset,522,615);
+            Color shirt=At(src,410-.38f*(v-523),v);
+            Color shadow=At(src,384,590);
+            return Color.Lerp(shirt,shadow,InverseLerp(3,15,inset));
+        }
+        if(style=="xmas"){
+            if(y<580)return At(src,384,Min(563,y));
+            float band=y+.43f*(x-246);
+            if(x<300-1.18f*(y-700)){
+                if(band>689&&band<711)return At(src,244,696);
+                return Color.clear;
+            }
+            // Follow the diagonal crimson pleats beyond the seal. Blend from
+            // the intact side seam into the uninterrupted fabric below.
+            float depth=Max(0,424-.26f*(y-612)-x);
+            float along=Clamp(y+.84f*depth,610,714);
+            Color edge=At(src,429-.26f*(along-612),along);
+            float u=Clamp(x-.62f*Max(0,716-y),300,406);
+            Color velvet=At(src,u,717+Max(0,398-u)*.025f);
+            return Color.Lerp(edge,velvet,Max(InverseLerp(2,42,depth),InverseLerp(690,712,y)));
+        }
+        if(x<268&&y<510)return At(src,Clamp(x,226,249),427);
+        if(x<301-.48f*(y-536)&&y>508)return Color.clear;
+        // Apron folds behind the stack of letters.
+        float seam=x+.14f*(y-546);
+        Color cloth=Color.Lerp(At(src,329,555),At(src,365,559),.5f+.4f*Sin(.083f*seam));
+        return Color.Lerp(cloth,At(src,313,553),Clamp01(3-Abs(seam-314)));
+    }
+    static void BakeLayer(string style,int left,int top,int[] outline){
+        var source=new Texture2D(2,2,TextureFormat.RGBA32,false);
+        source.LoadImage(File.ReadAllBytes("Assets/Resources/CharacterVariants/baikan/baikan_"+style+"_standard.png"));
+        if(source.width!=1024||source.height!=1536)throw new InvalidDataException(style);
+        var body=new Texture2D(1024,1536,TextureFormat.RGBA32,false);
+        body.SetPixels32(source.GetPixels32());
+        var hand=new Texture2D(256,256,TextureFormat.RGBA32,false);
+        for(int j=0;j<256;j++)for(int i=0;i<256;i++){
+            int x=left+i,y=top+j;
+            float d=Edge(outline,x+.5f,y+.5f);
+            Color c=At(source,x,y);
+            if(d>-3){
+                float overlap=style=="sort"?InverseLerp(211,232,x):
+                    style=="rain"?InverseLerp(453,474,y):InverseLerp(538,558,y);
+                float weight=SmoothStep(0,1,InverseLerp(-2.8f,-.35f,d))*overlap;
+                body.SetPixel(x,1535-y,Color.Lerp(c,Beneath(style,source,x,y),weight));
+            }
+            c.a*=SmoothStep(0,1,InverseLerp(-.8f,.8f,d));
+            hand.SetPixel(i,255-j,c);
+        }
+        Save(style+"_body",body);
+        Save(style+"_hand",hand);
+        Object.DestroyImmediate(source);
     }
     static void BakeSuit(bool gala){
         string style=gala?"gala":"original";

@@ -1,6 +1,14 @@
 # 雨停前
 
-## 白栞分层立绘动画样板
+## 白栞五套服装分层动画
+
+[下载五套服装版 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Five.zip) · [五套服装实机演示](MotionReview/BaiFive.mp4) · [测试记录](MotionReview/BaiFiveTests.txt)
+
+完整解压至新目录，运行「雨停前.exe」。压缩包使用 Git LFS 存储，大小为 195,168,026 字节。
+
+主菜单支持原装、月下归信、雨夜邮差、冬日来信和午夜分拣员。点击角色触发互动。角色页沿用现有解锁和装备规则。详见[制作说明](白栞动画样板.md)。
+
+## 先前上传的双服装样板
 
 [下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Motion.zip) · [实机演示](MotionReview/BaiMotion.mp4) · [制作说明](白栞动画样板.md) · [回归测试](MotionReview/Smoke.txt)
 

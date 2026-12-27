@@ -30,6 +30,8 @@ Shader "RainPost/PortraitPose" {
                     float head=1-smoothstep(_Neck.y-16,_Neck.y+48,p.y);
                     head*=1-smoothstep(_Neck.x+80,_Neck.x+158,p.x);
                     float ribbon=smoothstep(_Neck.z,_Neck.z+156,p.x)*(1-smoothstep(548,672,p.y));
+                    // The parcel and supporting arm stay fixed in the sorting outfit.
+                    if(_Menu.w>.5)ribbon*=1-smoothstep(193,255,p.y);
                     p=turn(p,_Neck.xy,head*_Menu.y);
                     p=turn(p,float2(_Neck.z,_Neck.w),ribbon*_Menu.z);
                     return p;
@@ -84,6 +86,9 @@ Shader "RainPost/PortraitPose" {
                 if(abs(q.x)>24||abs(q.y)>21)return col;
                 float4 k=profile(q.x,rightEye);
                 float top=k.x,thickness=k.y,lower=k.z;
+                if(_Menu.x>1.5){
+                    top*=.70;lower*=.64;k.w*=.72;
+                }
                 float amount=shut*(1-smoothstep(16,24,abs(q.x)));
                 float middle=1-smoothstep(0,19,abs(q.x));
                 float grin=(_Pose.y==0&&!rightEye)?max(0,_Expression.x-_Expression.y):0;

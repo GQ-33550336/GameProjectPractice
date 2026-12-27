@@ -117,13 +117,16 @@ namespace RainPost {
         game.FinishCombat();
     }
     IEnumerator MenuRigPreview(int suit){
-        yield return Press(suit==0?876:731,810);
+        int tab=suit<0?0:1+suit/3;
+        string prefix=suit<0?"Original":NightData.Costumes[suit];
+        yield return Press(731+tab*138,810);
         if(game.Collection.Equipped(0)!=suit)yield return Press(459,810);
-        if(suit==0)yield return CaptureModal(Modal.Characters,"GalaEquipped");
+        yield return CaptureModal(Modal.Characters,prefix+"Equipped");
         if(game.Collection.Equipped(0)!=suit)throw new Exception("failed to change outfit");
         game.Escape();CheckScreen(View.Home);
         captureStrike=true;
-        string prefix=suit==0?"Gala":"Original";
+        if(!Ink.Tex("PostalRig/"+prefix.ToLowerInvariant()+"_body")||
+           !Ink.Tex("PostalRig/"+prefix.ToLowerInvariant()+"_hand"))throw new Exception("missing layers "+prefix);
         bool record=Environment.GetEnvironmentVariable("POST_RIG_VIDEO")=="1";
         string dir=Path.Combine(Application.dataPath,"..","MenuVideo");
         if(record)Directory.CreateDirectory(dir);
@@ -258,15 +261,7 @@ namespace RainPost {
             game.Dress(suit%3,suit);
             if(store.Collection().Equipped(suit%3)!=suit)throw new Exception("wardrobe "+suit);
         }
-        foreach(int id in new[]{3,6,9}){
-            game.Dress(0,id);game.Escape();
-            yield return Press(1080,245);
-            yield return Snap(View.Home,"Fallback"+id);
-            game.Open(Modal.Characters);
-        }
-        Debug.Log("MENU_FALLBACK_OK");
-        yield return MenuRigPreview(-1);
-        yield return MenuRigPreview(0);
+        foreach(int id in new[]{-1,0,3,6,9})yield return MenuRigPreview(id);
         game.Dress(0,-1);
         if(store.Collection().Dressed(0))throw new Exception("original");
         Debug.Log("WARDROBE_OK");
@@ -468,8 +463,7 @@ namespace RainPost {
             var unlocked=testStore.Collection();
             unlocked.skins=1023;unlocked.revision++;testStore.SaveCollection(unlocked);
             game.Home();game.Open(Modal.Characters);
-            yield return MenuRigPreview(-1);
-            yield return MenuRigPreview(0);
+            foreach(int id in new[]{-1,0,3,6,9})yield return MenuRigPreview(id);
             Application.Quit();yield break;
         }
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
