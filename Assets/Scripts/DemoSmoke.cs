@@ -116,6 +116,40 @@ namespace RainPost {
         if(!game.fight.Won)throw new Exception("battle "+game.fight.Enemy);
         game.FinishCombat();
     }
+    IEnumerator MenuRigPreview(int suit){
+        yield return Press(suit==0?876:731,810);
+        if(game.Collection.Equipped(0)!=suit)yield return Press(459,810);
+        if(suit==0)yield return CaptureModal(Modal.Characters,"GalaEquipped");
+        if(game.Collection.Equipped(0)!=suit)throw new Exception("failed to change outfit");
+        game.Escape();CheckScreen(View.Home);
+        captureStrike=true;
+        string prefix=suit==0?"Gala":"Original";
+        bool record=Environment.GetEnvironmentVariable("POST_RIG_VIDEO")=="1";
+        string dir=Path.Combine(Application.dataPath,"..","MenuVideo");
+        if(record)Directory.CreateDirectory(dir);
+        for(int i=0;i<116;i++){
+            if(i==10||i==16||i==23){Ink.TestPointer=new Vector2(1080,245);Ink.TestClick=true;}
+            if(i==35){
+                float frozen=game.now;
+                game.Open(Modal.Settings);
+                yield return null;yield return null;
+                if(game.now!=frozen)throw new Exception("menu pause");
+                game.Escape();
+            }
+            yield return new WaitForEndOfFrame();
+            if(i==35)yield return new WaitForEndOfFrame();
+            bool key=i==4||i==21||i==31||i==59||i==66;
+            if(!key&&!record)continue;
+            var pic=ScreenCapture.CaptureScreenshotAsTexture();
+            if(key)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",prefix+i+".png"),pic.EncodeToPNG());
+            if(record)File.WriteAllBytes(Path.Combine(dir,prefix+i.ToString("D3")+".jpg"),pic.EncodeToJPG(95));
+            Destroy(pic);
+        }
+        Ink.TestPointer=Vector2.zero;
+        captureStrike=false;
+        game.Open(Modal.Characters);
+        Debug.Log("MENU_RIG_OK "+prefix+" "+Screen.width+"x"+Screen.height);
+    }
     IEnumerator PosePreview(){
         bool record=Environment.GetEnvironmentVariable("POST_POSE_VIDEO")=="1";
         string dir=Path.Combine(Application.dataPath,"..","PortraitVideo");
@@ -224,6 +258,15 @@ namespace RainPost {
             game.Dress(suit%3,suit);
             if(store.Collection().Equipped(suit%3)!=suit)throw new Exception("wardrobe "+suit);
         }
+        foreach(int id in new[]{3,6,9}){
+            game.Dress(0,id);game.Escape();
+            yield return Press(1080,245);
+            yield return Snap(View.Home,"Fallback"+id);
+            game.Open(Modal.Characters);
+        }
+        Debug.Log("MENU_FALLBACK_OK");
+        yield return MenuRigPreview(-1);
+        yield return MenuRigPreview(0);
         game.Dress(0,-1);
         if(store.Collection().Dressed(0))throw new Exception("original");
         Debug.Log("WARDROBE_OK");
@@ -420,6 +463,15 @@ namespace RainPost {
         game.Escape();CheckScreen(View.Home);
         Debug.Log("TITLE_OK");
         yield return PosePreview();
+        if(Environment.GetEnvironmentVariable("POST_RIG_ONLY")=="1"){
+            var testStore=new DataManager(new PostStore(dbPath));
+            var unlocked=testStore.Collection();
+            unlocked.skins=1023;unlocked.revision++;testStore.SaveCollection(unlocked);
+            game.Home();game.Open(Modal.Characters);
+            yield return MenuRigPreview(-1);
+            yield return MenuRigPreview(0);
+            Application.Quit();yield break;
+        }
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
         for(int i=16;i<=33;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
         game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");

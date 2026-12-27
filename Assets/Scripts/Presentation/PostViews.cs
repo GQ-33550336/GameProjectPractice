@@ -26,9 +26,13 @@ namespace RainPost {
     internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(cast==null||who>=cast.Length)return;
+        if(game.view==View.Home&&who==0&&fraction==1){
+            portraits.Menu.Draw(game.Collection.Equipped(0),this,x,y,w,alpha);
+            return;
+        }
         var art=Art(who);
         var rect=new Rect(x,y,w,w*art.height/art.width*fraction);
-        if(game.view==View.Home||art==cast[who]){
+        if(art==cast[who]){
             // Only the original has the facial landmarks used by PortraitPose.
             portraits.Draw(who,art,rect,0,Color.clear,alpha,fraction,game.Collection.Equipped(who)<0);
             return;
