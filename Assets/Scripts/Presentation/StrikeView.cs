@@ -9,7 +9,6 @@ namespace RainPost
         static readonly string[] Titles = { "骤雨回旋", "越站警报", "无主黑信", "终局邮戳" };
         static readonly string[] NightTitles={"废铁冲撞","血羽疾掠","迷途投递","禁页侵蚀","黑骑突袭","伞下追缉","镜雨回声"};
         static string StrikeTitle(Combat f,int style){
-            if(f.Enemy==StoryRoute.ClassicMirror)return "倒影回响";
             if(f.Enemy<3)return Titles[style];
             if(f.Enemy==8&&f.Phase)return "终夜暴雨";
             int index=f.Enemy-3;

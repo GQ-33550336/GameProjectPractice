@@ -43,12 +43,38 @@ static class BaiBake {
         }
         return c;
     }
+    static RainPost.BaiLayout layout;
+    internal static void BeginLayout(){layout=new RainPost.BaiLayout();}
+    internal static void FinishLayout(string dir){
+        File.WriteAllText(Folder+dir+"Layout.json",JsonUtility.ToJson(layout,true));
+        layout=null;
+    }
     internal static void Save(string name,int left,int top,int w,int h,System.Func<int,int,Color> draw){
-        var tex=new Texture2D(w,h,TextureFormat.RGBA32,false);
         var pixels=new Color32[w*h];
         for(int y=0;y<h;y++)for(int x=0;x<w;x++)
             pixels[(h-1-y)*w+x]=draw(left+x,top+y);
-        tex.SetPixels32(pixels);tex.Apply();
+        // Preserve the seam coverage of large panels. The smaller moving pieces
+        // can drop transparent rows without changing their original joint positions.
+        string key=Path.GetFileName(name);
+        int x0=0,y0=0,x1=w,y1=h;
+        if(key!="Body"&&key!="Hem"&&key!="Hair"){
+            x0=w;y0=h;x1=y1=0;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                if(pixels[(h-1-y)*w+x].a==0)continue;
+                x0=Min(x0,x);y0=Min(y0,y);x1=Max(x1,x+1);y1=Max(y1,y+1);
+            }
+            if(x1<=x0||y1<=y0)throw new InvalidDataException(name+" is empty");
+            // Four pixels of texture bleed, aligned with the arm's four-pixel grid.
+            x0=Max(0,(x0-4)&~3);y0=Max(0,(y0-4)&~3);
+            x1=Min(w,(x1+7)&~3);y1=Min(h,(y1+7)&~3);
+        }
+        int width=x1-x0,height=y1-y0;
+        var tex=new Texture2D(width,height,TextureFormat.RGBA32,false);
+        var cropped=new Color32[width*height];
+        for(int i=0;i<height;i++)
+            System.Array.Copy(pixels,(h-y1+i)*w+x0,cropped,i*width,width);
+        tex.SetPixels32(cropped);tex.Apply();
+        layout.pieces.Add(new RainPost.BaiLayout.Piece{name=name,x=left+x0,y=top+y0,width=width,height=height});
         File.WriteAllBytes(Folder+name+".png",tex.EncodeToPNG());
         Object.DestroyImmediate(tex);
     }
@@ -62,6 +88,7 @@ static class BaiBake {
     [MenuItem("Rain Post/Bake Bai skeleton")]
     public static void Export(){
         Directory.CreateDirectory(Folder);
+        BeginLayout();
         source=Load("Assets/Resources/CharacterVariants/baikan/baikan_original_standard.png");
         plate=Load("Tools/BaiBones/behind.png");
         Save("Hair",512,192,512,512,(x,y)=>y>=215&&x>=Tail(y)-2?At(x,y):Color.clear);
@@ -82,6 +109,7 @@ static class BaiBake {
             return Mask(c,D(paper,x,y));
         });
         Save("Thumb",368,528,48,64,(x,y)=>Mask(At(x,y),D(thumb,x,y)));
+        FinishLayout("");
         source=plate=null;
         AssetDatabase.Refresh();
         Debug.Log("BAKED Bai");

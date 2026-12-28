@@ -14,13 +14,7 @@ public static class DeliveryBuild {
         go.tag="MainCamera";
         var cam=go.GetComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(0.015f,0.04f,0.07f);cam.orthographic=true;
         var t=Type.GetType("RainPost.RainGame, Assembly-CSharp");
-        if(t!=null){
-            var game=go.AddComponent(t);
-            var names=new[]{"白栞","夏弥","弥生"};
-            var cast=Array.ConvertAll(names,n=>AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Characters/Portraits/"+n+".png"));
-            if(Array.Exists(cast,p=>p==null)) throw new Exception("Missing character portrait.");
-            t.GetField("cast").SetValue(game,cast);
-        }
+        if(t!=null)go.AddComponent(t);
         EditorSceneManager.SaveScene(scene,scenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         PlayerSettings.companyName="Shiomii";
@@ -38,6 +32,16 @@ public static class DeliveryBuild {
     }
     // NPOT dimensions can silently fall back to uncompressed RGBA on Windows.
     static void CheckStoryTextures(){
+        var book=JsonUtility.FromJson<RainPost.StoryBook>(File.ReadAllText("Assets/Resources/Letters.json"));
+        var actors=new[]{"baikan","xiami","yayoi"};
+        foreach(var scene in book.scenes)foreach(var line in scene.lines){
+            int who=Array.IndexOf(RainPost.NightData.Partners,line.name);
+            if(who<0||string.IsNullOrEmpty(line.pose))continue;
+            var actor=actors[who];
+            var reserve="CharacterVariantsArt/Reserve/"+actor;
+            if(Directory.Exists(reserve)&&Directory.GetFiles(reserve,actor+"_*_"+line.pose+".png").Length>0)
+                throw new Exception($"Restore archived pose for {line.name}: {line.pose} ({scene.key})");
+        }
         foreach(var folder in new[]{"ScenesRain","CharacterVariants"}){
             var paths=Directory.GetFiles("Assets/Resources/"+folder,"*.png",SearchOption.AllDirectories);
             foreach(var path in paths){
@@ -93,7 +97,7 @@ public static class DeliveryBuild {
                 throw new Exception("Check soundtrack import: "+name);
             Debug.Log($"RAIN_MUSIC_OK {name} {clip.length:F2}s");
         }
-        if(smoke)CheckStoryTextures();
+        CheckStoryTextures();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
         Directory.CreateDirectory(Path.Combine(dir,"Notices"));

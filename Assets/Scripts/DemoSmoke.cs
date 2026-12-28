@@ -120,6 +120,7 @@ namespace RainPost {
         if(!game.fight.Won)throw new Exception("battle "+game.fight.Enemy);
         game.FinishCombat();
     }
+    Texture2D previousHead;
     IEnumerator MenuRigPreview(int suit){
         int tab=suit<0?0:1+suit/3;
         string prefix=suit<0?"Original":NightData.Costumes[suit];
@@ -133,8 +134,6 @@ namespace RainPost {
         if(prefix=="sort"&&(!Ink.Tex(folder+"Reach")||!Ink.Tex(folder+"Parcel")))throw new Exception("Missing parcel arm");
         foreach(string layer in new[]{"Body","Head","Hair","Lock","Hem","Upper","Cuff","Palm","Letter","Thumb"})
             if(!Ink.Tex(folder+layer))throw new Exception("Missing Bai layer "+layer);
-        if(!Ink.Tex("PostalRig/"+prefix.ToLowerInvariant()+"_body")||
-           !Ink.Tex("PostalRig/"+prefix.ToLowerInvariant()+"_hand"))throw new Exception("missing layers "+prefix);
         bool record=Environment.GetEnvironmentVariable("POST_RIG_VIDEO")=="1";
         string dir=Path.Combine(Application.dataPath,"..","MenuVideo");
         if(record)Directory.CreateDirectory(dir);
@@ -159,6 +158,9 @@ namespace RainPost {
         Ink.TestPointer=Vector2.zero;
         captureStrike=false;
         game.Open(Modal.Characters);
+        if(previousHead)throw new Exception("Previous outfit retained after 116 frames");
+        previousHead=Ink.Tex(folder+"Head");
+        if(!previousHead)throw new Exception("Current outfit missing");
         Debug.Log("MENU_RIG_OK "+prefix+" "+Screen.width+"x"+Screen.height);
     }
     IEnumerator PosePreview(){
@@ -437,41 +439,22 @@ namespace RainPost {
         Debug.Log("RENAME_OK");
     }
 
-    // Run only after the fresh-profile and legacy checks, on the temporary database.
-    IEnumerator ClassicProof(){
+    IEnumerator RemovedRouteProof(){
         game.Home();
         game.StartRequested();
         yield return Press(600,730);
-        if(!game.run.expanded)throw new Exception("classic selector");
-        game.ExitIntro(true);
-        game.GoOut();BattleTest();game.TakeChoice();
-        game.GoOut();game.EventPick(true);
-        yield return Snap(View.Map,"Classic");
-        game.GoOut();yield return Snap(View.Flower,"Classic");
-        if(game.run.stamps!=5)throw new Exception("stamp income");
-        game.Buy(4);game.Buy(5,4);
-        if(game.run.removed!=4||game.run.stamps!=0)throw new Exception("classic shop");
-        game.ReturnHome();game.Resume(game.available);
-        CheckScreen(View.Flower);
-        game.LeaveShop();game.PreviewRoute(2);game.GoOut();game.StartSide();
-        game.side.Advance(4,0,-1);game.side.Advance(31,0,-1);
-        game.PaySide();game.ToMap(game.run.Copy());
-        game.GoOut();BattleTest();game.Select(0);game.TakeChoice();
-        game.Select(0);game.TakeChoice();game.GoOut();
-        if(!game.run.Mirror||game.fight.Enemy!=StoryRoute.ClassicMirror||game.fight.Shield<2)
-            throw new Exception("classic mirror");
-        yield return Snap(View.Fight,"ClassicMirror");
-        game.fight.Sign(0,false);game.battle.EndTurn();
-        yield return new WaitForSecondsRealtime(.45f);
-        yield return Snap(View.Fight,"ClassicStrike");
-        yield return new WaitForSecondsRealtime(1.4f);
-        BattleTest();game.GoOut();yield return Snap(View.Cafe,"Classic");
-        game.Rest(2,1);game.ReturnHome();game.Resume(game.available);
-        if(game.run.Progress!=7||game.run.upgrade!=1)throw new Exception("classic save");
-        game.GoOut();BattleTest();CheckScreen(View.Letter);
-        yield return Snap(View.Letter,"Classic");CheckMusic("Ending");
-        game.SignLetter();CheckScreen(View.End);
-        Debug.Log("PR5_CLASSIC_OK");
+        if(game.Running||game.modal!=Modal.Modes)throw new Exception("removed route still active");
+        yield return CaptureModal(Modal.Modes,"TwoModes");
+        yield return Press(800,730);
+        if(game.modal!=Modal.None||game.view!=View.Home)throw new Exception("centered back");
+        var old=new Run{expanded=true,seed=214};
+        new DataManager(new PostStore(dbPath)).Start(old,false);
+        game.Home();
+        if(game.available?.expanded!=true)throw new Exception("old save missing");
+        yield return Press(320,667);
+        CheckScreen(View.Home);
+        if(game.available.id!=old.id)throw new Exception("old save modified");
+        Debug.Log("REMOVED_ROUTE_OK");
     }
     AudioSource CheckMusic(string cue){
         if(MusicScene.Resolve(game)!=cue)throw new Exception("wrong track for "+game.view+" expected "+cue);
@@ -798,7 +781,7 @@ namespace RainPost {
         game.Home();
         yield return ModeTests();
         yield return OfficeTests();
-        yield return ClassicProof();
+        yield return RemovedRouteProof();
         Debug.Log("MUSIC_OK");Debug.Log("SMOKE_OK");Application.Quit();
     }
  }

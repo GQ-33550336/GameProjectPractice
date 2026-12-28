@@ -42,7 +42,6 @@ namespace RainPost
             }
         }
 
-        readonly bool classicCharm, classicNews;
         public bool Tutorial => Trip==null?Opponent.tutorial:Trip.mode==RunMode.Story&&Enemy==StoryRoute.Bin;
         public string EnemyName => Opponent.title;
         public int EnemyMax => Opponent.hp+(Trip?.bonus>0?(Opponent.hp+4)/5:0);
@@ -64,9 +63,8 @@ namespace RainPost
         int phaseTurns;
 
         public Combat(int enemy, int seed, IEnumerable<int> deck = null, int hp = 50, int tickets = 0,
-                      int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0, Journey trip=null, int upgrade=0, bool newspaper=false, bool charm=false)
+                      int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0, Journey trip=null)
         {
-            classicCharm=charm;classicNews=newspaper;
             Trip=trip?.Copy();
             if (enemy < 0 || enemy >= RainPost.Catalog.Enemies.Count) throw new ArgumentOutOfRangeException(nameof(enemy));
             if (hp <= 0 || hp > MaxHp) throw new ArgumentOutOfRangeException(nameof(hp));
@@ -91,11 +89,6 @@ namespace RainPost
             // Within draw/discard only, a negative ID marks one upgraded copy.
             if(Trip!=null&&!Tutorial)
                 foreach(int slot in Trip.upgraded)draw[slot]=-draw[slot];
-            if(upgrade>0&&!Tutorial){
-                int index=draw.IndexOf(upgrade);
-                if(index<0)throw new ArgumentException("强化牌不在牌组中",nameof(upgrade));
-                draw[index]=-upgrade;
-            }
             deckStream.Shuffle(draw);
             if (Tutorial)
                 for (int i = TeachingHand.Length - 1; i >= 0; i--) draw.Add(TeachingHand[i]);
@@ -109,7 +102,7 @@ namespace RainPost
             if (PhasePending) { Phase = true; PhasePending = false; }
             SignedIndex = -1;
             Self = Protected = Inspected = false;
-            Shield = bonusShield + Equipment.shield + (classicCharm&&Turn<=2?2:0);
+            Shield = bonusShield + Equipment.shield;
             Ap = 3 + bonusAp + (Turn <= Equipment.turns ? Equipment.ap : 0);
             EnemyShield = intent.guard + NextShield;
             NextShield = 0;
@@ -118,7 +111,7 @@ namespace RainPost
             Draw(5 + bonusDraw);
             DealParcels();
             if (Equipment.inspect) Inspect(Roll(5, 3));
-            if(Turn==1&&(classicNews||Trip?.newspaper==true))InspectExtra();
+            if(Turn==1&&Trip?.newspaper==true)InspectExtra();
             ApplyEcho();
             if(Turn>1 && Bleed>0 && !Done){
                 int loss=Math.Min(EnemyHp,Bleed);

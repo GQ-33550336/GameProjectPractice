@@ -17,10 +17,6 @@ namespace RainPost
                     return "Map";
                 case View.Side:
                     return "Battle";
-                case View.Flower:
-                    return "Florist";
-                case View.Cafe:
-                    return "Cafe";
                 case View.Station:
                     if (trip?.stop == Stop.Shop) return "Florist";
                     if (trip?.stop == Stop.Phone) return "Cafe";
@@ -37,8 +33,7 @@ namespace RainPost
                     switch (game.fight?.Enemy)
                     {
                         case StoryRoute.MiSheng: return "Boss";
-                        case StoryRoute.Inspector:
-                        case StoryRoute.ClassicMirror: return "Elite";
+                        case StoryRoute.Inspector: return "Elite";
                         default: return "Battle";
                     }
                 case View.Letter:

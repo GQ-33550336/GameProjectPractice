@@ -315,8 +315,7 @@ public sealed partial class OverlayPanel
 
     private List<DeckGroup> BuildDeckGroups(Run run)
     {
-        int classicBoost=run.expanded&&run.upgrade>0?run.deck.IndexOf(run.upgrade):-1;
-        return run.deck.Select((id,i)=>new {Id=id,Upgraded=i==classicBoost||run.trip?.upgraded?.Contains(i)==true})
+        return run.deck.Select((id,i)=>new {Id=id,Upgraded=run.trip?.upgraded?.Contains(i)==true})
             .GroupBy(x=>x).OrderBy(g=>g.Key.Id)
             .Select(g=>new DeckGroup{Id=g.Key.Id,Upgraded=g.Key.Upgraded,Count=g.Count()}).ToList();
     }
@@ -329,11 +328,6 @@ public sealed partial class OverlayPanel
             parts.Add("遗物：" + Catalog.Relics[run.relic].title);
         }
 
-        if(run.expanded){
-            if((run.sold&16)!=0)parts.Add("勿忘我花符");
-            if(run.cafe==3)parts.Add("旧报纸");
-            if(run.cafe==4)parts.Add("没写地址的信");
-        }
         Journey trip = run.trip;
         if (trip != null)
         {

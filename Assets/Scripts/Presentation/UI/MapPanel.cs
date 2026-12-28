@@ -6,6 +6,9 @@ namespace RainPost
 {
     public sealed class MapPanel : BasePanel
     {
+        static readonly int[] xx={164,413,780,780,1133,1419};
+        static readonly int[] yy={414,414,304,510,414,414};
+        static readonly int[,] rails={{0,1},{1,2},{1,3},{2,4},{3,4},{4,5}};
         readonly MapPresenter map;
         public MapPanel(PostViews pages) : base(pages) => map = new MapPresenter(game);
 
@@ -14,9 +17,6 @@ namespace RainPost
             Brush(84,102,596,96,"汐见市投递线",66,Paper,Left);
             Txt(90,196,950,37,map.Branch?"请选择一条支线。按下出发后无法改道。":"点击亮起的站点查看详情，确认后出发。",21,Paper,Left);
             int focus=map.Focus;
-            int[] xx=game.run.expanded?new[]{116,311,701,701,896,1481,506,1091,1286}:new[]{164,413,780,780,1133,1419};
-            int[] yy={414,414,304,510,414,414,414,414,414};
-            int[,] rails=game.run.expanded?new int[,]{{0,1},{1,6},{6,2},{6,3},{2,4},{3,4},{4,7},{7,8},{8,5}}:new int[,]{{0,1},{1,2},{1,3},{2,4},{3,4},{4,5}};
             for(int i=0;i<rails.GetLength(0);i++){
                 int a=rails[i,0],b=rails[i,1];
                 bool highlighted=map.Highlight(a,b);

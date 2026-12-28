@@ -20,12 +20,40 @@ namespace RainPost {
             return v;
         }
         public static Color Fade(Color c,float a){c.a=a;return c;}
+        // Large scene and outfit assets are requested by the immediate UI each frame.
+        // Let brief overlays reuse them and stagger disposal across frames.
+        static readonly Dictionary<string,int> lastUsed=new Dictionary<string,int>();
+        static int frame;
+        static void TrimArt(){
+            string stale=null;
+            foreach(var item in lastUsed){
+                if(frame-item.Value>60){stale=item.Key;break;}
+            }
+            if(stale==null)return;
+            var texture=textures[stale];
+            lastUsed.Remove(stale);
+            textures.Remove(stale);
+            if(lastScene==texture)lastScene=null;
+            if(texture)Resources.UnloadAsset(texture);
+        }
+        internal static void KeepArt(string name){
+            if(lastUsed.ContainsKey(name))lastUsed[name]=frame;
+        }
         public static Texture2D Tex(string name){
             if(!textures.TryGetValue(name,out var t)){
                 t=Resources.Load<Texture2D>(name);
-                if(t&&name.StartsWith("NightRun/"))t=NightPortrait.Load(t);
+                if(t&&(name=="LocalArt/Shop"||name=="LocalArt/Rail"||
+                       name.StartsWith("Art/",StringComparison.Ordinal)||
+                       name.StartsWith("RainPostArt/",StringComparison.Ordinal)||
+                       name.StartsWith("NightRun/",StringComparison.Ordinal)||
+                       name.StartsWith("PortraitFallback/",StringComparison.Ordinal)||
+                       name.StartsWith("CharacterVariants/",StringComparison.Ordinal)||
+                       name.StartsWith("ScenesRain/",StringComparison.Ordinal)||
+                       name.StartsWith("RainPostChibi/",StringComparison.Ordinal)||
+                       name.StartsWith("PostalRig/Bai/",StringComparison.Ordinal)))
+                    lastUsed[name]=frame;
                 textures[name]=t;
-            }
+            }else KeepArt(name);
             return t;
         }
 
@@ -106,8 +134,6 @@ namespace RainPost {
             strikeMaterial=null;
             if(flashMaterial!=null)UnityEngine.Object.Destroy(flashMaterial);
             flashMaterial=null;
-            if(mirrorMaterial)UnityEngine.Object.Destroy(mirrorMaterial);
-            mirrorMaterial=null;
             if(poseMaterial)UnityEngine.Object.Destroy(poseMaterial);
             poseMaterial=null;currentPose=-1;
             if(menuBody)UnityEngine.Object.Destroy(menuBody);
@@ -115,7 +141,7 @@ namespace RainPost {
             shapes.Clear();
             pool.Clear();
             order.Clear();
-            foreach(var pair in textures)if(pair.Key.StartsWith("NightRun/")&&pair.Value)UnityEngine.Object.Destroy(pair.Value);
+            lastUsed.Clear();
             textures.Clear();
             Cue = null;
             UnityEngine.Object.Destroy(gradient);
@@ -132,6 +158,7 @@ namespace RainPost {
 #endif
         public static void Begin()
         {
+            frame++;
             cursor=0;
             float scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
             Vector2 pt=Input.mousePosition;
@@ -159,6 +186,8 @@ namespace RainPost {
                 Release(order[last]);
                 order.RemoveAt(last);
             }
+            TrimArt();
+            if(inserts.Count>0)TrimMail();
         }
 
         static T Make<T>() where T : Graphic
@@ -293,7 +322,7 @@ namespace RainPost {
             }
             return false;
         }
-        static Material flashMaterial,poseMaterial,mirrorMaterial;
+        static Material flashMaterial,poseMaterial;
         static readonly Vector4[] leftEyes={new Vector4(423,210,24,.29f),new Vector4(475,206,0,.3f),new Vector4(491,171,20,.38f),new Vector4(483,219,22,.36f)};
         static readonly Vector4[] rightEyes={new Vector4(492,181,25,.39f),new Vector4(549,176,25,.28f),new Vector4(557,143,21,.29f),new Vector4(552,186,25,.47f)};
         static readonly Vector4[] mouths={new Vector4(477,240,14,.34f),new Vector4(526,232,21,.36f),new Vector4(538,200,14,.35f),new Vector4(534,242,15,.43f)};
@@ -319,12 +348,13 @@ namespace RainPost {
             Profile(new float[]{1,-5,-7,-8,-8,-8,-6,-2,0},new float[]{1,1.7f,2,2.5f,2.5f,2.6f,3,3,1},new float[]{1,2,8,11,12,11,8,4,1},new float[]{1,2,4,6,7,6,4,2,0})
         };
         static Material menuBody;
-        internal static void MenuBody(Texture2D texture,Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 motion,Vector4 face,float angle=0){
+        internal static void MenuBody(Texture2D texture,Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 motion,Vector4 face,Vector4 crop,float angle=0){
             if(!menuBody){
                 menuBody=new Material(Resources.Load<Shader>("PortraitPose"));
                 menuBody.SetVectorArray("_LidL",lids[0]);
                 menuBody.SetVectorArray("_LidR",lids[1]);
             }
+            menuBody.SetVector("_Crop",crop);
             menuBody.SetVector("_Neck",neck);
             menuBody.SetVector("_Menu",motion);
             menuBody.SetVector("_EyeL",left);
@@ -393,22 +423,22 @@ namespace RainPost {
             image.material=strikeMaterial;
         }
 
-        public static void OpponentArt(Texture2D art,Vector2 center,Vector2 size,float tilt,Color flash){
-            if(!mirrorMaterial)mirrorMaterial=new Material(Resources.Load<Shader>("MirrorArt"));
-            float fraction=Mathf.Min(1,size.y*art.width/(size.x*art.height));
-            mirrorMaterial.SetFloat("_Fraction",fraction);
-            // UGUI culls zero-alpha vertices before the shader runs.
-            flash.a=.1f+.9f*flash.a;
-            var image=Node<RawImage>(new Rect(center-size/2,size),flash,tilt);
-            image.texture=art;
-            image.uvRect=new Rect(0,0,1,1);
-            image.material=mirrorMaterial;
-        }
         static Material burnMaterial;
+        static readonly int[] mailLastUse=new int[10];
+        static void TrimMail(){
+            for(int i=0;i<mailLastUse.Length;i++){
+                if(frame-mailLastUse[i]<=60||!inserts.TryGetValue(i+16,out var rt))continue;
+                inserts.Remove(i+16);
+                rt.Release();
+                UnityEngine.Object.Destroy(rt);
+                break;
+            }
+        }
         static readonly Dictionary<int,RenderTexture> inserts=new Dictionary<int,RenderTexture>();
         public static Texture CardFace(int id){
             if(id>=26&&id<=33)return Tex("RainPostArt/"+ExtraCards.ArtFileId(id));
             if(id<16||id>25)return Tex("PostalCards/"+id);
+            mailLastUse[id-16]=frame;
             if(inserts.TryGetValue(id,out var face)&&face.IsCreated())return face;
             if(!face)inserts[id]=face=new RenderTexture(300,500,0){wrapMode=TextureWrapMode.Clamp};
             var atlas=Tex("PostalCards/Abnormal");

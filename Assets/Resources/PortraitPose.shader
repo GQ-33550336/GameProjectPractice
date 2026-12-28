@@ -11,7 +11,11 @@ Shader "RainPost/PortraitPose" {
             #pragma target 3.5
             #include "UnityCG.cginc"
             sampler2D _MainTex;
-            float4 _Menu, _Neck;
+            float4 _Menu, _Neck, _Crop;
+            float2 sourceUV(float2 p){
+                float2 uv=_Menu.x>.5?(p-_Crop.xy)/_Crop.zw:p/float2(1024,1536);
+                return float2(uv.x,1-uv.y);
+            }
             float4 _Pose, _Expression, _EyeL, _EyeR, _Mouth, _Flash;
             float4 _LidL[9],_LidR[9];
             struct V {float4 pos:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR;};
@@ -67,7 +71,7 @@ Shader "RainPost/PortraitPose" {
             }
             // All facial detail comes from the illustration itself.
             float3 sampleFace(float2 p){
-                return tex2Dlod(_MainTex,float4(p.x/1024,1-p.y/1536,0,0)).rgb;
+                return tex2Dlod(_MainTex,float4(sourceUV(p),0,0)).rgb;
             }
             float4 knot(int i,bool rightEye){
                 i=clamp(i,0,8);
@@ -142,8 +146,9 @@ Shader "RainPost/PortraitPose" {
                 return col*lerp(1,float3(1,.936,.951),warm);
             }
             fixed4 frag(P i):SV_Target{
-                float2 p=pose(float2(i.uv.x,1-i.uv.y)*float2(1024,1536));
-                fixed4 c=tex2D(_MainTex,float2(p.x/1024,1-p.y/1536));
+                float2 uv=float2(i.uv.x,1-i.uv.y);
+                float2 p=pose(_Menu.x>.5?_Crop.xy+uv*_Crop.zw:uv*float2(1024,1536));
+                fixed4 c=tex2D(_MainTex,sourceUV(p));
                 if(abs(p.x-_Mouth.x)<120&&abs(p.y-_Mouth.y)<132)c.rgb=expression(c.rgb,p);
                 c.rgb=lerp(c.rgb,_Flash.rgb,_Flash.a);
                 return c*i.color;

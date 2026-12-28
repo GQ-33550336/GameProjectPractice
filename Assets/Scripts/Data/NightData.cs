@@ -7,7 +7,7 @@ namespace RainPost {
     public enum Stop { Battle, Elite, Friend, Game, Shop, Phone, Gift, Event, Boss }
     // One entry per floor. Each column binds its icon and its combat encounter together.
     public static class StoryRoute {
-        public const int XiaMi=0, Inspector=1, MiSheng=2, Bin=3, Plane=4, Mirror=9, ClassicMirror=10;
+        public const int XiaMi=0, Inspector=1, MiSheng=2, Bin=3, Plane=4, Mirror=9;
         static readonly (Stop stop,int enemy)[][] Floors={
             new[]{(Stop.Battle,Bin)},
             new[]{(Stop.Friend,XiaMi)},
