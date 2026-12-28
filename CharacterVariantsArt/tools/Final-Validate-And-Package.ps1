@@ -1,7 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $BaseDir = Split-Path -Parent $PackRoot
-$ProjectRoot = Join-Path $BaseDir 'GameProjectPractice-src\GameProjectPractice-main'
+$ProjectRoot = $BaseDir
+$Reserve = Join-Path $PackRoot 'Reserve'
 $RepoRes = Join-Path $ProjectRoot 'Assets\Resources\CharacterVariants'
 $UnityRoot = Join-Path $PackRoot 'UnityAssets\Resources\CharacterVariants'
 $ManifestPath = Join-Path $PackRoot 'variants-manifest.json'
@@ -84,6 +85,7 @@ foreach($char in $charOrder){
     $unityPng=Join-Path $UnityRoot $char $item.fileName
     $unityMeta="$unityPng.meta"
     $repoPng=Join-Path $RepoRes $char $item.fileName
+    if(!(Test-Path -LiteralPath $repoPng)){ $repoPng=Join-Path $Reserve $char $item.fileName }
     $repoMeta="$repoPng.meta"
     foreach($p in @($unityPng,$unityMeta,$repoPng,$repoMeta)){
       if(-not (Test-Path -LiteralPath $p)){ $errors.Add("缺少文件: $p") }
@@ -137,6 +139,7 @@ if(Test-Path $stage){ Remove-Item $stage -Recurse -Force }
 if(Test-Path $zip){ Remove-Item $zip -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'Assets\Resources') | Out-Null
 Copy-Item $RepoRes (Join-Path $stage 'Assets\Resources\CharacterVariants') -Recurse
+Copy-Item -Path (Join-Path $Reserve '*') -Destination (Join-Path $stage 'Assets\Resources\CharacterVariants') -Recurse -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($stage,$zip,[IO.Compression.CompressionLevel]::Optimal,$true)
 

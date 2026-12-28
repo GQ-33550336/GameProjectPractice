@@ -6,20 +6,14 @@ namespace RainPost
     {
         public static Combat Start(Run run) =>
             run.trip!=null?new Combat(run.trip.enemy,NightRoute.Seed(run,run.step),run.deck,run.hp,run.tickets,run.relic,run.shield,run.draw,run.ap,run.trip):
-            new Combat(run.Mirror?StoryRoute.ClassicMirror:MapManager.Enemy(run.step), run.seed, run.deck, run.hp, run.tickets,
-                       run.relic, run.shield, run.draw, run.ap, upgrade:run.upgrade, newspaper:run.cafe==3, charm:(run.sold&16)!=0);
+            new Combat(MapManager.Enemy(run.step), run.seed, run.deck, run.hp, run.tickets,
+                       run.relic, run.shield, run.draw, run.ap);
 
         public static Run Resolve(Run current, Combat fight)
         {
             var r = current.Copy();
             r.hp=fight.Hp;r.tickets=fight.Tickets;r.shield=r.ap=r.draw=0;
             if(r.trip!=null)r.trip=fight.Trip.Copy();
-            if(r.Mirror){
-                r.mirrorRounds=fight.Turn;
-                if(fight.Won){r.mirrorDone=true;r.phase="Map";}
-                return r;
-            }
-            if(r.step==0&&r.expanded&&fight.Won)r.stamps=3;
             r.rounds[r.trip!=null?r.step:fight.Enemy]=fight.Turn;
             if(!fight.Won) return r;
             if(r.trip!=null){

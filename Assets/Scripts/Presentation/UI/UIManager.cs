@@ -25,10 +25,10 @@ namespace RainPost
         public void RegisterMini<T>(Func<T,Action<bool>> create) where T : IMiniGame
             => panels.Add(typeof(T), model => create((T)model));
 
-        public UIManager(GameManager game, Texture2D[] cast)
+        public UIManager(GameManager game)
         {
             this.game = game;
-            pages = new PostViews(game,cast);
+            pages = new PostViews(game);
             overlayPanel = new OverlayPanel(pages);
             story=new StoryPanel(pages);
             var fight = new FightView(game,pages);
@@ -41,9 +41,6 @@ namespace RainPost
             Register(View.Map,()=>{if(game.run.trip==null)oldMap.Draw();else night.DrawMap();});
             Register(View.Station,night.Draw);
             Register(View.Fight, fight.DrawFight);
-            var stops=new ClassicPanel(pages);
-            Register(View.Flower, stops.Draw);
-            Register(View.Cafe, stops.Draw);
             Register(View.Event, new EventPanel(pages).Draw);
             Register(View.Choose, new RewardPanel(pages).Draw);
             Register(View.Relic, new RewardPanel(pages).Draw);

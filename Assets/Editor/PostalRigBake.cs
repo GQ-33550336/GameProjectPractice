@@ -6,11 +6,11 @@ using static UnityEngine.Mathf;
 // Geometry in original top-left canvas coordinates. The costumes have
 // different sleeve seams, wrist angles, letters and hidden skirt pleats.
 static class PostalRigBake {
-    const string Root="Assets/Resources/PostalRig/";
+    internal const string Root="Library/BaiBakeInputs/";
     [MenuItem("Rain Post/Bake menu rigs")]
     public static void Bake(){
         Directory.CreateDirectory(Root);
-        BakeSuit(false);
+
         BakeSuit(true);
         BakeLayer("rain",180,400,new int[]{
             310,455,321,449,335,448,347,453,357,464,361,480,356,515,406,523,

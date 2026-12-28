@@ -35,7 +35,7 @@ namespace RainPost {
             else if(Defensive(id))Guard(3);
             else HitEnemy(3);
         }
-        public bool IsMirror=>Enemy==StoryRoute.Mirror||Enemy==StoryRoute.ClassicMirror;
+        public bool IsMirror=>Enemy==StoryRoute.Mirror;
         public string Echo {get;private set;}="";
         int echoCard,echoAttack,echoShield;
         public string Forecast=>echoCard==0?"倒影会模仿本轮最后一张牌":

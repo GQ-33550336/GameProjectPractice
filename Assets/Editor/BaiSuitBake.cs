@@ -51,20 +51,22 @@ static class BaiSuitBake {
     static Color Mask(Color c,float d){c.a*=Clamp01(.5f+d);return c;}
     [MenuItem("Rain Post/Bake Bai costumes")]
     public static void Bake(){
+        PostalRigBake.Bake();
         foreach(var suit in BaiSuit.All)Export(suit);
         AssetDatabase.Refresh();
         Debug.Log("BAKED Bai costumes");
     }
-    public static void TestBuild(){Bake();DeliveryBuild.Smoke();}
+    public static void TestBuild(){BaiBake.Export();Bake();DeliveryBuild.Smoke();}
     static void Export(BaiSuit suit){
+        BeginLayout();
         string id=suit.name;
         Cut cut=Contours(id);
         string dir=id+"/";
         Directory.CreateDirectory("Assets/Resources/PostalRig/Bai/"+dir);
         var art=Load("Assets/Resources/CharacterVariants/baikan/baikan_"+id+"_standard.png");
-        var clean=Load("Assets/Resources/PostalRig/"+id+"_body.png");
+        var clean=Load(PostalRigBake.Root+id+"_body.png");
         var hand=new Texture2D(2,2);
-        hand.LoadImage(File.ReadAllBytes("Assets/Resources/PostalRig/"+id+"_hand.png"));
+        hand.LoadImage(File.ReadAllBytes(PostalRigBake.Root+id+"_hand.png"));
         var moving=hand.GetPixels32();
         Object.DestroyImmediate(hand);
         Color Art(int x,int y)=>Sample(art,x,y);
@@ -175,5 +177,6 @@ static class BaiSuitBake {
             Save(dir+"Reach",576,416,176,128,(x,y)=>Mask(Art(x,y),D(support,x,y)));
             Save(dir+"Parcel",688,256,288,240,(x,y)=>Mask(Art(x,y),D(parcel,x,y)));
         }
+        FinishLayout(dir);
     }
 }

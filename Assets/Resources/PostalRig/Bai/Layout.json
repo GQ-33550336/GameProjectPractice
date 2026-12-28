@@ -1,0 +1,74 @@
+{
+    "pieces": [
+        {
+            "name": "Hair",
+            "x": 512,
+            "y": 192,
+            "width": 512,
+            "height": 512
+        },
+        {
+            "name": "Hem",
+            "x": 0,
+            "y": 576,
+            "width": 1024,
+            "height": 960
+        },
+        {
+            "name": "Body",
+            "x": 0,
+            "y": 192,
+            "width": 768,
+            "height": 400
+        },
+        {
+            "name": "Head",
+            "x": 300,
+            "y": 4,
+            "width": 316,
+            "height": 296
+        },
+        {
+            "name": "Lock",
+            "x": 376,
+            "y": 208,
+            "width": 88,
+            "height": 120
+        },
+        {
+            "name": "Upper",
+            "x": 364,
+            "y": 396,
+            "width": 120,
+            "height": 136
+        },
+        {
+            "name": "Cuff",
+            "x": 356,
+            "y": 456,
+            "width": 100,
+            "height": 72
+        },
+        {
+            "name": "Palm",
+            "x": 340,
+            "y": 488,
+            "width": 116,
+            "height": 100
+        },
+        {
+            "name": "Letter",
+            "x": 256,
+            "y": 540,
+            "width": 232,
+            "height": 148
+        },
+        {
+            "name": "Thumb",
+            "x": 368,
+            "y": 532,
+            "width": 40,
+            "height": 60
+        }
+    ]
+}

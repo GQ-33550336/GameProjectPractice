@@ -51,12 +51,13 @@ namespace RainPost
         public override void Draw(){
             Shade(0,730,1600,170,Black,true,true);
             if(Btn(104,548,431,74,"新 的 游 戏","",1,true,28))game.Queue(game.StartRequested);
-            bool resume=game.available!=null;
+            bool resume=game.available!=null&&!game.available.expanded;
             Txt(106,641,428,50,"继续上一次的游戏",24,!resume?Muted:Hover(106,636,428,96)?Gold:Paper);
             if(resume){
                 Txt(106,693,428,35,Checkpoint(game.available),18,Jade);
                 if(Click(106,636,428,96))game.Queue(()=>game.Resume(game.available));
             }
+            if(game.available?.expanded==true)Txt(106,693,428,35,"旧路线已停用，原存档仍保留",18,Muted);
             if(game.loadError!="")Txt(115,704,540,76,game.broken?"存档无法读取。保存新进度时会先备份。":"读取失败，点击“新的游戏”重试。",19,Red,Left);
             if(Shortcut(1074,24,"drama","C",KeyCode.C))game.Open(Modal.Characters);
             if(Shortcut(1158,24,"package","B",KeyCode.B))game.Open(Modal.Bag);

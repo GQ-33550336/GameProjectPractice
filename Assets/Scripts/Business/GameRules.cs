@@ -8,8 +8,8 @@ namespace RainPost
         public static void Install(CardData[] cards, EnemyData[] enemies, RelicData[] relics, EventData[] events)
         {
             cards=cards.Concat(NightData.Mail()).Concat(ExtraCards.Build()).ToArray();
-            // Keep persisted V0.52 enemy IDs (3–9) stable. The classic mirror follows them.
-            enemies=enemies.Take(3).Concat(NightData.Monsters()).Concat(enemies.Skip(3)).ToArray();
+            // Keep persisted V0.52 enemy IDs (3–9) stable.
+            enemies=enemies.Take(3).Concat(NightData.Monsters()).ToArray();
             foreach (var card in cards)
                 foreach (var effect in card.effects) CardEffects.Validate(effect);
             foreach (var enemy in enemies)

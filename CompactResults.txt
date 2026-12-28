@@ -1,0 +1,48 @@
+Unity 2022.3 Windows x64 1280x720, smoke tests, temporary save database
+Lite PeakWorkingSet 520712192 Private 689152000
+Compact first run
+PeakWorkingSet 518574080 Private 661180416 Exit 0
+Compact final run
+PeakWorkingSet 509218816 Private 655134720 Exit 0
+Release bytes 489163795 -> 425209907
+Zip bytes 196399509 -> 181721021 CRC OK
+CharacterVariants 73 included + 18 archived
+Sampled 5 frames per outfit against TwoModesTest (first run)
+Original sample count 29625 mean channel diff 0.078 high diff 25
+gala sample count 29625 mean channel diff 0.064 high diff 19
+rain sample count 29625 mean channel diff 0.068 high diff 16
+xmas sample count 29625 mean channel diff 0.072 high diff 17
+sort sample count 29625 mean channel diff 0.074 high diff 13
+V052_COMBAT_POOL_OK
+REACTION_OK
+STRIKE_OK
+LAYERS_OK
+NIGHT_OK
+REGRESSION_OK
+RENAME_OK
+TITLE_OK
+GUIDE_OK
+NIGHT_SHOP_OK
+NIGHT_STOPS_OK
+NIGHT_ROUTE_OK
+STORY_SLOT_OK
+EMBER_OK
+FAN_OK
+EMBER_OK
+FAN_OK
+DIALOGUE_OK
+ROUTE_PREVIEW_OK
+MODES_SAVE_OK
+DELIVERY_OK frames 243
+MENU_RIG_OK Original 1280x720
+MENU_RIG_OK gala 1280x720
+MENU_RIG_OK rain 1280x720
+MENU_RIG_OK xmas 1280x720
+MENU_RIG_OK sort 1280x720
+WARDROBE_OK
+OFFICE_OK
+REMOVED_ROUTE_OK
+MUSIC_OK
+SMOKE_OK
+RAINPOST_TITLE_OK 0.52
+RAINPOST_OPENING_OK

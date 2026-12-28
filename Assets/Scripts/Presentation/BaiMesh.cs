@@ -73,11 +73,15 @@ namespace RainPost {
         }
         internal sealed class Layer {
             public readonly Texture2D texture;
+            public readonly string path;
             public readonly int columns,rows;
             public readonly Joint[] points;
-            public Layer(string name,int left,int top,Bone part,int step=12,BaiSuit suit=null){
-                texture=Ink.Tex("PostalRig/Bai/"+name);
-                if(!texture)return;
+            public Layer(BaiLayout layout,string name,Bone part,int step=12,BaiSuit suit=null){
+                path="PostalRig/Bai/"+name;
+                texture=Ink.Tex(path);
+                var offset=layout.Read(name,texture);
+                if(offset.width==0){texture=null;return;}
+                int left=offset.x,top=offset.y;
                 columns=CeilToInt(texture.width/(float)step);
                 rows=CeilToInt(texture.height/(float)step);
                 points=new Joint[(columns+1)*(rows+1)];
@@ -89,41 +93,50 @@ namespace RainPost {
         }
         readonly Layer[] layers;
         readonly Texture2D head;
+        readonly string headPath;
+        readonly Vector4 crop;
         public Texture2D Head=>head;
         readonly BaiSuit suit;
         public BaiSkeleton(BaiSuit profile=null){
             suit=profile;
             var dir=suit==null?"":suit.name+"/";
-            head=Ink.Tex("PostalRig/Bai/"+dir+"Head");
+            headPath="PostalRig/Bai/"+dir+"Head";
+            var file=Resources.Load<TextAsset>("PostalRig/Bai/"+dir+"Layout");
+            if(!file)return;
+            var layout=JsonUtility.FromJson<BaiLayout>(file.text);
+            head=Ink.Tex(headPath);
+            var origin=layout.Read(dir+"Head",head);
+            if(origin.width==0){head=null;return;}
+            crop=new Vector4(origin.x,origin.y,origin.width,origin.height);
             if(suit!=null){
                 var parts=new System.Collections.Generic.List<Layer>{
-                    new Layer(dir+"Hair",736,144,Bone.Hair,12,suit),
-                    new Layer(dir+"Hem",0,576,Bone.Hem,24,suit),
-                    new Layer(dir+"Body",0,144,Bone.Chest,16,suit),
-                    new Layer(dir+"Lock",320,176,Bone.Strand,6,suit),
-                    new Layer(dir+"Upper",176,336,Bone.Shoulder,4,suit),
-                    new Layer(dir+"Cuff",176,336,Bone.Elbow,4,suit),
-                    new Layer(dir+"Palm",176,336,Bone.Wrist,4,suit),
-                    new Layer(dir+"Letter",176,336,Bone.Paper,400,suit),
-                    new Layer(dir+"Thumb",176,336,Bone.Wrist,4,suit)
+                    new Layer(layout,dir+"Hair",Bone.Hair,12,suit),
+                    new Layer(layout,dir+"Hem",Bone.Hem,24,suit),
+                    new Layer(layout,dir+"Body",Bone.Chest,16,suit),
+                    new Layer(layout,dir+"Lock",Bone.Strand,6,suit),
+                    new Layer(layout,dir+"Upper",Bone.Shoulder,4,suit),
+                    new Layer(layout,dir+"Cuff",Bone.Elbow,4,suit),
+                    new Layer(layout,dir+"Palm",Bone.Wrist,4,suit),
+                    new Layer(layout,dir+"Letter",Bone.Paper,400,suit),
+                    new Layer(layout,dir+"Thumb",Bone.Wrist,4,suit)
                 };
                 if(suit.Sorting){
-                    parts.Add(new Layer(dir+"Reach",576,416,Bone.Reach,4,suit));
-                    parts.Add(new Layer(dir+"Parcel",688,256,Bone.Parcel,300,suit));
+                    parts.Add(new Layer(layout,dir+"Reach",Bone.Reach,4,suit));
+                    parts.Add(new Layer(layout,dir+"Parcel",Bone.Parcel,300,suit));
                 }
                 layers=parts.ToArray();
                 return;
             }
             layers=new Layer[]{
-            new Layer("Hair",512,192,Bone.Hair,16),
-            new Layer("Hem",0,576,Bone.Hem,24),
-            new Layer("Body",0,192,Bone.Chest,16),
-            new Layer("Lock",368,208,Bone.Strand,6),
-            new Layer("Upper",352,384,Bone.Shoulder,4),
-            new Layer("Cuff",352,448,Bone.Elbow,4),
-            new Layer("Palm",336,480,Bone.Wrist,4),
-            new Layer("Letter",248,536,Bone.Paper,256),
-            new Layer("Thumb",368,528,Bone.Wrist,64)
+            new Layer(layout,"Hair",Bone.Hair,16),
+            new Layer(layout,"Hem",Bone.Hem,24),
+            new Layer(layout,"Body",Bone.Chest,16),
+            new Layer(layout,"Lock",Bone.Strand,6),
+            new Layer(layout,"Upper",Bone.Shoulder,4),
+            new Layer(layout,"Cuff",Bone.Elbow,4),
+            new Layer(layout,"Palm",Bone.Wrist,4),
+            new Layer(layout,"Letter",Bone.Paper,256),
+            new Layer(layout,"Thumb",Bone.Wrist,64)
             };
         }
         readonly Matrix4x4[] world=new Matrix4x4[(int)Bone.Parcel+1];
@@ -172,12 +185,16 @@ namespace RainPost {
             Rotate(Bone.Paper,Bone.Wrist,389,560,-6*Lift(age-.15f)+.45f*Sin(1.3f*t));
         }
         public void Draw(Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 face){
+            Ink.KeepArt(headPath);
             foreach(var layer in layers){
+                Ink.KeepArt(layer.path);
                 Ink.Node<BaiMesh>(rect,Ink.Fade(Color.white,alpha)).Bind(layer,world);
                 if(layer==layers[2]){
-                    var r=rect;
-                    r.center=rect.position+(Vector2)world[(int)Bone.Neck].MultiplyPoint3x4(new Vector3(512,768))*(rect.width/1024);
-                    Ink.MenuBody(head,r,alpha,neck,left,right,mouth,new Vector4(suit?.name=="xmas"?2:1,0,0,0),face,tilt);
+                    float scale=rect.width/1024;
+                    var r=new Rect(0,0,crop.z*scale,crop.w*scale);
+                    var pivot=new Vector3(crop.x+crop.z*.5f,crop.y+crop.w*.5f);
+                    r.center=rect.position+(Vector2)world[(int)Bone.Neck].MultiplyPoint3x4(pivot)*scale;
+                    Ink.MenuBody(head,r,alpha,neck,left,right,mouth,new Vector4(suit?.name=="xmas"?2:1,0,0,0),face,crop,tilt);
                 }
             }
         }

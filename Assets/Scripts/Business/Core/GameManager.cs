@@ -127,13 +127,6 @@ namespace RainPost {
             if(loadError!=""&&!broken){Home();return;}
             UI.SetOverlay(Modal.Modes);
         }
-        public void StartClassic(){
-            if(Running)return;
-            int seed=Guid.NewGuid().GetHashCode()&int.MaxValue;
-            PendingSave=true;
-            Resume(new Run{expanded=true,seed=seed,ev=new Random(seed^183).Next(Catalog.Events.Count)});
-            Sfx("open");
-        }
         public void StartMode(RunMode mode){
             if(Running||!NightRoute.CanStart(mode,ChallengeUnlocked))return;
             var r=NightRoute.Start(Guid.NewGuid().GetHashCode()&int.MaxValue,mode,ChallengeUnlocked);
@@ -153,7 +146,7 @@ namespace RainPost {
         }
 #endif
         public void Resume(Run r){
-            if(r==null||r.trip?.mode==RunMode.Challenge&&!ChallengeUnlocked)return;
+            if(r==null||r.expanded||r.trip?.mode==RunMode.Challenge&&!ChallengeUnlocked)return;
             NightRoute.ExtendChallenge(r);
             if(r.trip!=null)r.trip.collection=Collection;
             clock.ClearResult();

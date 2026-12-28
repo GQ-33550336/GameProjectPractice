@@ -1,0 +1,74 @@
+{
+    "pieces": [
+        {
+            "name": "xmas/Head",
+            "x": 216,
+            "y": 4,
+            "width": 388,
+            "height": 292
+        },
+        {
+            "name": "xmas/Lock",
+            "x": 376,
+            "y": 208,
+            "width": 96,
+            "height": 132
+        },
+        {
+            "name": "xmas/Hair",
+            "x": 736,
+            "y": 144,
+            "width": 288,
+            "height": 624
+        },
+        {
+            "name": "xmas/Hem",
+            "x": 0,
+            "y": 576,
+            "width": 1024,
+            "height": 960
+        },
+        {
+            "name": "xmas/Body",
+            "x": 0,
+            "y": 144,
+            "width": 752,
+            "height": 448
+        },
+        {
+            "name": "xmas/Upper",
+            "x": 308,
+            "y": 404,
+            "width": 128,
+            "height": 180
+        },
+        {
+            "name": "xmas/Cuff",
+            "x": 300,
+            "y": 528,
+            "width": 88,
+            "height": 48
+        },
+        {
+            "name": "xmas/Palm",
+            "x": 284,
+            "y": 540,
+            "width": 104,
+            "height": 76
+        },
+        {
+            "name": "xmas/Letter",
+            "x": 208,
+            "y": 580,
+            "width": 220,
+            "height": 140
+        },
+        {
+            "name": "xmas/Thumb",
+            "x": 316,
+            "y": 568,
+            "width": 36,
+            "height": 60
+        }
+    ]
+}

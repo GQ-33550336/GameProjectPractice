@@ -6,31 +6,31 @@ namespace RainPost {
     internal GameManager Game => game;
     internal PagePresenter Actions { get; }
     readonly GameManager game;
-    readonly Texture2D[] cast;
+    readonly Texture2D[] cast=new Texture2D[3];
     static readonly string[] Names={"baikan","xiami","yayoi"};
     internal Texture2D Variant(int who,int id,string pose="standard"){
         string name=Names[who],style=id<0?"original":NightData.Costumes[id];
         string root="CharacterVariants/"+name+"/"+name+"_"+style+"_";
-        return Tex(root+pose)??(pose=="expr_relieved"?Tex(root+"expr_gentle"):null)??Tex(root+"standard")??cast[who];
+        return Tex(root+pose)??(pose=="expr_relieved"?Tex(root+"expr_gentle"):null)??Tex(root+"standard")??(cast[who]=Tex("PortraitFallback/"+NightData.Partners[who]));
     }
     internal Texture2D Skin(int id)=>Variant(id%3,id);
     internal Texture2D Art(int who,string pose="standard")=>Variant(who,game.Collection.Equipped(who),pose);
     internal readonly PortraitDirector portraits;
-    public PostViews(GameManager game, Texture2D[] cast){
+    public PostViews(GameManager game){
         this.game=game;
         Actions=new PagePresenter(game);
-        this.cast=cast;
         portraits=new PortraitDirector(game);
 
     }
-    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.ClassicMirror?Tex("Art/RainEcho"):enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
+    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
-        if(cast==null||who>=cast.Length)return;
+        if(who<0||who>=cast.Length)return;
         if(game.view==View.Home&&who==0&&fraction==1){
             portraits.Menu.Draw(game.Collection.Equipped(0),this,x,y,w,alpha);
             return;
         }
         var art=Art(who);
+        if(!art)return;
         var rect=new Rect(x,y,w,w*art.height/art.width*fraction);
         if(art==cast[who]){
             // Only the original has the facial landmarks used by PortraitPose.
@@ -45,17 +45,17 @@ namespace RainPost {
         bool main=game.view==View.Home||game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        string scene=game.view==View.Station&&game.run.trip.stop==Stop.Shop?"Shop":main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
-            fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
-            map&&game.run.step>=3?"Rail":"City";
-        string path=Tex("LocalArt/"+scene)?"LocalArt/"+scene:"Art/"+scene;
         if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.SideRules||game.view==View.Letter)){
             Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
         }else{
-        if(scene=="Shop"&&Tex("LocalArt/Shop"))
-            ImageUV(new Rect(0,0,1600,900),Tex(path),new Rect(0,.134f,1,.844f),Color.white);
-        else Photo(path,0,0,1600,900,Color.white);
-        Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
+            string scene=main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
+                fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
+                map&&game.run.step>=3?"Rail":"City";
+            var local=Tex("LocalArt/"+scene);
+            if(scene=="Shop"&&local)
+                ImageUV(new Rect(0,0,1600,900),local,new Rect(0,.134f,1,.844f),Color.white);
+            else Photo((local?"LocalArt/":"Art/")+scene,0,0,1600,900,Color.white);
+            Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
         }
         Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);

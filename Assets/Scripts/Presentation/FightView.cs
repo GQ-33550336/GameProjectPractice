@@ -86,9 +86,7 @@ namespace RainPost {
         if(machine)offset.y+=Mathf.Sin(game.now*2.7f)*5;
         var center=new Vector2(800,machine?365:f.Enemy>=3?370:112+height*.5f)+offset;
         var rect=new Rect(center.x-width*.5f,center.y-height*.5f,width,height);
-        if(f.Enemy==StoryRoute.ClassicMirror){
-            DrawClassicMirror(center,zoom);
-        }else if(f.Enemy==StoryRoute.Mirror){
+        if(f.Enemy==StoryRoute.Mirror){
             // Mirror the equipped companion without changing the aspect ratio.
             var image=pages.EnemyArt(f.Enemy);
             float h=895*zoom,w=h*image.width/image.height;
@@ -198,7 +196,6 @@ namespace RainPost {
         for(int i=0;i<Mathf.Min(f.Ap,7);i++)Star(235+i*23,259,9,Gold);
         Txt(56,291,364,47,"抽牌 "+f.DrawCount+"    弃牌 "+f.DiscardCount+(f.Protected?"    黑信免伤":""),19,Muted,Left);
         Line(55,363,395,363,1,Fade(Gold,.54f));
-        if(f.Enemy==StoryRoute.ClassicMirror)ClassicForecast(f);
         if(Shortcut(1316,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
         if(Shortcut(1406,14,"info","F1",KeyCode.F1))game.Open(Modal.Rules);
         if(battle.Strike!=null)return;

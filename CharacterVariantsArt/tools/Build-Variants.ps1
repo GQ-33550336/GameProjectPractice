@@ -1,6 +1,6 @@
 param(
     [string]$PackRoot = (Split-Path -Parent $PSScriptRoot),
-    [string]$UnityProjectRoot = "C:\Users\余树锵\Doubao\chats\2026-12-24\new-chat\GameProjectPractice-src\GameProjectPractice-main"
+    [string]$UnityProjectRoot = (Split-Path -Parent $PackRoot)
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,7 +9,7 @@ Add-Type -AssemblyName System.Drawing
 $cutDir = Join-Path $PackRoot "02_透明立绘"
 $unityRoot = Join-Path $PackRoot "UnityAssets\Resources\CharacterVariants"
 $repoResRoot = Join-Path $UnityProjectRoot "Assets\Resources\CharacterVariants"
-$templateMeta = "C:\Users\余树锵\Doubao\chats\2026-12-24\new-chat\GameProjectPractice-src\GameProjectPractice-main\Assets\Art\Characters\Portraits\白栞.png.meta"
+$templateMeta = Join-Path $repoResRoot '..\PortraitFallback\白栞.png.meta'
 New-Item -ItemType Directory -Force -Path $unityRoot | Out-Null
 
 if (-not ("AllCharacterImageProcessor" -as [type])) {
@@ -118,7 +118,14 @@ if($xmas.Count){
 
 # 合并复制到 Unity 工程并生成目录 meta
 New-Item -ItemType Directory -Force -Path $repoResRoot | Out-Null
-Copy-Item -Path (Join-Path $unityRoot "*") -Destination $repoResRoot -Recurse -Force
+Get-ChildItem -LiteralPath $unityRoot -Recurse -File | ForEach-Object {
+    $relative = $_.FullName.Substring($unityRoot.Length + 1)
+    $target = Join-Path $repoResRoot $relative
+    $reserve = Join-Path $PackRoot "Reserve" $relative
+    if(Test-Path -LiteralPath $reserve){ $target = $reserve }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+    Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+}
 New-FolderMeta $repoResRoot
 Get-ChildItem -LiteralPath $repoResRoot -Directory | ForEach-Object { New-FolderMeta $_.FullName }
 

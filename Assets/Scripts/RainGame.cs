@@ -3,10 +3,9 @@ using UnityEngine;
 
 namespace RainPost
 {
-    // Scene composition root. Keep the original script GUID and cast references.
+    // Scene composition root.
     public partial class RainGame : MonoBehaviour
     {
-        public Texture2D[] cast;
         GameManager game;
         UIManager ui;
         PostAudio sound;
@@ -42,7 +41,7 @@ namespace RainPost
 #endif
             Ink.Setup(transform);
             Ink.Cue = sound.Play;
-            ui = new UIManager(game,cast);
+            ui = new UIManager(game);
             if(!Application.isEditor)Application.wantsToQuit+=ConfirmClose;
             StartTests();
             if(verify)StartCoroutine(VerifyLaunch());
