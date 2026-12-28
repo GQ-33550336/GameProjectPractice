@@ -85,6 +85,14 @@ public static class DeliveryBuild {
         if(string.IsNullOrEmpty(dir)) dir="Build/Windows";
         Directory.CreateDirectory(dir);
         CheckArt();
+        foreach(string name in new[]{"Theme","Map","Battle","Elite","Florist","Cafe","Boss","Draw","Ending"}){
+            var clip=Resources.Load<AudioClip>("Music/"+name);
+            bool draw=name=="Draw";
+            if(!clip || clip.channels!=2 || (draw ? Mathf.Abs(clip.length-6.7f)>.05f :
+                clip.loadType!=AudioClipLoadType.Streaming || clip.length<40f))
+                throw new Exception("Check soundtrack import: "+name);
+            Debug.Log($"RAIN_MUSIC_OK {name} {clip.length:F2}s");
+        }
         if(smoke)CheckStoryTextures();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=Path.Combine(dir,smoke?"RainPost.exe":"雨停前.exe"),target=BuildTarget.StandaloneWindows64,extraScriptingDefines=smoke?new[]{"RAINPOST_TESTS"}:new string[0]});
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());

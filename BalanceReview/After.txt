@@ -1,0 +1,78 @@
+﻿3 0 win 100.0% hp 36.2 turns 2.6
+3 6 win 100.0% hp 36.0 turns 2.2
+3 8 win 100.0% hp 36.3 turns 3.3
+3 26 win 100.0% hp 36.0 turns 2.4
+3 27 win 100.0% hp 36.1 turns 3.0
+3 28 win 100.0% hp 36.1 turns 2.6
+3 29 win 100.0% hp 36.0 turns 2.6
+3 30 win 100.0% hp 36.2 turns 3.2
+3 2728 win 100.0% hp 36.0 turns 2.3
+0 0 win 100.0% hp 38.0 turns 3.2
+0 6 win 100.0% hp 36.9 turns 3.0
+0 8 win 100.0% hp 38.8 turns 3.8
+0 26 win 100.0% hp 36.7 turns 2.8
+0 27 win 100.0% hp 36.5 turns 3.0
+0 28 win 100.0% hp 36.9 turns 3.1
+0 29 win 100.0% hp 38.1 turns 2.9
+0 30 win 100.0% hp 37.9 turns 3.4
+0 2728 win 100.0% hp 35.9 turns 2.7
+1 0 win 94.8% hp 15.0 turns 5.8
+1 6 win 98.0% hp 19.1 turns 5.1
+1 8 win 93.0% hp 16.8 turns 7.3
+1 26 win 99.5% hp 21.0 turns 4.7
+1 27 win 100.0% hp 20.5 turns 4.8
+1 28 win 96.3% hp 16.4 turns 5.5
+1 29 win 99.5% hp 23.3 turns 5.4
+1 30 win 98.5% hp 20.4 turns 5.0
+1 2728 win 100.0% hp 20.7 turns 4.2
+9 0 win 100.0% hp 33.0 turns 5.4
+9 6 win 100.0% hp 28.1 turns 4.5
+9 8 win 100.0% hp 35.9 turns 7.3
+9 26 win 100.0% hp 32.5 turns 4.2
+9 27 win 100.0% hp 31.8 turns 4.5
+9 28 win 100.0% hp 30.7 turns 4.9
+9 29 win 100.0% hp 35.0 turns 4.6
+9 30 win 100.0% hp 32.3 turns 4.5
+9 2728 win 100.0% hp 30.6 turns 3.8
+2 0 win 95.3% hp 14.3 turns 9.8
+2 6 win 93.5% hp 12.7 turns 8.1
+2 8 win 99.8% hp 24.4 turns 12.8
+2 26 win 98.5% hp 15.7 turns 6.9
+2 27 win 99.3% hp 17.8 turns 6.6
+T1 hp35 enemy66+0 atk11 黑色信封　晴天明信片　星光邮票 3 号没有晴天明信片 hand 防水包装,血偿回执,加急投递,加急投递,补寄
+  1 黑色信封 · 对手受 8 点伤害
+  end hp35+10 enemy52 ap0 加急投递 · 造成 6 点伤害
+T2 hp34 enemy52+6 atk9 黑色信封　晴天明信片　星光邮票 3 号没有晴天明信片 hand 加急投递,加急投递,拒绝签收,透视邮戳,防水包装
+  1 晴天明信片 · 自己恢复 6 点生命
+  end hp40+7 enemy52 ap0 加急投递 · 造成 6 点伤害
+T3 hp38 enemy52+0 atk16 黑色信封　晴天明信片　星光邮票 3 号没有晴天明信片 hand 防水包装,加急投递,拒绝签收,防水包装,透视邮戳
+  1 黑色信封 · 对手受 8 点伤害
+  end hp38+12 enemy44 ap0 防水包装 · 护盾 +5
+T4 hp34 enemy44+0 atk11 黑色信封　晴天明信片　星光邮票 1 号没有晴天明信片 hand 血偿回执,加急投递,防水包装,加急投递,加急投递
+  1 星光邮票 · 对手本轮攻击 +4
+  end hp34+5 enemy32 ap0 加急投递 · 造成 6 点伤害
+T5 hp24 enemy32+6 atk11 黑色信封　遗失的雨伞　星光邮票 1 号没有黑色信封 hand 防水包装,透视邮戳,拒绝签收,加急投递,防水包装
+  2 星光邮票 · 本轮行动力 +1
+  end hp24+12 enemy32 ap0 加急投递 · 造成 6 点伤害
+T6 hp24 enemy32+0 atk18 黑色信封 ×2　星光邮票 ×1 3 号没有黑色信封 hand 加急投递,血偿回执,加急投递,防水包装,加急投递
+  1 黑色信封 · 对手受 8 点伤害
+  end hp24+5 enemy12 ap0 加急投递 · 造成 6 点伤害
+T7 hp11 enemy12+0 atk13 黑色信封　遗失的雨伞　星光邮票 3 号没有黑色信封 hand 拒绝签收,加急投递,防水包装,加急投递,防水包装
+  1 遗失的雨伞 · 立即获得 7 点护盾
+  end hp11+15 enemy6 ap0 加急投递 · 造成 6 点伤害
+T8 hp11 enemy6+6 atk11 黑色信封 ×2　星光邮票 ×1 3 号没有黑色信封 hand 加急投递,防水包装,加急投递,透视邮戳,血偿回执
+  1 黑色信封 · 对手受 8 点伤害
+  end hp11+0 enemy0 ap2 加急投递 · 造成 4 点伤害
+2 28 win 88.3% hp 10.6 turns 8.6
+2 29 win 100.0% hp 24.2 turns 8.0
+2 30 win 98.5% hp 16.8 turns 7.6
+2 2728 win 97.3% hp 15.6 turns 5.9
+8 0 win 1.3% hp 0.0 turns 11.6
+8 6 win 1.8% hp 0.1 turns 9.9
+8 8 win 10.8% hp 0.7 turns 15.7
+8 26 win 3.8% hp 0.2 turns 9.0
+8 27 win 46.8% hp 4.0 turns 8.7
+8 28 win 0.8% hp 0.0 turns 10.4
+8 29 win 24.5% hp 1.8 turns 11.5
+8 30 win 7.8% hp 0.4 turns 10.2
+8 2728 win 10.0% hp 0.5 turns 7.7

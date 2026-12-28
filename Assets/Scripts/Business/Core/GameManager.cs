@@ -6,7 +6,6 @@ namespace RainPost {
     {
         public void Play(string cue);
         public void SetMuted(bool value);
-        public void Tick(float dt, bool ending, bool paused);
     }
 
     public sealed partial class GameManager
@@ -275,7 +274,6 @@ namespace RainPost {
         }
         public void Tick(float dt, bool escape, bool mute, int move, int button, bool cancel, bool endTurn)
         {
-            sound.Tick(dt,view==View.End&&run.win,modal!=Modal.None);
             if(queued!=null){var a=queued;queued=null;a();return;}
             if(escape){Escape();return;}
             if(mute)ToggleMute();

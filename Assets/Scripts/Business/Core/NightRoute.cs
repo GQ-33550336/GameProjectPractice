@@ -84,6 +84,7 @@ namespace RainPost {
             var r=current.Copy();var j=r.trip;
             j.path[r.step]=col;j.stop=Kind(r,r.step,col);
             j.sold=j.revisionShop=j.earned=0;j.herbsSold=false;
+            if(j.stop==Stop.Shop)Market.Restock(r);
             j.enemy=Enemy(r,r.step,col);
             var rng=new Random(Seed(r,r.step)+col);
             j.variant=rng.Next(3);
@@ -120,11 +121,21 @@ namespace RainPost {
         public const int Herbs=-2,FlowerCharm=-3,BoostStart=10000;
         public const int HerbsPrice=20,CharmPrice=60;
         // Positive codes are items (offset by one), negative codes are cards.
+        // Snapshot ownership only when rolling a shelf. A purchase must not
+        // move unsold items. Old saves default to the original unfiltered roll.
+        internal static void Restock(Run r){
+            var j=r.trip;
+            j.sold=0;
+            j.ownedAtRestock=0;
+            foreach(int id in j.charms)j.ownedAtRestock|=1<<(id-8);
+        }
         public static int[] Stock(Run r){
             var rng=new Random(NightRoute.Seed(r,r.step)+r.trip.revisionShop*501);
-            return Enumerable.Range(1,8).OrderBy(i=>rng.Next()).Take(3)
-                .Concat(Enumerable.Range(9,7).OrderBy(i=>rng.Next()).Take(2))
-                .Concat(Catalog.Rewards.OrderBy(i=>rng.Next()).Take(3).Select(i=>-i)).ToArray();
+            var supply=Enumerable.Range(1,8).OrderBy(i=>rng.Next()).Take(3).ToArray();
+            var relics=Enumerable.Range(9,7).OrderBy(i=>rng.Next())
+                .Where(i=>(r.trip.ownedAtRestock&(1<<(i-9)))==0).Take(2).ToArray();
+            var cards=Catalog.Rewards.OrderBy(i=>rng.Next()).Take(5-relics.Length).Select(i=>-i);
+            return supply.Concat(relics).Concat(cards).ToArray();
         }
         public static string Title(int code)=>code<0?Combat.Name(-code):NightData.Names[code-1];
         public static string Detail(int code)=>code<0?Combat.Desc(-code):NightData.Effects[code-1];
@@ -138,6 +149,9 @@ namespace RainPost {
             for(int n=0;n<boosted.Count;n++)if(boosted[n]>i)boosted[n]--;
             return true;
         }
+        public static int HealGain(Run r,int amount)=>Math.Max(0,Math.Min(amount,r.trip.max-r.hp));
+        public static int TicketGain(Run r)=>Math.Max(0,Math.Min(2,3-r.tickets));
+        public static int RefreshPrice(Run r)=>15+r.trip.revisionShop*5;
         public static bool Buy(Run r,int slot){
             var j=r.trip;
             if(slot==Herbs){
@@ -149,9 +163,9 @@ namespace RainPost {
                 j.money-=CharmPrice;j.flowerCharm=true;return true;
             }
             if(slot==8){
-                int fee=15+j.revisionShop*5;
+                int fee=RefreshPrice(r);
                 if(j.money<fee)return false;
-                j.money-=fee;j.revisionShop++;j.sold=0;return true;
+                j.money-=fee;j.revisionShop++;Restock(r);return true;
             }
             if(slot==9){
                 if(j.money<35||r.hp>=j.max)return false;
@@ -177,16 +191,37 @@ namespace RainPost {
         public static int RestHp(Run r)=>(int)Math.Ceiling(r.trip.max*.30)+(r.trip.charms.Contains(14)?10:0);
         public static string[] Options(Run r){
             var j=r.trip;
-            if(j.stop==Stop.Gift)return new[]{"星邮币 +"+(40+10*j.variant),"生命上限及生命 +5",j.variant==0?"恢复 10 点生命":j.variant==1?"查验券 +2":"神秘遗物 · 全部拥有时获得奖励牌"};
+            string prize=j.charms.Distinct().Count()>=7?"随机奖励牌":"随机未拥有的遗物";
+            if(j.stop==Stop.Gift)return new[]{"星邮币 +"+(40+10*j.variant),"生命上限及生命 +5",
+                j.variant==0?(r.hp>=j.max?"生命已满":"恢复 "+HealGain(r,10)+" 点生命"):
+                j.variant==1?(r.tickets>=3?"查验券已满":"查验券 +"+TicketGain(r)):prize};
             if(j.variant==0)return new[]{"打开包裹    星邮币 +80，获得诅咒","消耗一张查验券    星邮币 +35","绕开包裹"};
-            if(j.variant==1)return new[]{"支付 50 星邮币    随机遗物","获得诅咒    随机遗物","离开"};
+            if(j.variant==1)return new[]{"支付 50 星邮币    "+prize,"获得诅咒    "+prize,"离开"};
             return new[]{"下一战对手生命 +20%    胜利额外获得 60 星邮币","放弃订单"};
+        }
+        public static string Blocked(Run r,int slot){
+            var j=r.trip;
+            if(j.stop==Stop.Gift&&slot==2){
+                if(j.variant==0&&HealGain(r,10)==0)return "生命已满";
+                if(j.variant==1&&TicketGain(r)==0)return "查验券已满";
+            }
+            if(j.stop==Stop.Event){
+                if(j.variant==0&&slot==1&&r.tickets==0)return "缺少查验券";
+                if(j.variant==1&&slot==0&&j.money<50)return "星邮币不足";
+                if(j.variant==2&&slot==0&&j.bonus!=0)return "已有加急订单";
+            }
+            if(j.stop==Stop.Phone){
+                if(slot==0&&HealGain(r,RestHp(r))==0)return "生命已满";
+                if(slot==2&&TicketGain(r)==0)return "查验券已满";
+            }
+            return null;
         }
         public static bool Act(Run r,int slot){
             var j=r.trip;
             if(r.phase!="Inside"||NightRoute.Screen(j.stop)!=View.Station)return false;
             if(slot==-1){NightRoute.Advance(r);return true;}
             if(j.stop==Stop.Shop)return Buy(r,slot);
+            if(Blocked(r,slot)!=null)return false;
             var rng=new Random(NightRoute.Seed(r,r.step));
             void Prize(){
                 var pool=Enumerable.Range(8,7).Except(j.charms).ToArray();
@@ -218,12 +253,12 @@ namespace RainPost {
                 else Prize();
             }else if(j.variant==0){
                 if(slot==0){NightRoute.Payout(r,80);r.deck.Add(rng.Next(21,26));}
-                if(slot==1){if(r.tickets==0)return false;r.tickets--;NightRoute.Payout(r,35);}
+                if(slot==1){r.tickets--;NightRoute.Payout(r,35);}
             }else if(j.variant==1&&slot<2){
-                if(slot==0){if(j.money<50)return false;j.money-=50;}
+                if(slot==0)j.money-=50;
                 else r.deck.Add(rng.Next(21,26));
                 Prize();
-            }else if(j.variant==2&&slot==0){if(j.bonus!=0)return false;j.bonus=60;}
+            }else if(j.variant==2&&slot==0)j.bonus=60;
             NightRoute.Advance(r);return true;
         }
     }

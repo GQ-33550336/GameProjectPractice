@@ -13,6 +13,7 @@ namespace RainPost
         readonly StoryPanel story;
         readonly NightPanel night;
         public bool Reading=>story.Reading;
+        public bool DeliveryMusic=>overlayPanel.DeliveryMusic;
         readonly Dictionary<View,Action> screens = new Dictionary<View,Action>();
         readonly Dictionary<Type, Func<IMiniGame,Action<bool>>> panels = new Dictionary<Type, Func<IMiniGame,Action<bool>>>();
         Action<bool> mini;

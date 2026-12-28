@@ -1,0 +1,66 @@
+[第 1 局]
+PUBLIC_PLAY 暴走垃圾桶 T1 hp=50 parcel=2 self=False enemy=12 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T2 hp=50 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 夏弥 T1 hp=50 parcel=1 self=True enemy=26 loss=0
+PUBLIC_PLAY 夏弥 T2 hp=50 parcel=1 self=True enemy=20 loss=0
+PUBLIC_PLAY 夏弥 T3 hp=50 parcel=1 self=True enemy=11 loss=2
+PUBLIC_PLAY 夏弥 T4 hp=48 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 失控验票机 T1 hp=53 parcel=1 self=False enemy=38 loss=0
+PUBLIC_PLAY 失控验票机 T2 hp=53 parcel=1 self=False enemy=26 loss=9
+PUBLIC_PLAY 失控验票机 T3 hp=44 parcel=1 self=False enemy=15 loss=9
+PUBLIC_PLAY 失控验票机 T4 hp=35 parcel=1 self=False enemy=6 loss=0
+PUBLIC_PLAY 失控验票机 T5 hp=35 parcel=1 self=True enemy=4 loss=7
+PUBLIC_PLAY 倒影街区 T1 hp=28 parcel=1 self=False enemy=28 loss=0
+PUBLIC_PLAY 倒影街区 T2 hp=28 parcel=1 self=False enemy=11 loss=0
+PUBLIC_PLAY 倒影街区 T3 hp=28 parcel=1 self=True enemy=10 loss=4
+PUBLIC_PLAY 弥生 T1 hp=41 parcel=1 self=True enemy=54 loss=2
+PUBLIC_PLAY 弥生 T2 hp=39 parcel=1 self=True enemy=48 loss=0
+PUBLIC_PLAY 弥生 T3 hp=45 parcel=1 self=False enemy=35 loss=12
+PUBLIC_PLAY 弥生 T4 hp=33 parcel=1 self=False enemy=14 loss=0
+PUBLIC_PLAY 弥生 T5 hp=33 parcel=1 self=False enemy=0 loss=0
+PUBLIC_ROUTE_OK Letter hp=33
+[第 2 局]
+PUBLIC_PLAY 暴走垃圾桶 T1 hp=50 parcel=2 self=False enemy=12 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T2 hp=50 parcel=1 self=True enemy=12 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T3 hp=50 parcel=2 self=False enemy=0 loss=0
+PUBLIC_PLAY 夏弥 T1 hp=50 parcel=2 self=True enemy=26 loss=0
+PUBLIC_PLAY 夏弥 T2 hp=50 parcel=1 self=False enemy=12 loss=0
+PUBLIC_PLAY 夏弥 T3 hp=50 parcel=1 self=True enemy=0 loss=0
+PUBLIC_PLAY 失控验票机 T1 hp=55 parcel=2 self=True enemy=46 loss=0
+PUBLIC_PLAY 失控验票机 T2 hp=55 parcel=1 self=True enemy=34 loss=0
+PUBLIC_PLAY 失控验票机 T3 hp=55 parcel=1 self=False enemy=32 loss=0
+PUBLIC_PLAY 失控验票机 T4 hp=55 parcel=1 self=True enemy=20 loss=0
+PUBLIC_PLAY 失控验票机 T5 hp=55 parcel=1 self=False enemy=6 loss=14
+PUBLIC_PLAY 失控验票机 T6 hp=41 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 倒影街区 T1 hp=41 parcel=1 self=False enemy=34 loss=0
+PUBLIC_PLAY 倒影街区 T2 hp=41 parcel=1 self=False enemy=14 loss=0
+PUBLIC_PLAY 倒影街区 T3 hp=41 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 弥生 T1 hp=55 parcel=2 self=False enemy=46 loss=4
+PUBLIC_PLAY 弥生 T2 hp=51 parcel=1 self=False enemy=47 loss=0
+PUBLIC_PLAY 弥生 T3 hp=51 parcel=1 self=True enemy=38 loss=0
+PUBLIC_PLAY 弥生 T4 hp=55 parcel=2 self=False enemy=29 loss=0
+PUBLIC_PLAY 弥生 T5 hp=55 parcel=2 self=False enemy=21 loss=0
+PUBLIC_PLAY 弥生 T6 hp=55 parcel=1 self=False enemy=0 loss=0
+PUBLIC_ROUTE_OK Letter hp=55
+[第 3 局]
+PUBLIC_PLAY 暴走垃圾桶 T1 hp=50 parcel=2 self=False enemy=12 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T2 hp=50 parcel=2 self=True enemy=12 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T3 hp=50 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 夏弥 T1 hp=50 parcel=1 self=False enemy=18 loss=0
+PUBLIC_PLAY 夏弥 T2 hp=50 parcel=1 self=True enemy=6 loss=0
+PUBLIC_PLAY 夏弥 T3 hp=50 parcel=1 self=True enemy=0 loss=0
+PUBLIC_PLAY 失控验票机 T1 hp=55 parcel=2 self=False enemy=44 loss=0
+PUBLIC_PLAY 失控验票机 T2 hp=55 parcel=1 self=False enemy=12 loss=12
+PUBLIC_PLAY 失控验票机 T3 hp=43 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 倒影街区 T1 hp=43 parcel=1 self=False enemy=28 loss=0
+PUBLIC_PLAY 倒影街区 T2 hp=43 parcel=1 self=False enemy=28 loss=0
+PUBLIC_PLAY 倒影街区 T3 hp=43 parcel=1 self=True enemy=21 loss=0
+PUBLIC_PLAY 倒影街区 T4 hp=43 parcel=1 self=False enemy=15 loss=0
+PUBLIC_PLAY 倒影街区 T5 hp=43 parcel=1 self=True enemy=0 loss=0
+PUBLIC_PLAY 弥生 T1 hp=55 parcel=1 self=True enemy=66 loss=0
+PUBLIC_PLAY 弥生 T2 hp=55 parcel=1 self=False enemy=54 loss=9
+PUBLIC_PLAY 弥生 T3 hp=46 parcel=1 self=True enemy=48 loss=2
+PUBLIC_PLAY 弥生 T4 hp=44 parcel=1 self=False enemy=30 loss=4
+PUBLIC_PLAY 弥生 T5 hp=40 parcel=1 self=False enemy=14 loss=0
+PUBLIC_PLAY 弥生 T6 hp=40 parcel=1 self=True enemy=0 loss=0
+PUBLIC_ROUTE_OK Letter hp=40

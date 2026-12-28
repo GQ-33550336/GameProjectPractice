@@ -77,7 +77,9 @@ namespace RainPost {
             if(soften){
                 if(!background)background=new RenderTexture(640,360,0);
                 if(lastScene!=art||!background.IsCreated()){
-                    Graphics.Blit(art,background);
+                    var previous=RenderTexture.active;
+                    try{Graphics.Blit(art,background);}
+                    finally{RenderTexture.active=previous;}
                     lastScene=art;
                 }
                 image=background;
@@ -108,6 +110,8 @@ namespace RainPost {
             mirrorMaterial=null;
             if(poseMaterial)UnityEngine.Object.Destroy(poseMaterial);
             poseMaterial=null;currentPose=-1;
+            if(menuBody)UnityEngine.Object.Destroy(menuBody);
+            menuBody=null;
             shapes.Clear();
             pool.Clear();
             order.Clear();
@@ -170,7 +174,7 @@ namespace RainPost {
         }
 
         // Reuse the same UGUI nodes on stable screens. Preserve stacking on layout changes.
-        static T Node<T>(Rect r,Color color,float angle=0) where T:Graphic
+        internal static T Node<T>(Rect r,Color color,float angle=0) where T:Graphic
         {
             T item=cursor<order.Count ? order[cursor] as T : null;
             if(item==null){
@@ -314,6 +318,24 @@ namespace RainPost {
             Profile(new float[]{2,1,-2,-6,-7,-6,-4,1,2},new float[]{1,2,2.8f,2,2.4f,2.4f,2.1f,1,1},new float[]{2,3,8,12,12,11,8,4,2},new float[]{2,2,5,6,7,6,4,2,2}),
             Profile(new float[]{1,-5,-7,-8,-8,-8,-6,-2,0},new float[]{1,1.7f,2,2.5f,2.5f,2.6f,3,3,1},new float[]{1,2,8,11,12,11,8,4,1},new float[]{1,2,4,6,7,6,4,2,0})
         };
+        static Material menuBody;
+        internal static void MenuBody(Texture2D texture,Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 motion,Vector4 face,float angle=0){
+            if(!menuBody){
+                menuBody=new Material(Resources.Load<Shader>("PortraitPose"));
+                menuBody.SetVectorArray("_LidL",lids[0]);
+                menuBody.SetVectorArray("_LidR",lids[1]);
+            }
+            menuBody.SetVector("_Neck",neck);
+            menuBody.SetVector("_Menu",motion);
+            menuBody.SetVector("_EyeL",left);
+            menuBody.SetVector("_EyeR",right);
+            menuBody.SetVector("_Mouth",mouth);
+            menuBody.SetVector("_Expression",face);
+            var image=Node<RawImage>(rect,Fade(Color.white,alpha),angle);
+            image.texture=texture;
+            image.uvRect=new Rect(0,0,1,1);
+            image.material=menuBody;
+        }
         static int currentPose=-1;
         internal static void Portrait(Texture2D texture,Rect rect,float angle,Color flash,float opacity,float fraction,int who,Vector4 pose,Vector4 face){
             if(!poseMaterial)poseMaterial=new Material(Resources.Load<Shader>("PortraitPose"));

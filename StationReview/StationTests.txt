@@ -1,0 +1,68 @@
+V0.52 ab0f09a + local station changes
+Windows x64 1280x720
+V052_COMBAT_POOL_OK
+REACTION_OK
+STRIKE_OK
+LAYERS_OK
+REGRESSION_OK
+RENAME_OK
+TITLE_OK
+GUIDE_OK
+NIGHT_SHOP_OK
+NIGHT_STOPS_OK
+NIGHT_ROUTE_OK
+STORY_SLOT_OK
+EMBER_OK
+FAN_OK
+EMBER_OK
+FAN_OK
+DIALOGUE_OK
+ROUTE_PREVIEW_OK
+MODES_SAVE_OK
+DELIVERY_OK frames 243
+MENU_RIG_OK Original 1280x720
+MENU_RIG_OK gala 1280x720
+MENU_RIG_OK rain 1280x720
+MENU_RIG_OK xmas 1280x720
+MENU_RIG_OK sort 1280x720
+WARDROBE_OK
+OFFICE_OK
+SMOKE_OK
+V052_COMBAT_POOL_OK
+REACTION_OK
+STRIKE_OK
+LAYERS_OK
+REGRESSION_OK
+RENAME_OK
+TITLE_OK
+PUBLIC_PLAY 暴走垃圾桶 T1 hp=50 parcel=2 self=False enemy=12 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T2 hp=50 parcel=1 self=True enemy=7 loss=0
+PUBLIC_PLAY 暴走垃圾桶 T3 hp=50 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 夏弥 T1 hp=50 parcel=1 self=False enemy=18 loss=0
+PUBLIC_PLAY 夏弥 T2 hp=50 parcel=1 self=False enemy=10 loss=0
+PUBLIC_PLAY 夏弥 T3 hp=50 parcel=1 self=True enemy=4 loss=2
+PUBLIC_PLAY 夏弥 T4 hp=48 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 失控验票机 T1 hp=53 parcel=2 self=False enemy=38 loss=0
+PUBLIC_PLAY 失控验票机 T2 hp=53 parcel=1 self=True enemy=32 loss=0
+PUBLIC_PLAY 失控验票机 T3 hp=53 parcel=1 self=True enemy=30 loss=2
+PUBLIC_PLAY 失控验票机 T4 hp=51 parcel=2 self=False enemy=22 loss=0
+PUBLIC_PLAY 失控验票机 T5 hp=51 parcel=2 self=False enemy=14 loss=2
+PUBLIC_PLAY 失控验票机 T6 hp=49 parcel=1 self=True enemy=8 loss=0
+PUBLIC_PLAY 失控验票机 T7 hp=49 parcel=2 self=True enemy=8 loss=1
+PUBLIC_PLAY 失控验票机 T8 hp=48 parcel=1 self=False enemy=8 loss=0
+PUBLIC_PLAY 失控验票机 T9 hp=48 parcel=1 self=True enemy=1 loss=5
+PUBLIC_PLAY 失控验票机 T10 hp=43 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 倒影街区 T1 hp=43 parcel=1 self=True enemy=36 loss=0
+PUBLIC_PLAY 倒影街区 T2 hp=43 parcel=1 self=True enemy=30 loss=0
+PUBLIC_PLAY 倒影街区 T3 hp=43 parcel=1 self=False enemy=16 loss=0
+PUBLIC_PLAY 倒影街区 T4 hp=43 parcel=1 self=True enemy=10 loss=0
+PUBLIC_PLAY 倒影街区 T5 hp=43 parcel=1 self=False enemy=0 loss=0
+PUBLIC_PLAY 弥生 T1 hp=55 parcel=1 self=True enemy=51 loss=0
+PUBLIC_PLAY 弥生 T2 hp=55 parcel=1 self=True enemy=45 loss=0
+PUBLIC_PLAY 弥生 T3 hp=55 parcel=1 self=True enemy=39 loss=0
+PUBLIC_PLAY 弥生 T4 hp=55 parcel=1 self=True enemy=18 loss=0
+PUBLIC_PLAY 弥生 T5 hp=55 parcel=1 self=True enemy=12 loss=1
+PUBLIC_PLAY 弥生 T6 hp=54 parcel=1 self=False enemy=4 loss=0
+PUBLIC_ROUTE_OK Letter hp=54
+RAINPOST_TITLE_OK 0.52
+RAINPOST_OPENING_OK

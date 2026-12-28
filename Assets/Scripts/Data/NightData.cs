@@ -29,6 +29,7 @@ namespace RainPost {
         [NonSerialized] public CollectionData collection;
         public int Length=>mode==RunMode.Story?StoryRoute.Length:path.Length;
         public int money=30,max=50,team=1,partner,enemy,revisionShop,sold,bonus,earned,variant;
+        public int ownedAtRestock;
         public Stop stop;
         public bool flowerCharm,herbsSold,oldLetter,newspaper;
         // Positions distinguish copies of the same card in the permanent deck.
