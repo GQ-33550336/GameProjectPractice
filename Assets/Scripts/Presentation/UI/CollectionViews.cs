@@ -241,6 +241,7 @@ namespace RainPost {
             var results=game.DrawResults;
             if(results!=shown){
                 shown=results;
+                skippedFlight=false;
                 revealStart=DeliveryTime;
                 rewardIndex=-1;
                 lead=0;

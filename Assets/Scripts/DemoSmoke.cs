@@ -190,7 +190,7 @@ namespace RainPost {
         yield return Press(154,799);yield return CaptureModal(Modal.Draw,"Rates");
         yield return Press(843,614);OverlayPanel.CaptureClock=0;
         yield return Press(1368,801);
-        if(!game.PresentingDraw||store.Collection().stamps!=7)throw new Exception("delivery not committed");
+        if(!DrawingMusic()||!game.PresentingDraw||store.Collection().stamps!=7)throw new Exception("delivery not committed");
         game.Draw(1);
         yield return CaptureDelivery();
         yield return CaptureModal(Modal.Draw,"TenDraw");
@@ -205,7 +205,7 @@ namespace RainPost {
         yield return Press(1055,808);
         if(store.Collection().stamps!=6||game.DrawResults.Length!=1)throw new Exception("single draw");
         yield return Press(1410,54);
-        if(game.PresentingDraw||game.modal!=Modal.Draw||store.Collection().stamps!=6)throw new Exception("skip");
+        if(DrawingMusic()||game.PresentingDraw||game.modal!=Modal.Draw||store.Collection().stamps!=6)throw new Exception("skip");
         c=store.Collection();
         yield return Press(801,166);
         if(game.DrawResults.Length!=0||store.Collection().stamps!=6)throw new Exception("back to pool");
@@ -423,9 +423,20 @@ namespace RainPost {
         game.Rest(2,1);game.ReturnHome();game.Resume(game.available);
         if(game.run.Progress!=7||game.run.upgrade!=1)throw new Exception("classic save");
         game.GoOut();BattleTest();CheckScreen(View.Letter);
-        yield return Snap(View.Letter,"Classic");
+        yield return Snap(View.Letter,"Classic");CheckMusic("Ending");
         game.SignLetter();CheckScreen(View.End);
         Debug.Log("PR5_CLASSIC_OK");
+    }
+    AudioSource CheckMusic(string cue){
+        if(MusicScene.Resolve(game)!=cue)throw new Exception("wrong track for "+game.view+" expected "+cue);
+        foreach(var source in GetComponents<AudioSource>())
+            if(source.clip && source.clip.name==cue && source.loop && source.isPlaying)return source;
+        throw new Exception("missing playback "+cue);
+    }
+    bool DrawingMusic(){
+        foreach(var source in GetComponents<AudioSource>())
+            if(source.clip && source.clip.name=="Draw" && !source.loop)return source.isPlaying;
+        throw new Exception("missing draw sound");
     }
     IEnumerator Exercise(){
         yield return new WaitForSecondsRealtime(4);
@@ -449,9 +460,19 @@ namespace RainPost {
         if(Application.productName!="雨停前")throw new Exception("product title");
         CheckRenamedSave();
         yield return Snap(View.Title);
+        var opening=CheckMusic("Theme");
+        sound.SetMuted(true);
+        yield return new WaitForSecondsRealtime(.25f);
+        if(opening.volume!=0)throw new Exception("music mute");
+        sound.SetMuted(false);
+        yield return new WaitForSecondsRealtime(.25f);
+        if(opening.volume<=0)throw new Exception("music unmute");
+        sound.SetMuted(game.muted);
+        int playhead=opening.timeSamples;
         // The opening click overlaps New Game, but must only dismiss the title.
         yield return Press(320,584);
         yield return Snap(View.Home);
+        if(CheckMusic("Theme").timeSamples<playhead)throw new Exception("music restart on home");
         game.Escape();
         if(game.modal!=Modal.Settings)throw new Exception("settings shortcut");
         game.Escape();CheckScreen(View.Home);
@@ -459,7 +480,7 @@ namespace RainPost {
         yield return PosePreview();
         if(!Ink.Tex("PostalCards/Abnormal"))throw new Exception("missing postal atlas");
         for(int i=16;i<=33;i++)if(!Ink.CardFace(i))throw new Exception("missing card "+i);
-        game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");
+        game.StartRun(true);game.ExitIntro(true);yield return Snap(View.Map,"Night");CheckMusic("Map");
         var firstMap=game.run;
         Ink.TestPointer=new Vector2(1350,44);Ink.TestClick=true;
         yield return null;yield return null;
@@ -487,9 +508,9 @@ namespace RainPost {
         Ink.TestPointer=new Vector2(1380,788);Ink.TestClick=true;
         yield return null;yield return null;Ink.TestPointer=Vector2.zero;
         yield return Snap(View.Map,"Team");
-        game.Travel(1);yield return Snap(View.Fight,"Night");
+        game.Travel(1);yield return Snap(View.Fight,"Night");CheckMusic("Battle");
         var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
-        game.Resume(demo);yield return Snap(View.Station,"Shop");
+        game.Resume(demo);yield return Snap(View.Station,"Shop");CheckMusic("Florist");
         yield return Press(1009,780);
         yield return Press(310,278);
         yield return Snap(View.Station,"Removal");
@@ -508,7 +529,7 @@ namespace RainPost {
         game.Visit(-1);game.Home();game.Resume(game.available);CheckScreen(View.Map);
         demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Boss;demo.trip.enemy=8;
         demo.trip.team=7;demo.trip.partner=2;demo.deck=new System.Collections.Generic.List<int>{1,2,3,21,25};
-        game.Resume(demo);yield return Snap(View.Fight,"Umbrella");
+        game.Resume(demo);yield return Snap(View.Fight,"Umbrella");CheckMusic("Boss");
         for(int enemy=3;enemy<8;enemy++){
             var test=demo.Copy();test.trip.enemy=enemy;game.Resume(test);
             yield return Snap(View.Fight,"Mob"+enemy);
@@ -521,9 +542,9 @@ namespace RainPost {
         }
         var mirror=demo.Copy();
         mirror.trip.stop=Stop.Elite;mirror.trip.enemy=StoryRoute.Mirror;
-        mirror.trip.upgraded.Add(0);game.Resume(mirror);yield return Snap(View.Fight,"Mirror");
+        mirror.trip.upgraded.Add(0);game.Resume(mirror);yield return Snap(View.Fight,"Mirror");CheckMusic("Elite");
         var cafe=demo.Copy();cafe.trip.stop=Stop.Phone;cafe.hp=35;
-        game.Resume(cafe);yield return Snap(View.Station,"Cafe");
+        game.Resume(cafe);yield return Snap(View.Station,"Cafe");CheckMusic("Cafe");
         yield return Press(1375,350);yield return Press(240,280);yield return Snap(View.Station,"Boost");
         yield return Press(1280,801);
         if(game.run.trip.upgraded.Count!=1)throw new Exception("cafe upgrade");
@@ -634,7 +655,7 @@ namespace RainPost {
         yield return ModeTests();
         yield return OfficeTests();
         yield return ClassicProof();
-        Debug.Log("SMOKE_OK");Application.Quit();
+        Debug.Log("MUSIC_OK");Debug.Log("SMOKE_OK");Application.Quit();
     }
  }
 }

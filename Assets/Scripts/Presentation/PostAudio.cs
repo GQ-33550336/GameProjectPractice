@@ -6,14 +6,23 @@ using UnityEngine;
 namespace RainPost
 {
     /// <summary>
-    /// Original score, rain and tactile interaction sounds with Kenney CC0 recordings.
+    /// Streamed scene music, synthesized rain and tactile cues with Kenney CC0 recordings.
     /// The worker only builds PCM.
     /// Unity objects are created on the main thread, a few clips per frame.
     /// </summary>
     public sealed class PostAudio : IDisposable, IAudioService
     {
         const int Rate = 24000;
-        readonly AudioSource rain, piano, effects;
+        readonly AudioSource rain, delivery, effects;
+        readonly Dictionary<string, MusicLayer> layers = new Dictionary<string, MusicLayer>();
+        sealed class MusicLayer
+        {
+            public AudioSource Source;
+            public float Fade;
+            public int ResumeSample;
+        }
+        string current;
+        bool drawing;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         // Imported clips belong to Resources, unlike the PCM clips created by Upload.
         readonly Dictionary<string, Recording> recordings = new Dictionary<string, Recording>();
@@ -32,7 +41,8 @@ namespace RainPost
         public PostAudio(GameObject owner)
         {
             rain = Source(owner, true);
-            piano = Source(owner, true);
+            delivery = Source(owner, false);
+            delivery.clip = Resources.Load<AudioClip>("Music/Draw");
             effects = Source(owner, false);
             // Short physical attacks from recordings, with a smaller synthesized tail.
             Record("click",  "click_001",    .29f, .22f);
@@ -96,9 +106,8 @@ namespace RainPost
                 clips.Add(sound.Id, clip);
                 if (sound.Channels == 2)
                 {
-                    AudioSource layer = sound.Id == "rain" ? rain : piano;
-                    layer.clip = clip;
-                    layer.Play();
+                    rain.clip = clip;
+                    rain.Play();
                     return;
                 }
             }
@@ -106,18 +115,62 @@ namespace RainPost
 
         public void SetMuted(bool mute) { muted = mute; }
 
-        public void Tick(float unscaledDeltaTime, bool ending, bool paused)
+        void SwitchMusic(string scene)
+        {
+            current = scene;
+            if (!layers.TryGetValue(scene, out var layer))
+            {
+                var clip = Resources.Load<AudioClip>("Music/" + scene);
+                if (!clip) { Debug.LogError("Missing scene music: " + scene); return; }
+                layer = new MusicLayer { Source = Source(rain.gameObject, true) };
+                layer.Source.clip = clip;
+                layers.Add(scene, layer);
+            }
+            // Reversing a fade should never restart a cue.
+            if (layer.Fade > 0f) return;
+            layer.Source.timeSamples = layer.ResumeSample;
+            layer.Source.Play();
+        }
+
+        public void Tick(float unscaledDeltaTime, string scene, bool paused, bool deliveryMusic)
         {
             if (disposed || !rain) return;
             if (!loaded) Upload();
             float dt = Mathf.Clamp(unscaledDeltaTime, 0f, .1f);
             clock += dt;
+            if (current != scene) SwitchMusic(scene);
             master = Mathf.MoveTowards(master, muted ? 0f : 1f, 15f * dt);
-            weather = Mathf.MoveTowards(weather, ending ? 0f : paused ? .45f : 1f, (ending ? .38f : 1.25f) * dt);
-            music = Mathf.MoveTowards(music, ending ? .28f : paused ? .40f : 1f, 1.25f * dt);
+            bool ending = scene == "Ending";
+            weather = Mathf.MoveTowards(weather, ending ? 0f : paused ? .45f : .85f, (ending ? .55f : 1.25f) * dt);
             rain.volume = master * weather;
-            piano.volume = master * music;
             effects.volume = master;
+
+            // One cue per envelope flight, independent of how many items follow.
+            delivery.volume = master;
+            if (drawing != deliveryMusic)
+            {
+                drawing = deliveryMusic;
+                if (drawing) delivery.Play();
+                else delivery.Stop();
+            }
+            float target = drawing ? .08f : paused ? .4f : 1f;
+            music = Mathf.MoveTowards(music, target, (drawing ? 5f : 1.5f) * dt);
+            foreach (var entry in layers)
+            {
+                var layer = entry.Value;
+                bool active = entry.Key == current;
+                if (!active && layer.Fade == 0f) continue;
+                var source = layer.Source;
+                layer.Fade = Mathf.MoveTowards(layer.Fade, active ? 1f : 0f, 1.8f * dt);
+                source.volume = master * music * Mathf.Sqrt(layer.Fade);
+                if (!active && layer.Fade == 0f)
+                {
+                    // Frequent short visits should eventually hear the entire piece.
+                    if (entry.Key == "Map" || entry.Key == "Battle" || entry.Key == "Theme")
+                        layer.ResumeSample = Mathf.Clamp(source.timeSamples, 0, source.clip.samples - 1);
+                    source.Stop();
+                }
+            }
         }
 
 #if RAINPOST_TESTS
@@ -144,7 +197,14 @@ namespace RainPost
         {
             if (disposed) return;
             disposed = true;
-            foreach (var source in new[] { rain, piano, effects })
+            foreach (var layer in layers.Values)
+            {
+                if (!layer.Source) continue;
+                layer.Source.Stop();
+                UnityEngine.Object.Destroy(layer.Source);
+            }
+            layers.Clear();
+            foreach (var source in new[] { rain, delivery, effects })
             {
                 if (!source) continue;
                 source.Stop();
@@ -256,7 +316,6 @@ namespace RainPost
                 yield return new Sound { Id = pair.Key, Data = pair.Value, Channels = 1 };
             }
             yield return new Sound { Id = "rain", Data = Rain(random), Channels = 2 };
-            yield return new Sound { Id = "piano", Data = Score(random), Channels = 2 };
         }
 
         static double Hz(int key) { return 440 * Math.Pow(2, (key - 69) / 12.0); }
@@ -356,85 +415,6 @@ namespace RainPost
             Array.Resize(ref stereo, frames * 2);
             Level(stereo, .017, .145);
             return stereo;
-        }
-
-        static float[] Key(int midi)
-        {
-            float[] voice = new float[4 * Rate];
-            double f = Hz(midi), d = .78 + .0006 * f;
-            Tone(voice, 0, f, .72, d);
-            Tone(voice, 0, f * 1.0019, .28, 1.17 * d);
-            Tone(voice, 0, f * 2.0009, .37, 1.45 * d);
-            Tone(voice, 0, f * 3.0038, .18, 2.18 * d);
-            Tone(voice, 0, f * 4.0061, .085, 3.6 * d);
-            Tone(voice, 0, f * 5.015, .048, 5.2 * d);
-            Tone(voice, 0, f * 6.031, .044, 9.4 * d);
-            Taper(voice, 196, Rate / 2);
-            return voice;
-        }
-
-        // "Window Light" — sixteen bars, 3/4 at 68 bpm. Columns are bass, two
-        // broken inner voices, melody and two optional replies. 0 means a rest.
-        static float[] Score(System.Random random)
-        {
-            int[,] bars = {
-                {38,57,64,78,76, 0}, {49,57,64,73, 0,69},
-                {47,54,62,71,74,76}, {43,57,62,69, 0, 0},
-                {40,55,62,66,67,71}, {45,52,61,69, 0,64},
-                {42,57,64,66, 0, 0}, {45,59,61, 0,69,73},
-                {43,54,62,74,78, 0}, {45,57,64,76,74,69},
-                {42,57,61,73, 0,69}, {47,54,62,71, 0, 0},
-                {40,55,62,67,71,74}, {43,57,62,69,66, 0},
-                {45,55,62,64, 0,61}, {38,57,66,62, 0, 0}
-            };
-            double[] when = {0, .61, 1.97, .085, 1.54, 2.54};
-            double[] gain = {.62, .35, .23, .65, .48, .36};
-            double beat = 60.0 / 68 * Rate;
-            int frames = (int)Math.Round(bars.GetLength(0) * 3 * beat);
-            var keys = new Dictionary<int, float[]>();
-            var music = new float[2 * frames];
-            for (int bar = 0; bar < bars.GetLength(0); bar++)
-            for (int note = 0; note < when.Length; note++)
-            {
-                int key = bars[bar, note];
-                if (key == 0) continue;
-                float[] voice;
-                if (!keys.TryGetValue(key, out voice)) keys[key] = voice = Key(key);
-                int pos = (int)((bar * 3 + when[note] + random.NextDouble() * .036) * beat);
-                double level = gain[note] * (.90 + .18 * random.NextDouble());
-                double pan = (key - 58) * .011 + .12 * (random.NextDouble() - .5);
-                for (int i = 0; i < voice.Length; i++)
-                {
-                    if (pos >= frames) pos -= frames;
-                    music[2 * pos] += (float)(voice[i] * level * (1 - pan));
-                    music[2 * pos + 1] += (float)(voice[i] * level * (1 + pan));
-                    pos++;
-                }
-            }
-            // Diffuse, dark stereo reflections. Pre-roll the loop tail so its
-            // decay persists naturally over the last-to-first bar transition.
-            var wet = new float[music.Length];
-            int[] delays = { 1031, 1543, 2221, 2833 };
-            foreach (int length in delays)
-            {
-                float[] ring = new float[2 * length];
-                int cursor = 0;
-                float l = 0, r = 0;
-                for (int i = -Rate * 3; i < frames; i++)
-                {
-                    int p = (i < 0 ? frames + i : i) * 2;
-                    l += .45f * (ring[cursor] - l);
-                    r += .45f * (ring[cursor + 1] - r);
-                    ring[cursor] = music[p] + .66f * r;
-                    ring[cursor + 1] = music[p + 1] + .66f * l;
-                    if (i >= 0) { wet[p] += .115f * l; wet[p + 1] += .115f * r; }
-                    cursor += 2;
-                    if (cursor >= ring.Length) cursor = 0;
-                }
-            }
-            for (int i = 0; i < music.Length; i++) music[i] += wet[i];
-            Level(music, .036, .30);
-            return music;
         }
 
         static void Level(float[] sound, double rms, double peakLimit)

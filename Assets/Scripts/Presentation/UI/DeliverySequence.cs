@@ -6,6 +6,9 @@ namespace RainPost {
     public sealed partial class OverlayPanel {
         const float Land=3.18f,OpenAt=3.55f,Reveal=4.55f;
         int rewardIndex,lead;
+        bool skippedFlight;
+        internal bool DeliveryMusic => game.modal == Modal.Draw && game.PresentingDraw &&
+            shown == game.DrawResults && !skippedFlight && DeliveryTime - revealStart < 6.7f;
         float itemStart;
         static readonly Color BlueMail=Hex("55baff"),PurpleMail=Hex("c47aff"),GoldMail=Hex("ffbd46");
         static Color Rarity(int id)=>id>=5?GoldMail:id>=2?PurpleMail:BlueMail;
@@ -33,7 +36,7 @@ namespace RainPost {
             Icon("skip",1500,48,23,hot?Gold:Paper);
             if(Click(1350,30,202,58))game.SkipDelivery();
             else if(ClickAnywhere||Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.Return)){
-                if(rewardIndex<0)revealStart=now-Reveal;
+                if(rewardIndex<0){skippedFlight=true;revealStart=now-Reveal;}
                 else if(awards[rewardIndex].item>=5&&age<PortraitReady)itemStart=now-PortraitReady;
                 else if(age<.39f)itemStart=now-.42f;
                 else itemStart=now-3;

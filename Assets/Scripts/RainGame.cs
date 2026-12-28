@@ -106,6 +106,8 @@ namespace RainPost
         void LateUpdate()
         {
             ui.Render();
+            // Dialogue can suspend gameplay ticks. Audio still follows the visible scene.
+            sound.Tick(Time.unscaledDeltaTime, MusicScene.Resolve(game), game.modal != Modal.None, ui.DeliveryMusic);
 #if RAINPOST_TESTS
             paints++;
 #endif

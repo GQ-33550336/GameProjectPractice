@@ -1,4 +1,4 @@
-《雨停前请签收》声音素材
+《雨停前》声音素材
 
 以下六段音效由 Kenney 创作，以 CC0 1.0 Universal 发布。
 https://creativecommons.org/publicdomain/zero/1.0/
@@ -22,4 +22,15 @@ https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea7
   card-place-4.ogg   盖章签收
   card-fan-1.ogg     拆封
 
-钢琴曲《Window Light》、雨声、提示音及合成音层由 PostAudio.cs 在本地生成。
+雨声、提示音和交互音效的合成部分由 PostAudio.cs 在本地生成。
+
+本版原创配乐使用 Sound 生成。游戏内版本经过音量调整、边缘淡化及 Ogg Vorbis 编码。
+Theme    等一封晴天        标题与主界面
+Map      沿着灯火走        路线与奖励
+Battle   雨点催件          普通战斗与小游戏
+Elite    玻璃背面          精英战
+Florist  勿忘我，留一枝    深夜花店
+Cafe     第二杯热可可      雨夜咖啡馆
+Boss     弥生的谢幕礼      终战
+Draw     拆开夜空          抽卡启封
+Ending   海风替我回信      结局

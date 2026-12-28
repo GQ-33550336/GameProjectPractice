@@ -10,7 +10,6 @@ namespace RainPost
     {
         sealed class SilentAudio : IAudioService
         {
-            public void Tick(float dt, bool ending, bool paused) { }
             public void SetMuted(bool value) { }
             public void Play(string cue) { }
         }
