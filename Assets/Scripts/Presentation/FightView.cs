@@ -134,7 +134,7 @@ namespace RainPost {
         string hint=f.Message;
         if(f.Enemy==8&&f.Phase)Shade(398,116,778,463,Fade(Red,.1f+.05f*Mathf.Sin(game.now*4)));
         if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
-        else if(f.Turn==1&&f.Tutorial&&f.ReadsMail&&!game.run.skip&&!f.Signed)
+        else if(f.Turn==1&&f.Tutorial&&f.ReadsMail&&!game.run.skip&&!f.Signed&&!f.Inspected&&f.Ap>=3)
             hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
@@ -158,7 +158,9 @@ namespace RainPost {
         string custom="RainPostChibi/"+outfit;
         Photo(outfit>=0&&Tex(custom)?custom:"NightRun/P"+j.partner,30+shake,591+4*Mathf.Sin(game.now*3)-jump,197,277,Color.white,ScaleMode.ScaleToFit);
         Txt(204,725,195,46,NightData.Partners[j.partner],24,Gold);
-        Txt(202,771,207,70,j.partner==2?"剩余改签 "+f.Redirects+" 次":CollectionRules.Power(game.Collection,j.partner),17,Paper);
+        string ability=j.partner==0?"读取清单与线索\n免费查验剩余 "+f.ChecksLeft+" 次":
+            j.partner==2?"剩余改签 "+f.Redirects+" 次":CollectionRules.Power(game.Collection,j.partner);
+        Txt(193,766,221,76,ability,17,Paper);
         Txt(222,38,183,45,"星邮币  "+j.money,18,Gold);
         if(age<.6f)for(int i=0;i<8;i++){
             float t=Mathf.Clamp01((age-i*.023f)*2.4f);
@@ -200,6 +202,13 @@ namespace RainPost {
         if(Shortcut(1316,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
         if(Shortcut(1406,14,"info","F1",KeyCode.F1))game.Open(Modal.Rules);
         if(battle.Strike!=null)return;
+        if(f.Signed&&!f.Done&&slide==0){
+            int loss=f.EndTurnLoss;
+            bool lethal=loss>=f.Hp;
+            string risk=lethal?"结束回合将落败":loss==0?"本轮结算不扣血":"本轮结算  生命 −"+loss;
+            Box(1240,509,310,40,Fade(Black,.82f),6);
+            Txt(1240,509,310,40,risk,19,loss>0?Red:Jade,Center,true);
+        }
         if(Btn(1240,555,310,56,f.Signed?"结束回合  ·  空格":"请先签收","check",1,f.Signed))
             game.Queue(battle.EndTurn);
     }
@@ -221,7 +230,7 @@ namespace RainPost {
             Star(tab,244,7,Gold);Star(tab,388,7,Gold);
             Icon("mail",tab+22,277,54,hot?Paper:Gold);
             Txt(tab+91,262,142,49,f.Signed?"已签收":"待签收",26,hot?Paper:Gold,Left,true);
-            Txt(tab+91,310,140,36,f.FreeCheck?"免费查验 × "+f.ChecksLeft:"查验券 × "+f.Tickets,18,Paper,Left);
+            Txt(tab+91,310,140,36,f.FreeCheck?"免费 "+f.ChecksLeft+" · 券 "+f.Tickets:"查验券 × "+f.Tickets,18,Paper,Left);
             Txt(tab,348,238,32,"展开包裹   ·   P",17,Paper);
         }
         bool toggle=Active&&Input.GetKeyDown(KeyCode.P);
@@ -259,9 +268,9 @@ namespace RainPost {
             if(f.Enemy==1&&i>0&&f.Marks[i]=="车站联单"&&f.Marks[i-1]==f.Marks[i])
                 Line(x+48,y-14,x+48,y+6,4,Gold);
         }
-        if(Btn(x+14,424,362,44,f.FreeCheck?"免费查验 × "+f.ChecksLeft:"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,ready&&f.TicketBlock()=="",18))
+        if(Btn(x+14,424,362,44,f.FreeCheck?"免费查验 × "+f.ChecksLeft+"    查验券 × "+f.Tickets:"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,ready&&f.TicketBlock()=="",18))
             battle.Ticket();
-        bool sign=ready&&battle.parcel>=0;
+        bool sign=ready&&!f.Signed&&battle.parcel>=0;
         if(Btn(x+14,478,174,47,"自己签收","stamp",2,sign,18))game.Queue(()=>battle.Sign(true));
         if(Btn(x+200,478,176,47,"转交对手","arrow",1,sign,18))game.Queue(()=>battle.Sign(false));
     }
@@ -287,6 +296,19 @@ namespace RainPost {
         }
         return -1;
     }
+    // Keep the action cost visible in the exposed corner of the fan.
+    static void CostBadge(Combat f,int index,Vector2 center,float width,float angle){
+        int id=f.Hand[index],cost=Combat.Cost(id);
+        bool locked=id==17||id>=20&&id<=25;
+        float a=angle*Mathf.Deg2Rad;
+        float dx=24-width*.5f,dy=25-width*5/6;
+        float x=center.x+dx*Mathf.Cos(a)-dy*Mathf.Sin(a);
+        float y=center.y+dx*Mathf.Sin(a)+dy*Mathf.Cos(a);
+        var tint=locked?Muted:cost>f.Ap?Red:cost==0?Jade:Gold;
+        Box(x-19,y-19,38,38,Night,19);
+        Border(x-19,y-19,38,38,tint,19,2);
+        Txt(x-19,y-19,38,38,locked?"×":cost.ToString(),22,tint,Center,true);
+    }
     int raised=-1;
     void DrawHand(Combat f){
         int n=f.Hand.Count;
@@ -311,6 +333,7 @@ namespace RainPost {
                 angle+=12*entering;
             }
             Ink.PostalCard(f.Hand[i],center,180,angle,f.CardBlock(i)=="",chosen);
+            CostBadge(f,i,center,180,angle);
             if(f.Enhanced(i)){
                 Box(center.x-20,center.y-139,40,39,Jade,19);
                 Txt(center.x-20,center.y-139,40,39,"＋",25,Night,Center,true);
@@ -320,7 +343,8 @@ namespace RainPost {
         Slot(hot,n,out var pos,out _);
         int id=f.Hand[hot];
         string reason=f.CardBlock(hot);
-        Ink.PostalCard(id,new Vector2(pos.x,753),172,0,true,true);
+        Ink.PostalCard(id,new Vector2(pos.x,753),172,0,reason=="",true);
+        CostBadge(f,hot,new Vector2(pos.x,753),172,0);
         float x=pos.x>800?46:1174;
         Sheet(x,657,380,194);
         Border(x,657,380,194,Gold,12,2);
@@ -329,6 +353,7 @@ namespace RainPost {
         Line(x+20,717,x+360,717,1,Gold);
         Txt(x+21,721,338,81,Combat.Desc(id)+(f.Enhanced(hot)?" · "+Combat.Bonus(id):""),19,Paper,Left);
         string prompt=battle.aim==hot?"已选中 · 点击包裹查验":Combat.Targeted(id)?"点击后选择包裹":"点击出牌";
+        if(id==28)prompt="当前伤害 "+f.BurstPreview(hot)+" 点（抵盾前）";
         Txt(x+21,801,338,40,reason==""?prompt:reason,18,reason==""?Jade:Red,Left);
         if(Click(0,606,1600,294))game.Queue(()=>battle.PickCard(hot));
     }

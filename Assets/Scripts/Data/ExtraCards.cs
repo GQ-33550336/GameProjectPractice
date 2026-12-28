@@ -12,23 +12,23 @@ public static class ExtraCards
         yield return Card(27, "撕裂急件", "施加 6 层流血。每回合开始受到等同层数的伤害，随后减少 2 层。", 1, true,
             Effect("Bleed", 6));
 
-        yield return Card(28, "血偿回执", "引爆全部流血：每层流血造成 2 点伤害，然后清空流血。", 2, true,
+        yield return Card(28, "血偿回执", "造成 5 点伤害。清空对手流血，每层追加 2 点伤害。", 1, true,
             Effect("BleedBurst", 2));
 
-        yield return Card(29, "荆棘雨棚", "获得 7 点护盾；若仍受到生命伤害，则抵消该次伤害并反弹 6 点。", 1, true,
-            Effect("Shield", 7), Effect("Riposte", 6));
+        yield return Card(29, "荆棘雨棚", "获得 4 盾。下次敌方攻击穿盾时，减伤 7 点并反弹 6 点。", 2, true,
+            Effect("Shield", 4), Effect("Riposte", 6));
 
-        yield return Card(30, "倒刺伞面", "获得 3 层倒刺。每次实际损失生命时消耗 1 层，反弹 5 点伤害；护盾完全抵挡时不触发。", 2, true,
-            Effect("Thorns", 5));
+        yield return Card(30, "倒刺伞面", "获得 3 盾和 2 层倒刺。敌方攻击扣血时消耗 1 层，反伤 5 点。", 1, true,
+            Effect("Shield", 3), Effect("Thorns", 5));
 
         // 旧测试版本中的重复卡不再进入奖励池、商店和图鉴；保留定义仅为兼容已存在的测试存档。
-        yield return Card(31, "反寄封条", "旧版卡牌：获得护盾并抵消下一次生命伤害。", 1, false,
+        yield return Card(31, "反寄封条", "旧版卡牌：获得护盾，下次敌方攻击穿盾时减伤 7 点并反弹。", 1, false,
             Effect("Shield", 5), Effect("Riposte", 4));
 
         yield return Card(32, "锈蚀刀片", "旧版卡牌：造成伤害并施加流血。", 1, false,
             Effect("Damage", 4), Effect("Bleed", 4));
 
-        yield return Card(33, "原路退回", "旧版卡牌：获得护盾并抵消下一次生命伤害。", 2, false,
+        yield return Card(33, "原路退回", "旧版卡牌：获得护盾，下次敌方攻击穿盾时减伤 7 点并反弹。", 2, false,
             Effect("Shield", 10), Effect("Riposte", 8));
     }
 

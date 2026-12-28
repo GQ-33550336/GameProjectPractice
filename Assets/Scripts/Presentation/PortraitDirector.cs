@@ -7,10 +7,12 @@ namespace RainPost {
         readonly GameManager game;
         float greeting=-20,entry,lastHurt=-20;
         int line=-1;
+        internal readonly MenuPortrait Menu;
         public PortraitDirector(GameManager game){
             this.game=game;
+            Menu=new MenuPortrait(game);
             game.UI.ScreenChanged+=screen=>{
-                greeting=lastHurt=-20;entry=game.now;line=-1;
+                Menu.Reset();greeting=lastHurt=-20;entry=game.now;line=-1;
             };
         }
         static float Pulse(float age,float length,float edge){
@@ -18,9 +20,6 @@ namespace RainPost {
         }
         public void Draw(int who,Texture2D art,Rect rect,float angle,Color flash,float alpha=1,float fraction=1,bool rigged=true){
             float now=game.now,t=now-entry;
-            if(game.view==View.Home&&game.modal==Modal.None&&Mouse.y>105&&Click(rect.x+180,rect.y+18,rect.width*.58f,610)){
-                greeting=now;game.Sfx("select");
-            }
             if(game.view==View.Intro&&line!=game.UI.Dialog){line=game.UI.Dialog;greeting=now;}
             if(flash.a>.1f)lastHurt=now;
             float cycle=Mathf.Repeat(t+who*.57f,9.8f);
@@ -31,11 +30,6 @@ namespace RainPost {
             float hello=Pulse(age,1.7f,.34f);
             float warmth=0,smile=0,wink=0;
             switch(game.view){
-                case View.Home:
-                    hello=Mathf.Max(hello,Pulse(cycle-.42f,2.1f,.6f));
-                    wink=Pulse(age-.18f,.64f,.145f);
-                    smile=hello;warmth=hello;
-                    break;
                 case View.Intro:
                     smile=line==1?-1:line==2?1:Pulse(age,1,.24f);
                     warmth=line==2?1:0;
@@ -65,13 +59,6 @@ namespace RainPost {
                 rect.x+=4*Mathf.Sin(1.24f*t);
                 rect.y+=4*Mathf.Sin(1.87f*t)-hello*15;
                 ImageUV(rect,art,new Rect(0,1-fraction,1,fraction),Fade(Color.white,alpha),angle+hello*1.6f);
-            }
-            if(game.view==View.Home&&age>=0&&age<1.4f){
-                for(int k=0;k<7;k++){
-                    float u=Mathf.Clamp01(age-k*.06f);
-                    Star(rect.x+290+Mathf.Cos(k*2.4f)*(48+56*u),rect.y+502-u*145+42*Mathf.Sin(k*2.4f),
-                        10*Mathf.Sin(u*Mathf.PI),Fade(Gold,1-u));
-                }
             }
         }
     }

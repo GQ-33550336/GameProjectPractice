@@ -13,7 +13,47 @@ namespace RainPost
             if (!result) throw new InvalidOperationException(label);
         }
 
+        static void StationChoices(){
+            var inspect=new Combat(3,215,tickets:1,trip:new Journey());
+            Check(inspect.UseTicket(0)&&inspect.Tickets==1&&inspect.Message.Contains("免费查验"),"free check label");
+            Check(inspect.UseTicket(1)&&inspect.Tickets==0&&inspect.Message.Contains("查验券 -1"),"paid check label");
+            var r=NightRoute.Start(215,RunMode.Challenge,true);
+            var j=r.trip;
+            r.phase="Inside";j.stop=Stop.Gift;
+            Check(!Market.Act(r,2)&&r.step==0&&r.phase=="Inside","full health gift");
+            r.hp=48;
+            Check(Market.Options(r)[2]=="恢复 2 点生命"&&Market.Act(r,2)&&r.hp==50,"limited heal");
+            r.phase="Inside";j.variant=1;r.tickets=3;
+            Check(!Market.Act(r,2)&&r.step==1,"full ticket gift");
+            r.tickets=2;
+            Check(Market.Options(r)[2]=="查验券 +1"&&Market.Act(r,2)&&r.tickets==3,"limited tickets");
+            r.phase="Inside";j.stop=Stop.Phone;
+            Check(!Market.Act(r,0)&&!Market.Act(r,2)&&r.step==2,"full cafe");
+            j.stop=Stop.Event;j.money=49;
+            Check(!Market.Act(r,0)&&j.money==49&&r.step==2,"poor market");
+            j.stop=Stop.Shop;j.money=500;
+            var old=Market.Stock(r);
+            j.charms.Add(old[3]-1);
+            Check(old.SequenceEqual(Market.Stock(r)),"legacy shelf");
+            Check(Market.Act(r,8)&&j.money==485,"paid restock");
+            var stock=Market.Stock(r);
+            Check(stock.Skip(3).Take(2).All(code=>!j.charms.Contains(code-1)),"no duplicate charms");
+            Check(Market.Act(r,3)&&!Market.Act(r,3),"single purchase");
+            var saved=JsonUtility.FromJson<Run>(JsonUtility.ToJson(r));
+            saved.Validate(saved.id,saved.revision);
+            Check(Market.Stock(saved).SequenceEqual(stock)&&!Market.Act(saved,3),"stable shelf");
+            for(int n=6;n<=7;n++){
+                j.charms=Enumerable.Range(8,n).ToList();
+                Check(Market.Act(r,8),"restock near completion");
+                var s=Market.Stock(r);
+                Check(s.Distinct().Count()==8&&s.Count(c=>c<0)==n-2&&s.All(c=>c<=8||!j.charms.Contains(c-1)),"fallback cards");
+            }
+            j.stop=Stop.Event;
+            int before=r.deck.Count;
+            Check(Market.Options(r)[0].Contains("奖励牌")&&Market.Act(r,0)&&r.deck.Count==before+1,"full relic pool");
+        }
         static void NightStops(){
+            StationChoices();
             var r=NightRoute.Start(214,RunMode.Challenge,true);
             r.trip.money=150;r.phase="Inside";r.hp=35;r.trip.stop=Stop.Shop;
             Check(Market.Act(r,Market.Herbs)&&r.hp==45&&!Market.Act(r,Market.Herbs),"herbs");
@@ -141,7 +181,7 @@ namespace RainPost
                         var mini=MiniGameManager.Start(run.route,run.seed);
                         mini.Advance(34,0,-1);
                         run=MapManager.Receipt(run,mini);run.phase="Map";break;
-                    default:Check(Market.Act(run,run.trip.stop==Stop.Phone?0:-1),"exit");break;
+                    default:Check(Market.Act(run,run.trip.stop==Stop.Phone&&run.hp<run.trip.max?0:-1),"exit");break;
                 }
                 run=JsonUtility.FromJson<Run>(JsonUtility.ToJson(run));
                 run.Validate(run.id,0);

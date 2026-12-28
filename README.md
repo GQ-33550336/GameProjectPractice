@@ -1,5 +1,9 @@
 # 雨停前
 
+## V0.52 · 站点与配乐整合版
+
+[下载 Windows x64 整合版](https://github.com/GQ-33550336/GameProjectPractice/releases/tag/rainpost-v0.52-music) · 含五套骨骼动作、战斗平衡、站点优化、经典路线与九段原创音乐。
+
 ## 场景配乐
 
 主界面播放《等一封晴天》。在选关地图、普通战斗和主界面之间往返时，各自的音乐会从上次离开的位置继续。精英、首领、深夜花店和雨夜咖啡馆各有独立曲目。进入结局信件后，雨声渐弱，《海风替我回信》延续到胜利画面。
@@ -15,6 +19,46 @@
 从便利店经街角事件和深夜花店抵达岔路，选择分拣中心或邮车，之后经无人车站、倒影街区、雨夜咖啡馆前往雨幕剧场。经典花店使用本局邮票，可买牌、花草药包、勿忘我花符或移除一张牌。倒影会模仿本轮最后一张牌，战斗左侧显示预告和本轮效果。咖啡馆可选择休息、强化一张牌、阅读报纸或收下旧信。
 
 经典路线使用原版的店员、倒影、咖啡馆立绘和独立倒影着色器。剧情与挑战保持 V0.52 的同行角色、时装和战斗动画。经典路线不消耗招募邮票。旧版试玩 ZIP 仅用于归档。
+
+## 旧版 · V0.52 站点与查验优化试玩版
+
+[下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Station.zip) · [更新说明](站点与查验体验优化.md) · [测试记录](StationReview/StationTests.txt)
+
+完整解压至新目录后运行「雨停前.exe」。本版保留白栞五套骨骼动作。奖励与咖啡馆显示实际可获得的生命和查验券，花店进货优先提供未拥有的遗物，战斗界面区分免费查验和扣券查验。
+
+[咖啡馆实际收益](StationReview/StationCafeCaps.png) · [查验券已满时的奖励选项](StationReview/StationFullTickets.png)
+
+## 旧版 · V0.52 白栞五套骨骼动画试玩版
+
+[下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-BaiSuits.zip) · [四套同屏对比](MotionReview/BaiFourCompare.mp4) · [逐套演示](MotionReview/BaiFour.mp4) · [原装演示](MotionReview/BaiSkeleton.mp4) · [制作说明](白栞五套骨骼动作.md) · [回归记录](MotionReview/BaiSuitsTests.txt)
+
+保留上一版战斗平衡调整。完整解压至新目录，运行「雨停前.exe」。在角色页换上已解锁的服装，回到主菜单点击白栞上半身即可触发动作。前三套新服装分别调整了递信姿势，午夜分拣员会收拢信束并轻抬纸箱。剧情与战斗立绘保持原样。
+
+![月下归信、雨夜邮差、冬日来信和午夜分拣员实机截图](MotionReview/BaiFour.jpg)
+
+## 旧版 · V0.52 战斗平衡试玩版
+
+[下载 Windows x64 平衡版](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Balance.zip) · [平衡分析](本地试玩与平衡调整.md) · [剧情试玩记录](BalanceReview/Story.txt) · [回归测试](BalanceReview/Smoke.txt)
+
+本版包含白栞五套服装动画。手牌左上角显示费用，签收后可预览本轮扣血。调整了血偿回执、荆棘雨棚和倒刺伞面，修复了倒影街区攻击时的显示异常。已有存档中的同名牌也会使用新数值。
+
+压缩包大小为 195,168,869 字节。下载后完整解压至新目录，运行「雨停前.exe」。
+
+[战斗界面截图](BalanceReview/FightRisk.png) · [倒影出招截图](BalanceReview/FightMirrorCharge.png) · [调整前模拟](BalanceReview/Before.txt) · [调整后模拟](BalanceReview/After.txt)
+
+## 旧版 · 白栞五套服装分层动画
+
+[下载五套服装版 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Five.zip) · [五套服装实机演示](MotionReview/BaiFive.mp4) · [测试记录](MotionReview/BaiFiveTests.txt)
+
+完整解压至新目录，运行「雨停前.exe」。压缩包使用 Git LFS 存储，大小为 195,168,026 字节。
+
+主菜单支持原装、月下归信、雨夜邮差、冬日来信和午夜分拣员。点击角色触发互动。角色页沿用现有解锁和装备规则。详见[制作说明](白栞动画样板.md)。
+
+## 先前上传的双服装样板
+
+[下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Motion.zip) · [实机演示](MotionReview/BaiMotion.mp4) · [制作说明](白栞动画样板.md) · [回归测试](MotionReview/Smoke.txt)
+
+点击主菜单里的白栞体验递信。原装和「月下归信」已支持分层动作，另外三套服装保留轻微待机。试玩包使用 Git LFS 存储，大小为 189,753,794 字节。请直接点上面的下载链接，完整解压到新目录。
 
 ## V0.52 · 2026-12-26
 

@@ -11,6 +11,7 @@ Shader "RainPost/PortraitPose" {
             #pragma target 3.5
             #include "UnityCG.cginc"
             sampler2D _MainTex;
+            float4 _Menu, _Neck;
             float4 _Pose, _Expression, _EyeL, _EyeR, _Mouth, _Flash;
             float4 _LidL[9],_LidR[9];
             struct V {float4 pos:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR;};
@@ -24,6 +25,17 @@ Shader "RainPost/PortraitPose" {
                 return center+d*cos(a)+float2(-d.y,d.x)*sin(a);
             }
             float2 pose(float2 p){
+                if(_Menu.x>.5){
+                    // Rigid face around the neck. Blend weights only at the collar.
+                    float head=1-smoothstep(_Neck.y-16,_Neck.y+48,p.y);
+                    head*=1-smoothstep(_Neck.x+80,_Neck.x+158,p.x);
+                    float ribbon=smoothstep(_Neck.z,_Neck.z+156,p.x)*(1-smoothstep(548,672,p.y));
+                    // The parcel and supporting arm stay fixed in the sorting outfit.
+                    if(_Menu.w>.5)ribbon*=1-smoothstep(193,255,p.y);
+                    p=turn(p,_Neck.xy,head*_Menu.y);
+                    p=turn(p,float2(_Neck.z,_Neck.w),ribbon*_Menu.z);
+                    return p;
+                }
                 float t=_Pose.x,who=_Pose.y,greet=_Pose.z;
                 float breath=sin(1.87*t)+.16*sin(3.74*t-.6);
                 float torso=1-smoothstep(385,870,p.y);
@@ -74,6 +86,9 @@ Shader "RainPost/PortraitPose" {
                 if(abs(q.x)>24||abs(q.y)>21)return col;
                 float4 k=profile(q.x,rightEye);
                 float top=k.x,thickness=k.y,lower=k.z;
+                if(_Menu.x>1.5){
+                    top*=.70;lower*=.64;k.w*=.72;
+                }
                 float amount=shut*(1-smoothstep(16,24,abs(q.x)));
                 float middle=1-smoothstep(0,19,abs(q.x));
                 float grin=(_Pose.y==0&&!rightEye)?max(0,_Expression.x-_Expression.y):0;

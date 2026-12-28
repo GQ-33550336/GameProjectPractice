@@ -189,9 +189,11 @@ namespace RainPost
             string error = TicketBlock();
             if (error.Length == 0) error = TargetBlock(target);
             if (error.Length != 0) return Reject(error);
-            if(FreeCheck){checksUsed++;Guard(CollectionRules.Guard(Stats));Pulse++;}else Tickets--;
+            bool free=FreeCheck;
+            if(free){checksUsed++;Guard(CollectionRules.Guard(Stats));Pulse++;}else Tickets--;
             Inspect(target);
-            Message = $"查验券 · {target + 1} 号是{ItemName(Known[target])}";
+            string source=free?"免费查验":"查验券 -1";
+            Message = $"{source} · {target + 1} 号是{ItemName(Known[target])}";
             return true;
         }
 
@@ -224,7 +226,7 @@ namespace RainPost
             string feedback;
             if(id>=16&&id<=25)feedback="异常邮件已清理";
             else if(id>=26&&id<=33)feedback=Card(id).Has("Bleed")?"流血 "+Bleed+" 层":
-                Card(id).Has("Thorns")?"倒刺 "+Thorns+" 层":
+                Card(id).Has("Thorns")?"护盾 +"+(Shield-oldShield)+" / 倒刺 "+Thorns+" 层":
                 Card(id).Has("Riposte")?"护盾 +"+(Shield-oldShield)+" / 反弹 "+Ripostes+" 次":
                 "引爆伤害 "+(oldEnemy-EnemyHp-EnemyShield);
             else if (Targeted(id)) feedback = $"{target + 1} 号是{ItemName(Known[target])}，护盾 +{Shield - oldShield}";
@@ -300,26 +302,67 @@ namespace RainPost
         {
             if (Done) return Reject("对决已结束");
             if (!Signed) return Reject("还差一份签收");
-            EndPowers();
+            var result=EndOfRound();
+            InjectMail();
             for(int i=0;i<Hand.Count;i++)discard.Add(Enhanced(i)?-Hand[i]:Hand[i]);
             enhanced.Clear();
             CardsInHand.Clear();
-            int before = Hp;
-            int riposte=Ripostes,thorns=Thorns;
-            if(!Done)HitPlayer(Attack,true);
-            if(riposte>Ripostes){Message="荆棘雨棚抵消伤害并反弹 "+ripostePower+" 点";return true;}
-            if(thorns>Thorns){Message=$"生命 -{before-Hp}，倒刺反伤 {thornPower} 点";return true;}
-            Message = Hp == before ? "护盾挡住了攻击" : $"受到攻击 · 生命 -{before - Hp}";
+            int loss=Hp-result.hp;
+            Hp=result.hp;Shield=result.shield;radio=result.radio;
+            if(result.riposte)Ripostes--;
+            if(result.thorns)Thorns--;
+            int reflected=(result.riposte?ripostePower:0)+(result.thorns?thornPower:0);
+            if(reflected>0&&Hp>0)HitEnemy(reflected);
+            Message=loss>0?$"回合结束 · 生命 -{loss}":result.riposte?"雨棚抵消了伤害":"护盾挡住了攻击";
+            if(reflected>0&&Hp>0)Message+=" · 反伤 "+reflected+" 点";
             return true;
         }
+
+        // Forecast and resolution share arithmetic. No hidden parcel, deck or RNG access.
+        struct Defense {
+            public int hp,shield;
+            public bool radio,riposte,thorns;
+            public int Penetration(int amount){
+                int blocked=Math.Min(shield,amount);
+                shield-=blocked;
+                int loss=amount-blocked;
+                if(loss>0&&radio){radio=false;loss=Math.Max(0,loss-2);}
+                return loss;
+            }
+        }
+        Defense EndOfRound(){
+            var d=new Defense{hp=Hp,shield=Shield,radio=radio};
+            if(Trip!=null){
+                for(int i=0;i<Hand.Count;i++){
+                    switch(Hand[i]){
+                        case 18:d.hp-=d.Penetration(3);break;
+                        case 19:d.shield=Math.Max(0,d.shield-4);break;
+                        case 24:d.hp-=4;break;
+                    }
+                }
+            }
+            if(d.hp<=0){d.hp=0;return d;}
+            int hit=d.Penetration(Attack);
+            if(hit>0&&Ripostes>0){
+                d.riposte=true;
+                hit=Math.Max(0,hit-7);
+            }
+            d.hp=Math.Max(0,d.hp-hit);
+            d.thorns=hit>0&&d.hp>0&&Thorns>0;
+            return d;
+        }
+        public int EndTurnLoss=>Done?0:Hp-EndOfRound().hp;
 
         public int Bleed {get;private set;}
         public int Ripostes {get;private set;}
         public int Thorns {get;private set;}
         int ripostePower,thornPower;
         internal void AddBleed(int n)=>Bleed+=n;
+        const int BurstBase=5;
+        public int BurstPreview(int slot)=>Math.Max(0,BurstBase+Bleed*Card(28).effects[0].amount-
+            (heavy&&!attacked?3:0))+(Enhanced(slot)?3:0);
         internal void Burst(int n){
-            int damage=Bleed*n;
+            int damage=BurstBase+Bleed*n;
             Bleed=0;
             if(damage>0)HitEnemy(damage);
         }
@@ -329,24 +372,13 @@ namespace RainPost
         }
         internal void ArmThorns(int n){
             thornPower=Thorns==0?n:Math.Max(n,thornPower);
-            Thorns+=3;
+            Thorns+=2;
         }
-        void HitPlayer(int amount,bool strike=false)
+        void HitPlayer(int amount)
         {
-            int absorbed = Math.Min(Shield, amount);
-            if(amount>absorbed&&radio){amount=Math.Max(absorbed,amount-2);radio=false;}
-            Shield -= absorbed;
-            if(amount<=absorbed)return;
-            if(strike&&Ripostes>0){
-                Ripostes--;
-                HitEnemy(ripostePower);
-                return;
-            }
-            Hp = Math.Max(0, Hp - (amount - absorbed));
-            if(strike&&!Done&&Thorns>0){
-                Thorns--;
-                HitEnemy(thornPower);
-            }
+            var d=new Defense{hp=Hp,shield=Shield,radio=radio};
+            Hp=Math.Max(0,Hp-d.Penetration(amount));
+            Shield=d.shield;radio=d.radio;
         }
 
         internal void Guard(int amount) => Shield += amount;
