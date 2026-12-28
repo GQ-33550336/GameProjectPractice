@@ -130,7 +130,7 @@ namespace RainPost {
         string hint=f.Message;
         if(f.Enemy==8&&f.Phase)Shade(398,116,778,463,Fade(Red,.1f+.05f*Mathf.Sin(game.now*4)));
         if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
-        else if(f.Turn==1&&f.Tutorial&&f.ReadsMail&&!game.run.skip&&!f.Signed)
+        else if(f.Turn==1&&f.Tutorial&&f.ReadsMail&&!game.run.skip&&!f.Signed&&!f.Inspected&&f.Ap>=3)
             hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
         else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
@@ -225,7 +225,7 @@ namespace RainPost {
             Star(tab,244,7,Gold);Star(tab,388,7,Gold);
             Icon("mail",tab+22,277,54,hot?Paper:Gold);
             Txt(tab+91,262,142,49,f.Signed?"已签收":"待签收",26,hot?Paper:Gold,Left,true);
-            Txt(tab+91,310,140,36,f.FreeCheck?"免费查验 × "+f.ChecksLeft:"查验券 × "+f.Tickets,18,Paper,Left);
+            Txt(tab+91,310,140,36,f.FreeCheck?"免费 "+f.ChecksLeft+" · 券 "+f.Tickets:"查验券 × "+f.Tickets,18,Paper,Left);
             Txt(tab,348,238,32,"展开包裹   ·   P",17,Paper);
         }
         bool toggle=Active&&Input.GetKeyDown(KeyCode.P);
@@ -263,7 +263,7 @@ namespace RainPost {
             if(f.Enemy==1&&i>0&&f.Marks[i]=="车站联单"&&f.Marks[i-1]==f.Marks[i])
                 Line(x+48,y-14,x+48,y+6,4,Gold);
         }
-        if(Btn(x+14,424,362,44,f.FreeCheck?"免费查验 × "+f.ChecksLeft:"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,ready&&f.TicketBlock()=="",18))
+        if(Btn(x+14,424,362,44,f.FreeCheck?"免费查验 × "+f.ChecksLeft+"    查验券 × "+f.Tickets:"查验券 × "+f.Tickets,"ticket",battle.aim==-2?2:0,ready&&f.TicketBlock()=="",18))
             battle.Ticket();
         bool sign=ready&&!f.Signed&&battle.parcel>=0;
         if(Btn(x+14,478,174,47,"自己签收","stamp",2,sign,18))game.Queue(()=>battle.Sign(true));

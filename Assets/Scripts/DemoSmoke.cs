@@ -375,7 +375,7 @@ namespace RainPost {
                     if(game.now!=beforeMap)throw new Exception("map pause");
                     game.Escape();
                     game.side.Advance(35,0,-1);game.PaySide();game.BackToMap();break;
-                case View.Station:game.Visit(level==3?-1:level==2?1:0);break;
+                case View.Station:game.Visit(level==3?-1:level==2?1:game.run.hp<game.run.trip.max?0:-1);break;
                 default:throw new Exception("story node "+game.view);
             }
         }
@@ -623,7 +623,13 @@ namespace RainPost {
         var mirror=demo.Copy();
         mirror.trip.stop=Stop.Elite;mirror.trip.enemy=StoryRoute.Mirror;
         mirror.trip.upgraded.Add(0);game.Resume(mirror);yield return Snap(View.Fight,"Mirror");
-        var cafe=demo.Copy();cafe.trip.stop=Stop.Phone;cafe.hp=35;
+        var gift=demo.Copy();gift.trip.stop=Stop.Gift;gift.trip.variant=1;gift.tickets=3;
+        game.Resume(gift);yield return Snap(View.Station,"FullTickets");
+        yield return Press(1050,572);CheckScreen(View.Station);
+        if(game.run.step!=gift.step||game.run.tickets!=3)throw new Exception("full ticket consumed");
+        var cafe=demo.Copy();cafe.trip.stop=Stop.Phone;cafe.hp=cafe.trip.max-2;cafe.tickets=2;
+        game.Resume(cafe);yield return Snap(View.Station,"CafeCaps");
+        cafe=cafe.Copy();cafe.hp=35;
         game.Resume(cafe);yield return Snap(View.Station,"Cafe");
         yield return Press(1375,350);yield return Press(240,280);yield return Snap(View.Station,"Boost");
         yield return Press(1280,801);

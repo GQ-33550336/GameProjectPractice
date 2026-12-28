@@ -182,9 +182,11 @@ namespace RainPost
             string error = TicketBlock();
             if (error.Length == 0) error = TargetBlock(target);
             if (error.Length != 0) return Reject(error);
-            if(FreeCheck){checksUsed++;Guard(CollectionRules.Guard(Stats));Pulse++;}else Tickets--;
+            bool free=FreeCheck;
+            if(free){checksUsed++;Guard(CollectionRules.Guard(Stats));Pulse++;}else Tickets--;
             Inspect(target);
-            Message = $"查验券 · {target + 1} 号是{ItemName(Known[target])}";
+            string source=free?"免费查验":"查验券 -1";
+            Message = $"{source} · {target + 1} 号是{ItemName(Known[target])}";
             return true;
         }
 

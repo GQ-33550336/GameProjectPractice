@@ -2,3 +2,4 @@ RainPost-V052-Motion.zip filter=lfs diff=lfs merge=lfs -text
 RainPost-V052-Five.zip filter=lfs diff=lfs merge=lfs -text
 RainPost-V052-Balance.zip filter=lfs diff=lfs merge=lfs -text
 RainPost-V052-BaiSuits.zip filter=lfs diff=lfs merge=lfs -text
+RainPost-V052-Station.zip filter=lfs diff=lfs merge=lfs -text

@@ -1,6 +1,14 @@
 # 雨停前
 
-## V0.52 白栞五套骨骼动画试玩版
+## V0.52 站点与查验优化试玩版
+
+[下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-Station.zip) · [更新说明](站点与查验体验优化.md) · [测试记录](StationReview/StationTests.txt)
+
+完整解压至新目录后运行「雨停前.exe」。本版保留白栞五套骨骼动作。奖励与咖啡馆显示实际可获得的生命和查验券，花店进货优先提供未拥有的遗物，战斗界面区分免费查验和扣券查验。
+
+[咖啡馆实际收益](StationReview/StationCafeCaps.png) · [查验券已满时的奖励选项](StationReview/StationFullTickets.png)
+
+## 旧版 · V0.52 白栞五套骨骼动画试玩版
 
 [下载 Windows x64 试玩包](https://github.com/GQ-33550336/GameProjectPractice/raw/refs/heads/feature/layered-portrait-animation/RainPost-V052-BaiSuits.zip) · [四套同屏对比](MotionReview/BaiFourCompare.mp4) · [逐套演示](MotionReview/BaiFour.mp4) · [原装演示](MotionReview/BaiSkeleton.mp4) · [制作说明](白栞五套骨骼动作.md) · [回归记录](MotionReview/BaiSuitsTests.txt)
 
