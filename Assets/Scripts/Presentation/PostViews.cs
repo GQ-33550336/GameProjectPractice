@@ -45,7 +45,9 @@ namespace RainPost {
         bool main=game.view==View.Home||game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.SideRules||game.view==View.Letter)){
+        if(game.view==View.Side || game.view==View.SideRules){
+            Scenery(game.run.route=="Sort"?14:2,true);
+        }else if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.Letter)){
             Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
         }else{
             string scene=main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":

@@ -7,16 +7,16 @@ namespace RainPost
     public sealed class PostalVanPanel : SideGameView
     {
         readonly PostalVanGame van;
-        public PostalVanPanel(PostalVanGame model) : base(model,"失控的邮车","连收",3,"按 A / D 或方向键变道，首件在中间") => van=model;
+        public PostalVanPanel(PostalVanGame model) : base(model,"失控的邮车","连收",3,"按 A / D 或方向键变道，车速会逐渐加快") => van=model;
 
         protected override void ClickBoard()
         {
-            if (Click(86,659,288,135)) game.Advance(0,-1,-1);
-            else if (Click(1226,659,288,135)) game.Advance(0,1,-1);
+            if (Click(60,659,288,135)) game.Advance(0,-1,-1);
+            else if (Click(1252,659,288,135)) game.Advance(0,1,-1);
         }
 
         static float LaneX(double i) => 800 + 232 * ((float)i - 1);
-        const float CheckLine = 707;
+        const float CheckLine = 766;
 
         static void DrawFreight(Cell type, float cx, float cy, float scale)
         {
@@ -69,41 +69,34 @@ namespace RainPost
 
         void DrawRoad()
         {
-            Box(406, 125, 788, 732, Fade(Dark, .90f), 10);
-            Box(448, 129, 704, 727, InkBlue);
+            Box(406, 0, 788, 900, Fade(Dark, .90f));
+            Box(448, 0, 704, 900, InkBlue);
             for (int j = 0; j < 3; j++)
             {
                 float x = LaneX(j);
-                Box(x - 114, 144, 228, 705, Fade(j == van.lane ? Jade : White, j == van.lane ? .073f : .016f));
+                Box(x - 114, 0, 228, 900, Fade(j == van.lane ? Jade : White, j == van.lane ? .073f : .016f));
                 for (int k = -1; k <= 1; k += 2)
-                    Box(x + k * 68 - 10, 150, 20, 703, Fade(Dark, .12f));
+                    Box(x + k * 68 - 10, 0, 20, 900, Fade(Dark, .12f));
             }
 
-            // Wet van.road edge lights and van.lane dividers share the same displacement as the cargo.
-            float speed = (CheckLine - 268) / (float)Travel;
-            float distance = TimeS * speed;
+            float distance = (float)Distance(TimeS) * CheckLine;
             for (int sign = -1; sign <= 1; sign += 2)
             {
                 float x = 800 + sign * 359;
-                Box(x - 4, 166, 8, 690, Sand);
-                Box(x + sign * 12 - 5, 166, 10, 690, Chrome);
-                for (int i = 0; i < 11; i++)
+                Box(x - 4, 0, 8, 900, Sand);
+                Box(x + sign * 12 - 5, 0, 10, 900, Chrome);
+                for (float top = distance % 130 - 130; top < 900; top += 130)
                 {
-                    float top = 153 + (distance + i * 65) % 715;
-                    if (top > 849) continue;
-                    Box(x + sign * 12 - 5, top, 10, Mathf.Min(33, 856 - top), i % 2 == 0 ? Coral : Paper);
+                    Box(x + sign * 12 - 5, top, 10, 33, Coral);
+                    Box(x + sign * 12 - 5, top + 65, 10, 33, Paper);
                 }
-                for (int i = 0; i < 7; i++)
-                {
-                    float top = 149 + (distance + i * 105) % 735;
-                    if (top > 853) continue;
-                    Box(796 + sign * 116, top, 8, Mathf.Min(55, 855 - top), Fade(Paper, .72f), 3);
-                }
+                for (float top = distance % 105 - 105; top < 900; top += 105)
+                    Box(796 + sign * 116, top, 8, 55, Fade(Paper, .72f), 3);
             }
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 28; i++)
             {
                 float x = 457 + (157 * i + 31) % 679;
-                float y = 213 + (distance + i * 71) % 607;
+                float y = (distance + i * 71) % 940 - 40;
                 Box(x, y, 2 + i % 4, 15 + i % 19, Fade(Mist, .115f), 2);
             }
             Box(449, CheckLine - 5, 702, 10, Fade(Jade, .15f));
@@ -163,17 +156,15 @@ namespace RainPost
 
         void DrawArrowKey(int sign, bool interactive)
         {
-            float x = sign == -1 ? 86 : 1226;
+            float x = sign == -1 ? 60 : 1252;
             bool hover = interactive && Hover(x, 659, 288, 135);
             bool active = interactive && game.clock - van.movedAt < .19 && (van.lane - van.laneFrom) * sign > 0;
             Color stroke = active ? Sand : hover ? Jade : Chrome;
             float y = 659 + (active ? 4 : 0);
-            Box(x, 667, 288, 135, Dark, 15);
-            Box(x, y, 288, 135, stroke, 15);
-            Box(x + 3, y + 3, 282, 129, Night, 13);
-            Box(x + 24, y + 28, 77, 80, Fade(Mist, .45f), 11);
-            Box(x + 24, y + 24, 77, 77, active ? Sand : Paper, 11);
-            Txt(x + 23, y + 20, 79, 79, sign < 0 ? "A" : "D", 43, InkBlue, TextAnchor.MiddleCenter, true);
+            Box(x, y-66, 288, 201, Fade(Night,.87f), 3);
+            Box(x, y, 288, 3, stroke);
+            Box(x+32, y+36, 60, 60, active ? Sand : Paper, 4);
+            Txt(x+32,y+36,60,60,sign < 0 ? "A" : "D",32,InkBlue,TextAnchor.MiddleCenter,true);
             float center = x + 184;
             Line(center - 32, y + 44, center + 32, y + 44, 5, Jade);
             Line(center + sign * 31, y + 44, center + sign * 11, y + 25, 5, Jade);
@@ -181,64 +172,72 @@ namespace RainPost
             Txt(center - 77, y + 72, 154, 47, sign < 0 ? "左移一格" : "右移一格", 23, Paper, TextAnchor.MiddleCenter, true);
         }
 
-        void DrawRoadSigns()
+        protected override void DrawHeader()
         {
-            Box(86, 189, 288, 382, Fade(Night, .97f), 16);
-            Txt(99, 207, 262, 43, "路上快件", 26, Paper, TextAnchor.MiddleCenter, true);
-            Box(113, 267, 234, 1.5f, Chrome);
-            for (int i = 0; i < 3; i++)
-            {
-                float y = 311 + i * 78;
-                DrawFreight(i == 0 ? Cell.Boxed : i == 1 ? Cell.Gold : Cell.Block, 147, y, .61f);
-                Txt(193, y - 23, 98, 45, i == 0 ? "普通件" : i == 1 ? "金件" : "路障", 21, Paper, TextAnchor.MiddleLeft);
-                Txt(272, y - 24, 77, 46, i == 0 ? "+10" : i == 1 ? "+20" : "-10", 25, i == 1 ? Sand : i == 0 ? Jade : Coral, TextAnchor.MiddleRight, true);
-            }
-            Box(113, 509, 234, 1, Chrome);
-            Txt(94, 517, 272, 45, "每连收 3 件额外 +5", 21, Sand);
-            Box(1226, 189, 288, 382, Fade(Night, .97f), 16);
-            Txt(1239, 207, 262, 43, "投递记录", 26, Paper, TextAnchor.MiddleCenter, true);
-            Box(1253, 267, 234, 1, Chrome);
-            DrawCounter(1269, 281, "普通件", game.Normal, Jade);
-            DrawCounter(1269, 334, "金件", game.Gold, Sand);
-            DrawCounter(1269, 387, "碰撞", game.Wrong, Coral);
-            DrawCounter(1269, 440, "最高连收", game.BestCombo, Paper);
-            Box(1253, 509, 234, 1, Chrome);
-            Txt(1233, 517, 274, 45, "已通过  " + van.nextRow + " / 19  排", 21, Mist);
+            Brush(51, 12, 304, 76, "失控的邮车", 41, Paper);
+            Box(46, 87, 318, 2, Sand);
+            Txt(46, 102, 88, 58, "剩余", 21, Mist);
+            Txt(136, 95, 218, 67, game.Remaining.ToString("00.0") + " 秒", 39, game.Remaining <= 5 ? Coral : Paper, TextAnchor.MiddleRight, true);
+            Txt(46, 166, 88, 45, "车速", 21, Mist);
+            Txt(145, 166, 204, 45, van.SpeedRatio.ToString("0.00") + " ×", 26, Sand, TextAnchor.MiddleRight, true);
+            Box(52, 224, 302, 4, Chrome);
+            Box(52, 224, 302 * game.Remaining / 30, 4, Sand);
 
-            Box(86, 595, 288, 46, Fade(Dark, .88f), 9);
-            Box(1226, 595, 288, 46, Fade(Dark, .88f), 9);
-            Txt(86, 595, 288, 46, "按键或点击变道", 21, Paper);
-            Txt(1226, 595, 288, 46, "空道也会中断连收", 21, Paper);
+            Txt(1235, 81, 115, 58, "得分", 24, Mist);
+            Txt(1342, 73, 158, 70, game.Score.ToString("000"), 43, Paper, TextAnchor.MiddleRight, true);
+            Txt(1296,150,98,45,"评级",22,Paper,TextAnchor.MiddleLeft);
+            Txt(1376,150,96,45,game.Grade,30,RankColor,TextAnchor.MiddleRight,true);
+            DrawCounter(1270, 205, "连收", game.Combo, Sand);
+            for (int i=0;i<3;i++)
+                Box(1270+i*70,263,63,5, i<game.Combo%3 || game.Combo>0 && game.Combo%3==0 && SinceHit<.62f ? Sand : Chrome);
+        }
+
+        void DrawRoadSigns(int upcoming)
+        {
+            Box(45, 267, 318, 148, Fade(Night,.84f), 3);
+            if(upcoming < RowCount)
+            {
+                Txt(45, 274, 318, 42, "下一排预告", 21, Mist);
+                for(int i=0;i<3;i++)
+                {
+                    float x=105+i*99;
+                    Cell type=van.Freight(upcoming,i);
+                    if(type==Cell.Empty) Box(x-14,359,28,3,Chrome);
+                    else DrawFreight(type,x,360,.56f);
+                }
+            }
+            else Txt(45,267,318,148,van.nextRow==RowCount ? "投递完成" : "最后一排",25,Paper);
+            for(int i=0;i<3;i++)
+            {
+                float y=457+i*51;
+                DrawFreight(i==0 ? Cell.Boxed : i==1 ? Cell.Gold : Cell.Block,99,y,.48f);
+                Txt(154,y-22,102,44,i==0 ? "普通件" : i==1 ? "金件" : "路障",21,Paper,TextAnchor.MiddleLeft);
+                Txt(259,y-22,77,44,i==0 ? "+10" : i==1 ? "+20" : "-10",25,i==0 ? Jade : i==1 ? Sand : Coral,TextAnchor.MiddleRight,true);
+            }
+            Box(1237,302,318,279,Fade(Night,.74f),3);
+            DrawCounter(1287,318,"普通件",game.Normal,Jade);
+            DrawCounter(1287,370,"金件",game.Gold,Sand);
+            DrawCounter(1287,422,"碰撞",game.Wrong,Coral);
+            DrawCounter(1287,474,"最高连收",game.BestCombo,Paper);
+            Txt(1237,525,318,45,"已通过  " + van.nextRow + " / " + RowCount + "  排",21,Mist);
         }
 
         protected override void DrawBoard(bool interactive)
         {
             DrawRoad();
-            DrawRoadSigns();
-            DrawArrowKey(-1, interactive);
-            DrawArrowKey(1, interactive);
             int upcoming = van.nextRow;
-            while (upcoming < Spawns.Count && Spawns[upcoming] <= game.clock)
+            while (upcoming < RowCount && van.Progress(upcoming) >= 0)
             {
-                float fraction = Mathf.Clamp01((float)((game.clock - Spawns[upcoming]) / Travel));
-                float y = Mathf.Lerp(268, CheckLine, fraction);
+                float fraction = Mathf.Clamp01((float)van.Progress(upcoming));
                 for (int laneIndex = 0; laneIndex < 3; laneIndex++)
-                    DrawFreight(van.Freight(upcoming, laneIndex), LaneX(laneIndex), y, .83f + .17f * fraction);
+                    DrawFreight(van.Freight(upcoming,laneIndex),LaneX(laneIndex),CheckLine*fraction,.83f+.17f*fraction);
                 upcoming++;
             }
-            Box(409, 131, 782, 86, Dark, 12);
-            if (upcoming < Spawns.Count)
-            {
-                Txt(410, 134, 780, 26, "下一排预告", 18, Mist, TextAnchor.MiddleCenter);
-                for (int i = 0; i < 3; i++)
-                {
-                    float x = LaneX(i);
-                    Cell type = van.Freight(upcoming, i);
-                    if (type == Cell.Empty) Box(x - 19, 185, 38, 3, Chrome, 2);
-                    else DrawFreight(type, x, 186, .5f);
-                }
-            }
-            else Txt(409, 131, 782, 86, van.nextRow == Spawns.Count ? "投递完成" : "最后一排", 26, Paper);
+            DrawRoadSigns(upcoming);
+            DrawArrowKey(-1, interactive);
+            DrawArrowKey(1, interactive);
+            Txt(60, 597, 288, 46, "按键或点击变道", 21, Paper);
+            Txt(1252, 597, 288, 46, "每连收 3 件额外 +5", 21, Paper);
             DrawVan();
             if (SinceHit < .86f)
             {
@@ -246,7 +245,7 @@ namespace RainPost
                 string feedback = hit ? (van.lastCell == Cell.Gold ? "金件" : "收件") + "  +" + game.lastChange
                                       : van.lastCell == Cell.Block ? "碰撞  " + game.lastChange : "空车道";
                 if (game.lastBonus > 0) feedback += "   连收奖励";
-                float y = 591 - 57 * SinceHit;
+                float y = 645 - 57 * SinceHit;
                 Box(657, y, 286, 49, Fade(Dark, .95f), 11);
                 Txt(657, y, 286, 49, feedback, 23, hit ? (game.lastBonus > 0 || van.lastCell == Cell.Gold ? Sand : Jade) : Coral, TextAnchor.MiddleCenter, true);
             }
