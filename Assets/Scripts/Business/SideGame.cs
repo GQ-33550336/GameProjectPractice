@@ -21,6 +21,7 @@ namespace RainPost
         {
             Register("Van", seed => new PostalVanGame(seed));
             Register("Sort", seed => new SortingGame(seed));
+            Register("Depot", seed => new DepotGame(seed));
         }
         public static void Initialize() { } // Run the static registration before validating old saves.
         public static void Register(string route, Func<int, IMiniGame> create)

@@ -42,10 +42,12 @@ namespace RainPost {
     }
     public void Background(){
 
-        bool main=game.view==View.Home||game.view==View.Intro;
+        bool main=game.view==View.Home && game.Practice==null || game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        if(game.view==View.Side || game.view==View.SideRules){
+        if(game.Practice!=null || game.side is DepotGame || game.view==View.SideRules && game.run.route=="Depot"){
+            Scenery(6,true);
+        }else if(game.view==View.Side || game.view==View.SideRules){
             Scenery(game.run.route=="Sort"?14:2,true);
         }else if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.Letter)){
             Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
@@ -78,7 +80,7 @@ namespace RainPost {
             }
         }
         Shade(0,520,1600,380,Fade(Black,.78f),true,true);
-        if(game.view==View.Home)Actor(0,678,104,887);
+        if(game.view==View.Home && game.Practice==null)Actor(0,678,104,887);
     }
 
     public void Heading(string main,string sub){

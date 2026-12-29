@@ -238,6 +238,42 @@ namespace RainPost
             r.hp=50; r.tickets=3; r.ev=0;
             Check(EventManager.Resolve(r,null).step==2,"skip full event");
 
+            string[] solutions={"DRLUUR","RDLUURRRDRD","URDRRUULDRRRDDLDLUULLRDRDLUUUUR"};
+            int mapsSeen=0;
+            var routesSeen=new System.Collections.Generic.HashSet<string>();
+            for(int seed=0;seed<150;seed++){
+                var trial=NightRoute.Start(seed,RunMode.Story,false);
+                trial.phase="Map";trial.step=2;trial.trip.path[1]=0;
+                var stop=NightRoute.Enter(trial,0);
+                routesSeen.Add(stop.route);
+                if(stop.route!="Depot")continue;
+                int puzzleSeed=NightRoute.Seed(stop,stop.step);
+                var single=(DepotGame)MiniGameManager.Start(stop.route,puzzleSeed);
+                int map=single.Stage;
+                mapsSeen|=1<<map;
+                single.Reset();
+                Check(single.Stage==map && ((DepotGame)MiniGameManager.Start(stop.route,puzzleSeed)).Stage==map,"stable depot map");
+                foreach(char key in solutions[map]){
+                    Check(single.Step(key=='R'?1:key=='L'?-1:key=='D'?9:-9),"single map step");
+                    single.Advance(.3,0,-1);
+                }
+                single.Next();
+                Check(single.Finished && single.Completed==1 && single.Grade=="S","single map finish");
+            }
+            Check(routesSeen.IsSupersetOf(new[]{"Van","Sort","Depot"}) && mapsSeen==7,"random minigame coverage");
+            var depot=new DepotGame();
+            depot.Step(1);depot.Undo();
+            Check(depot.Player==29 && !depot.CanUndo,"depot undo");
+            foreach(string solution in solutions){
+                foreach(char key in solution){
+                    int d=key=='R'?1:key=='L'?-1:key=='D'?DepotGame.Width:-DepotGame.Width;
+                    Check(depot.Step(d),"depot route "+depot.Stage);
+                    depot.Advance(.25,0,-1);
+                }
+                Check(depot.Won && depot.Docked==2,"depot dock");
+                depot.Next();
+            }
+            Check(depot.Finished && depot.Grade=="S","depot finish");
             var timed = new SortingGame(21);
             timed.Advance(3,0,-1);
             for(int i=1;i<=6;i++)

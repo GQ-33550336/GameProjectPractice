@@ -27,7 +27,14 @@ namespace RainPost {
             if(key==null)return;
             if(run!=r.id){run=r.id;log.Clear();auto=false;}
             lines.AddRange(book[key].lines);
-            if(key=="start5")lines.AddRange(book[r.trip.stop==Stop.Game?"van":"mirror"].lines);
+            if(key=="start5" && r.trip.stop!=Stop.Game)lines.AddRange(book["mirror"].lines);
+            if(screen==View.SideRules){
+                if(r.route=="Van")lines.AddRange(book["van"].lines);
+                else if(r.route=="Depot"){
+                    lines.Add(new StoryLine {name="夏弥",text="先别走。仓库里还有两箱信，地上的金色标记就是它们的收货位。",pose="standard",bg=6});
+                    lines.Add(new StoryLine {name="白栞",text="地上全是水……轻轻一推就滑出去好远。得找个东西把箱子挡住。",pose="standard",bg=6});
+                }else if(key=="start5")lines.Add(new StoryLine {name="夏弥",text="别看倒影。跟我进分拣室，把这批信送回它们该去的地方。",pose="standard",bg=14});
+            }
         }
         void Finish(){
             index=lines.Count;

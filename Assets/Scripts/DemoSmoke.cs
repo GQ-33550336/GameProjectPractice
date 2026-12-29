@@ -570,7 +570,43 @@ namespace RainPost {
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"-side-preview")>=0){
             yield return new WaitForSecondsRealtime(1);
             RegressionTests.RunAll();
-            game.StartRun(false);
+            game.Home();
+            yield return Press(1024,50);
+            if(game.Practice==null)throw new Exception("practice entry");
+            yield return null;
+            yield return Snap(View.Home,"Depot");
+            yield return Press(325,562);
+            if(game.Practice.Player!=38)throw new Exception("practice move");
+            yield return Press(1150,643);
+            if(game.Practice.Player!=29)throw new Exception("practice undo");
+            game.Escape();
+            if(game.Practice!=null)throw new Exception("practice exit");
+            game.StartMode(RunMode.Story);
+            game.ExitIntro(true);
+            var staging=game.run.Copy();
+            staging.step=2;staging.trip.path[0]=staging.trip.path[1]=0;
+            for(staging.seed=0;staging.seed<500;staging.seed++){
+                if(NightRoute.Enter(staging,0).route=="Depot" &&
+                   ((DepotGame)MiniGameManager.Start("Depot",NightRoute.Seed(staging,2))).Stage==1)break;
+            }
+            game.ToMap(staging);
+            game.Travel(0);
+            if(ui.Reading)yield return ReadStory();
+            yield return Snap(View.SideRules,"Depot");
+            yield return Press(800,739);
+            yield return null;
+            yield return Snap(View.Side,"Depot");
+            var puzzle=(DepotGame)game.side;
+            foreach(char key in "RDLUURRRDRD"){
+                puzzle.Step(key=='R'?1:key=='L'?-1:key=='D'?9:-9);
+                puzzle.Advance(.3,0,-1);
+            }
+            yield return null;
+            yield return Snap(View.Side,"Done");
+            yield return Press(800,529);
+            yield return Snap(View.Receipt,"Depot");
+            if(game.run.route!="Depot" || game.run.grade!="S" || game.run.step!=3)throw new Exception("depot payout");
+            game.Home();game.StartRun(false);
             foreach(var route in new[]{"Sort","Van"}){
                 var r=game.run.Copy();r.route=route;game.ToMap(r);game.StartSide();
                 game.side.Advance(4,0,-1);
