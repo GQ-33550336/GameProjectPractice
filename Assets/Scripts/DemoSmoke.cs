@@ -567,6 +567,28 @@ namespace RainPost {
         Application.Quit();
     }
     IEnumerator Exercise(){
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-side-preview")>=0){
+            yield return new WaitForSecondsRealtime(1);
+            RegressionTests.RunAll();
+            game.StartRun(false);
+            foreach(var route in new[]{"Sort","Van"}){
+                var r=game.run.Copy();r.route=route;game.ToMap(r);game.StartSide();
+                game.side.Advance(4,0,-1);
+                yield return null;
+                yield return Snap(View.Side);
+                if(game.side is PostalVanGame van){
+                    van.Advance(24,0,-1);
+                    yield return null;
+                    yield return Snap(View.Side,"Fast");
+                }
+                if(game.side is SortingGame sort){
+                    while(!sort.returned && !sort.Finished) sort.Advance(.7,0,sort.Target);
+                    yield return null;
+                    yield return Snap(View.Side,"Return");
+                }
+            }
+            Application.Quit();yield break;
+        }
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}

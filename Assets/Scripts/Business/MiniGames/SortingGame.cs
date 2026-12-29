@@ -19,7 +19,7 @@ namespace RainPost
         public string receiverId { get; private set; }
         public string senderId { get; private set; }
         public double parcelAt { get; private set; }
-        public double parcelLimit { get; private set; }
+        public const double ParcelLimit = 4;
         public double feedbackUntil { get; private set; }
         public int Target => returned ? sender : receiver;
 
@@ -31,17 +31,14 @@ namespace RainPost
             if (at + Epsilon < 10)
             {
                 returned = false;
-                parcelLimit = 3;
             }
             else if (at + Epsilon < 20)
             {
                 returned = ++stageTwo % 3 == 0;
-                parcelLimit = 2.5;
             }
             else
             {
                 returned = ++stageThree % 2 == 1;
-                parcelLimit = 2;
             }
             receiver = rng.Next(3);
             sender = returned ? (receiver + 1 + rng.Next(2)) % 3 : rng.Next(3);
@@ -76,7 +73,7 @@ namespace RainPost
             int seenParcel = parcel;
             while (true)
             {
-                double due = waiting ? feedbackUntil : parcelAt + parcelLimit;
+                double due = waiting ? feedbackUntil : parcelAt + ParcelLimit;
                 if (due + Epsilon >= Duration || due > clock + Epsilon) break;
                 if (waiting) NewParcel(due);
                 else Submit(-1, due);

@@ -26,7 +26,6 @@ namespace RainPost
         protected static readonly Color Seal = Hex("#af392f"), White = Color.white;
         protected static readonly Color[] ZoneColors = { Jade, Sand, Coral };
         protected static readonly string[] ZoneNames = { "住宅区", "商业区", "车站" };
-        protected static readonly float[] Separators = { 468, 782, 1019, 1280 };
         protected const float WindowX = 132, WindowY = 668, WindowW = 426, WindowH = 158, WindowStep = 455;
 
         protected float TimeS => Mathf.Max(0, (float)game.clock);
@@ -73,50 +72,37 @@ namespace RainPost
             if (game.clock < 0) DrawCountdown();
         }
 
-        void DrawHeader()
+        protected virtual void DrawHeader()
         {
-            Box(73, 33, 1325, 87, Fade(Dark, .96f), 16);
-            Box(93, 51, 51, 48, Petrol, 9);
-            Envelope(101, 63, 35, Sand, InkBlue);
-            Txt(162, 42, 306, 62, title, 35, Paper, TextAnchor.MiddleLeft, true);
-            foreach (float x in Separators) Box(x, 55, 1.5f, 40, Fade(Mist, .3f));
-            Color urgency = game.Remaining <= 5 ? Coral : game.Remaining <= 10 ? Sand : Jade;
-            Txt(501, 51, 80, 44, "剩余", 21, Mist);
-            Txt(576, 40, 150, 63, game.Remaining.ToString("00.0"), 41, urgency, TextAnchor.MiddleCenter, true);
-            Txt(714, 52, 47, 42, "秒", 21, Mist);
-            Txt(803, 50, 80, 46, "得分", 21, Mist);
-            Txt(871, 40, 137, 63, game.Score.ToString(), 41, Sand, TextAnchor.MiddleCenter, true);
-            Txt(1039, 50, 82, 46, comboLabel, 21, Mist);
-            Txt(1121, 39, 68, 62, game.Combo.ToString(), 35, Paper, TextAnchor.MiddleCenter, true);
-            int goal = comboGoal;
-            for (int i = 0; i < goal; i++)
-            {
-                bool complete = game.Combo > 0 && game.Combo % goal == 0 && SinceHit < .62f;
-                Disk(1227 + (i - (goal - 1) / 2f) * 14, 75, 5, complete || i < game.Combo % goal ? Sand : Chrome);
-            }
-
-            Txt(1298, 39, 76, 64, game.Grade, 40, RankColor, TextAnchor.MiddleCenter, true);
-            Box(95, 111, 1282, 4, Petrol, 2);
-            if (game.Remaining > 0) Box(95, 111, 1282 * game.Remaining / 30, 4, urgency, 2);
+            Color urgency = game.Remaining <= 5 ? Coral : Sand;
+            Shade(0, 0, 1600, 156, Fade(Dark, .8f), false, true);
+            Envelope(79, 56, 41, Sand, InkBlue);
+            Brush(139, 27, 382, 75, title, 43, Paper, TextAnchor.MiddleLeft);
+            Txt(504, 35, 76, 58, "剩余", 20, Mist);
+            Txt(584, 27, 132, 72, game.Remaining.ToString("00.0"), 44, urgency, TextAnchor.MiddleLeft, true);
+            Txt(715, 35, 38, 58, "秒", 19, Mist);
+            Txt(803, 35, 72, 58, "得分", 20, Mist);
+            Txt(885, 29, 137, 67, game.Score.ToString("000"), 38, Paper, TextAnchor.MiddleLeft, true);
+            Txt(1018, 35, 75, 58, comboLabel, 20, Mist);
+            Txt(1098, 29, 69, 67, game.Combo.ToString(), 36, Paper, TextAnchor.MiddleCenter, true);
+            bool complete = game.Combo > 0 && game.Combo % comboGoal == 0 && SinceHit < .62f;
+            for (int i=0; i<comboGoal; i++)
+                Box(1176 + i*17, 62, 13, 6, complete || i < game.Combo % comboGoal ? Sand : Chrome);
+            Txt(1271, 35, 64, 58, "评级", 19, Mist);
+            Txt(1337, 28, 62, 68, game.Grade, 42, RankColor, TextAnchor.MiddleCenter, true);
+            Box(78, 108, 1444, 2, Fade(Paper,.25f));
+            Box(78, 107, 1444 * game.Remaining / 30, 3, urgency);
         }
 
         void DrawCountdown()
         {
-            Box(0, 123, 1600, 777, Fade(Dark, .51f));
+            Box(0, 0, 1600, 900, Fade(Dark, .84f));
             int n = Mathf.Clamp(Mathf.CeilToInt(game.Countdown), 1, 3);
             float pulse = game.Countdown - Mathf.Floor(game.Countdown);
-            Disk(800, 420, 124 + 32 * pulse, Fade(Sand, .09f + .12f * (1 - pulse)));
-            Disk(800, 420, 122, Night);
-            Disk(800, 420, 116, Sand);
-            Disk(800, 420, 112, Night);
-            for (int i = 0; i < 24; i++)
-            {
-                float a = i * Mathf.PI / 12;
-                Disk(800 + 102 * Mathf.Sin(a), 420 - 102 * Mathf.Cos(a), i % 6 == 0 ? 4 : 2, Sand);
-            }
-            Txt(690, 300, 220, 219, n.ToString(), 107 + Mathf.RoundToInt(15 * pulse), Paper, TextAnchor.MiddleCenter, true);
-            Box(500, 568, 600, 66, Night, 15);
-            Txt(500, 568, 600, 65, instruction, 27, Paper);
+            Txt(600, 280, 400, 225, n.ToString(), 142 + Mathf.RoundToInt(12 * pulse), Paper, TextAnchor.MiddleCenter, true);
+            Box(685, 508, 230, 3, Chrome);
+            Box(685, 508, 230 * pulse, 3, Sand);
+            Txt(300, 540, 1000, 65, instruction, 28, Paper);
         }
 
         protected static void DrawCounter(float x, float y, string title, int value, Color tint)

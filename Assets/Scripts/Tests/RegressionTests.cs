@@ -238,6 +238,16 @@ namespace RainPost
             r.hp=50; r.tickets=3; r.ev=0;
             Check(EventManager.Resolve(r,null).step==2,"skip full event");
 
+            var timed = new SortingGame(21);
+            timed.Advance(3,0,-1);
+            for(int i=1;i<=6;i++)
+            {
+                timed.Advance(3.99,0,-1);
+                Check(!timed.waiting && timed.parcel==i && timed.Timeout==i-1,"sorting before 4s");
+                timed.Advance(.01,0,timed.Target);
+                Check(timed.waiting && timed.Timeout==i && timed.Correct==0,"sorting timeout at 4s");
+                timed.Advance(SortingGame.FeedbackLength,0,-1);
+            }
             var sort = new SortingGame(21);
             sort.Advance(3,0,-1);
             sort.Advance(.1,0,sort.Target);
@@ -245,6 +255,20 @@ namespace RainPost
             Check(sort.Correct==1 && sort.Score==10,"duplicate sort input");
             sort.Advance(29.9,0,sort.Target);
             Check(sort.Finished && sort.Correct==1,"deadline");
+            var drive = new PostalVanGame(42);
+            drive.Advance(3,0,-1);
+            double previous = 0, gap = double.MaxValue;
+            for(int row=0;row<PostalVanGame.RowCount;row++)
+            {
+                double at=PostalVanGame.Arrival(row);
+                Check(at>previous && at-previous<gap && at<30,"accelerating van");
+                drive.Advance(at-previous-.001,0,-1);
+                Check(drive.nextRow==row && drive.Progress(row)<1,"van before line");
+                drive.Advance(.001,0,-1);
+                Check(drive.nextRow==row+1 && Math.Abs(drive.Progress(row)-1)<.00001,"van at line");
+                gap=at-previous;
+                previous=at;
+            }
             int b=0,a=0;
             for(int seed=0;seed<1000;seed++)
             {
