@@ -2,7 +2,9 @@
 
 ## V0.52 · 剧情与挑战精简版
 
-[下载 Windows 精简版](https://github.com/GQ-33550336/GameProjectPractice/releases/tag/rainpost-v0.52-compact) · [测试记录](CompactResults.txt)
+[下载 Windows 精简版](https://github.com/GQ-33550336/GameProjectPractice/releases/tag/rainpost-v0.52-inventory) · [精简版性能测试记录](CompactResults.txt)
+
+在路线页选择「伙伴与行囊」，点击「打开背包」即可查看本局遗物和补给。点击物品显示效果，不会消耗补给。选择遗物时，悬停可以预览效果，点击可保留说明以便比较。
 
 保留剧情与挑战模式。经典八站入口已移除，旧存档保留。白栞五套动作使用裁切图层，18 张备用动作图移至 CharacterVariantsArt/Reserve。
 

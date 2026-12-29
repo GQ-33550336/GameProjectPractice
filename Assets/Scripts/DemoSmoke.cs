@@ -194,6 +194,24 @@ namespace RainPost {
         yield return null;yield return null;
         Ink.TestPointer=Vector2.zero;
     }
+    IEnumerator RelicHoverTest(){
+        var previous=Ink.TestPointer;
+        int choice=game.choice;
+        for(int i=0;i<5;i++){
+            if(i==4)yield return Press(355,350);
+            Ink.TestPointer=i==3?Vector2.zero:new Vector2(355+440*(i==4?1:i),350);
+            yield return null;
+            yield return Snap(View.Relic,"Hover"+i);
+            if(game.choice!=(i==4?0:choice))throw new Exception("Relic hover changed selection");
+            var labels=UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshProUGUI>();
+            for(int j=0;j<3;j++){
+                bool visible=Array.Exists(labels,t=>t.isActiveAndEnabled&&t.text==Catalog.Relics[j+1].description);
+                if(visible!=(i==j||i==4&&j<2))throw new Exception($"Relic tooltip {i}/{j}");
+            }
+        }
+        Ink.TestPointer=previous;
+        Debug.Log("RELIC_HOVER_OK");
+    }
     IEnumerator CaptureDelivery(){
         bool record=Environment.GetEnvironmentVariable("MAIL_PREVIEW")=="1";
         string folder=Path.Combine(Application.dataPath,"..","Delivery");
@@ -629,6 +647,37 @@ namespace RainPost {
         Ink.TestPointer=new Vector2(1380,788);Ink.TestClick=true;
         yield return null;yield return null;Ink.TestPointer=Vector2.zero;
         yield return Snap(View.Map,"Team");
+        yield return Press(1080,613);
+        yield return CaptureModal(Modal.Inventory,"EmptyInventory");
+        game.Escape();CheckScreen(View.Map);
+        var packed=firstMap.Copy();
+        packed.trip.charms.Clear();packed.trip.items.Clear();
+        for(int i=8;i<15;i++)packed.trip.charms.Add(i);
+        packed.trip.items.AddRange(new[]{0,3,7});
+        packed.relic=2;packed.trip.flowerCharm=packed.trip.newspaper=true;
+        game.Resume(packed);
+        yield return Press(1380,788);
+        yield return Press(1080,613);
+        yield return Press(590,320);
+        yield return CaptureModal(Modal.Inventory,"Inventory");
+        void ExpectEffect(string text){
+            if(!Array.Exists(UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshProUGUI>(),t=>t.isActiveAndEnabled&&t.text==text))
+                throw new Exception("Missing inventory effect "+text);
+        }
+        ExpectEffect(NightData.Effects[10]);
+        yield return Press(590,470);
+        ExpectEffect(Catalog.Relics[2].description);
+        yield return Press(290,684);
+        ExpectEffect(NightData.Effects[0]);
+        if(game.run.trip.items.Count!=3||game.run.trip.charms.Count!=7||game.run.relic!=2)throw new Exception("inventory mutated");
+        yield return Press(1150,725);
+        CheckScreen(View.Map);
+        yield return Press(1080,613);
+        if(game.modal!=Modal.Inventory)throw new Exception("inventory reopen");
+        yield return Press(1350,140);
+        CheckScreen(View.Map);
+        game.Resume(firstMap);
+        Debug.Log("INVENTORY_OK");
         game.Travel(1);yield return Snap(View.Fight,"Night");CheckMusic("Battle");
         var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
         game.Resume(demo);yield return Snap(View.Station,"Shop");CheckMusic("Florist");
@@ -752,7 +801,7 @@ namespace RainPost {
             game.side.Advance(4,0,-1);yield return Snap(View.Side);
             game.side.Advance(31,0,-1);if(!game.side.Finished)throw new Exception("timer");
             game.PaySide();game.Home();game.Resume(game.available);yield return Snap(View.Receipt);game.ToMap(game.run.Copy());
-            game.GoOut();yield return Snap(View.Fight,"Station");BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);
+            game.GoOut();yield return Snap(View.Fight,"Station");BattleTest();game.Select(0);game.TakeChoice();yield return Snap(View.Relic);yield return RelicHoverTest();
             game.Select(0);game.TakeChoice();game.GoOut();yield return Snap(View.Fight,"Boss");BattleTest();game.Home();game.Resume(game.available);yield return Snap(View.Letter);
             game.SignLetter();yield return Snap(View.End);
             yield return Press(525,665);CheckScreen(View.Map);
