@@ -12,6 +12,7 @@ namespace RainPost
                 if(m==Modal.Characters)
                     for(int i=0;i<previewSuit.Length;i++)previewSuit[i]=C.Equipped(i);
                 if(m==Modal.Draw)details=false;
+                if(m==Modal.Inventory)LoadInventory();
                 if(m==Modal.Rules){
                     RulesTab=PendingRulesTab??(game.view==View.Map&&game.run?.trip!=null?1:0);
                     PendingRulesTab=null;
@@ -86,6 +87,7 @@ namespace RainPost
                 case Modal.Characters:Characters();return;
                 case Modal.Draw:Recruit();return;
                 case Modal.Bag:Bag();return;
+                case Modal.Inventory:DrawInventory();return;
             }
             Box(0,0,1600,900,Fade(Black,.82f));
             Sheet(285,94,1030,710);

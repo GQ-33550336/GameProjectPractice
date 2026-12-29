@@ -176,8 +176,8 @@ namespace RainPost {
             bool can=(J.team&(1<<member))!=0;
             Txt(715,426,750,55,CollectionRules.Power(game.Collection,member),26,Gold);
             if(Btn(868,485,436,55,can?(member==J.partner?"正在同行":"设为同行伙伴"):J.mode==RunMode.Story?(member==1?"剧情第 2 关获胜后加入":"通关剧情后永久解锁"):"第 "+(member==1?6:11)+" 层挑战胜利后解锁","",1,can&&member!=J.partner))game.Queue(()=>game.Equip(member));
-            Txt(713,562,756,64,"背包   /   "+string.Join("    ",J.items.Select(i=>Names[i])),20,Paper);
-            Txt(713,625,756,97,"遗物   /   "+string.Join("    ",J.charms.Select(i=>Names[i]))+"   "+Catalog.Relics[R.relic].title,20,Jade);
+            if(Btn(868,585,436,66,"打开背包","package",2))game.Open(Modal.Inventory);
+            Txt(713,658,756,42,$"遗物  {OverlayPanel.RelicCount(R)}     ·     补给  {J.items.Count} / 3",20,Paper);
             if(Btn(945,734,294,52,"返回路线","back"))party=false;
         }
         void Visit(int i)=>game.Queue(()=>game.Visit(i));
