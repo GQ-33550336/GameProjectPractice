@@ -45,7 +45,10 @@ namespace RainPost {
         bool main=game.view==View.Home && game.Practice==null || game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        if(game.Practice!=null || game.side is DepotGame || game.view==View.SideRules && game.run.route=="Depot"){
+        bool hoist=game.Practice is HoistGame || game.side is HoistGame || game.view==View.SideRules && game.run.route=="Hoist";
+        if(hoist){
+            Scenery(8,false);
+        }else if(game.Practice!=null || game.side is DepotGame || game.view==View.SideRules && game.run.route=="Depot"){
             Scenery(6,true);
         }else if(game.view==View.Side || game.view==View.SideRules){
             Scenery(game.run.route=="Sort"?14:2,true);
@@ -61,7 +64,7 @@ namespace RainPost {
             else Photo((local?"LocalArt/":"Art/")+scene,0,0,1600,900,Color.white);
             Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
         }
-        Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
+        Box(0,0,1600,900,Fade(Night,hoist?.08f:main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);
         if(main)Shade(0,0,970,900,Fade(Black,game.view==View.Home?.65f:1f));
         if(main||map){

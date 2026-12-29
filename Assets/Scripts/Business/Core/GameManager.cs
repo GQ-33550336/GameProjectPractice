@@ -198,7 +198,11 @@ namespace RainPost {
             var r=MapManager.Enter(run,preview);
             Commit(r);Sfx("open");
         }
-        public DepotGame Practice {get;private set;}
+        public IMiniGame Practice {get;private set;}
+        public void OpenHoist(){
+            if(view==View.Home && modal==Modal.None)
+                Practice=new HoistGame(Environment.TickCount){OnCue=SideCue};
+        }
         public void OpenPractice(){
             if(view==View.Home && modal==Modal.None)
                 Practice=new DepotGame { OnCue=SideCue };

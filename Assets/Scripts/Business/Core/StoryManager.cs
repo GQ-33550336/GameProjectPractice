@@ -16,7 +16,7 @@ namespace RainPost {
             return key!=null&&seen.Add(key)?key:null;
         }
         public static int Location(Run r){
-            if(r.trip.stop==Stop.Game)return r.route=="Depot"?6:r.route=="Van"?7:14;
+            if(r.trip.stop==Stop.Game)return r.route=="Hoist"?8:r.route=="Depot"?6:r.route=="Van"?7:14;
             if(r.trip.stop==Stop.Phone)return 11;
             if(r.trip.stop==Stop.Elite&&r.trip.enemy==StoryRoute.Mirror)return 12;
             if(r.trip.mode==RunMode.Story){

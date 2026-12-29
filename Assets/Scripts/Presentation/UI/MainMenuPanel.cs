@@ -48,14 +48,16 @@ namespace RainPost
             }
         }
 
-        DepotGame practice;
-        DepotPanel practicePanel;
+        IMiniGame practice;
+        System.Action<bool> practicePanel;
         public override void Draw(){
             if(practice!=game.Practice){
                 practice=game.Practice;
-                practicePanel=practice==null?null:new DepotPanel(game,practice,true);
+                practicePanel=null;
+                if(practice is DepotGame depot)practicePanel=new DepotPanel(game,depot,true).Draw;
+                if(practice is HoistGame hoist)practicePanel=new HoistPanel(game,hoist,true).Draw;
             }
-            if(practicePanel!=null){practicePanel.Draw(Active);return;}
+            if(practicePanel!=null){practicePanel(Active);return;}
             Shade(0,730,1600,170,Black,true,true);
             if(Btn(104,548,431,74,"新 的 游 戏","",1,true,28))game.Queue(game.StartRequested);
             bool resume=game.available!=null&&!game.available.expanded;
@@ -66,6 +68,7 @@ namespace RainPost
             }
             if(game.available?.expanded==true)Txt(106,693,428,35,"旧路线已停用，原存档仍保留",18,Muted);
             if(game.loadError!="")Txt(115,704,540,76,game.broken?"存档无法读取。保存新进度时会先备份。":"读取失败，点击“新的游戏”重试。",19,Red,Left);
+            if(Shortcut(906,24,"bolt","F4",KeyCode.F4))game.OpenHoist();
             if(Shortcut(990,24,"truck","F2",KeyCode.F2))game.OpenPractice();
             if(Shortcut(1074,24,"drama","C",KeyCode.C))game.Open(Modal.Characters);
             if(Shortcut(1158,24,"package","B",KeyCode.B))game.Open(Modal.Bag);

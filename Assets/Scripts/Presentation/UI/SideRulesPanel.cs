@@ -9,7 +9,14 @@ namespace RainPost
         public SideRulesPanel(PostViews pages) : base(pages) { }
 
         public override void Draw(){
-            if(game.run.route=="Depot"){
+            if(game.run.route=="Hoist"){
+                pages.Heading("雨夜吊运","14 件包裹   /   不限时   /   Esc 暂停");
+                Sheet(130,220,1340,410);
+                Obj("box",196,280,265);
+                Txt(515,259,895,65,"按空格或点击松钩，把包裹叠在绿色标记上。",30,Gold,Left,true);
+                Txt(515,341,888,145,"包裹离开吊钩后会继续横移。箭头越长，就要越早松手。\n塔顶会随高度左右摆动，落空只消耗本件。\n稳放得 10 分，完美居中得 20 分，每连续放稳 3 件再加 5 分。",22,Paper,Left);
+                Txt(515,496,900,80,"B 70   /   A 120   /   S 170     ·     低分也能继续\nB 得 1 券，A 得 1 券回 4 血，S 得 2 券回 6 血",21,Jade,Left);
+            }else if(game.run.route=="Depot"){
                 pages.Heading("雨夜货栈","随机地图  /  不限时  /  Esc 暂停");
                 Sheet(130,220,1340,410);
                 Obj("box",196,280,265);

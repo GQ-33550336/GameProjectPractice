@@ -238,6 +238,20 @@ namespace RainPost
             r.hp=50; r.tickets=3; r.ev=0;
             Check(EventManager.Resolve(r,null).step==2,"skip full event");
 
+            var crane=new HoistGame(0);
+            Check(crane.Drop() && !crane.Drop(),"one drop per hook");
+            crane.Advance(1.4,0,-1);
+            Check(crane.Landed==0 && crane.Attempts==1 && crane.Score==0,"missed parcel");
+            for(int i=1;i<HoistGame.Limit;i++){
+                // Aim a little off centre once, then land twelve perfect drops.
+                double offset=i==1?60:0;
+                int frames=0;
+                while(Math.Abs(crane.Hook+crane.Velocity*HoistGame.Flight-crane.Center(crane.Landed,HoistGame.Flight)-offset)>3 && frames++<3000)
+                    crane.Advance(.005,0,-1);
+                Check(crane.Drop(),"hook rearmed");
+                crane.Advance(1.4,0,-1);
+            }
+            Check(crane.Finished && !crane.Drop() && crane.Landed==13 && crane.Perfect==12 && crane.Score==270,"hoist scoring");
             string[] solutions={"DRLUUR","RDLUURRRDRD","URDRRUULDRRRDDLDLUULLRDRDLUUUUR"};
             int mapsSeen=0;
             var routesSeen=new System.Collections.Generic.HashSet<string>();
@@ -260,7 +274,7 @@ namespace RainPost
                 single.Next();
                 Check(single.Finished && single.Completed==1 && single.Grade=="S","single map finish");
             }
-            Check(routesSeen.IsSupersetOf(new[]{"Van","Sort","Depot"}) && mapsSeen==7,"random minigame coverage");
+            Check(routesSeen.IsSupersetOf(new[]{"Van","Sort","Depot","Hoist"}) && mapsSeen==7,"random minigame coverage");
             var depot=new DepotGame();
             depot.Step(1);depot.Undo();
             Check(depot.Player==29 && !depot.CanUndo,"depot undo");
