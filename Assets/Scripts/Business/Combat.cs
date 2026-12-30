@@ -61,6 +61,16 @@ namespace RainPost
         readonly List<int> draw, discard = new List<int>(12);
         int[] hidden;
         int phaseTurns;
+        public int PhaseThreshold => Opponent.threshold;
+        public int PhaseAttack => Opponent.extraAttack;
+        public bool GuardSkill => Phase && (phaseTurns % 2 == 1) == (Enemy == 2);
+        public bool Countered => Phase && Signed && Self != GuardSkill;
+        public string SkillName => Enemy == 2
+            ? (GuardSkill ? "封缄之印" : "催命回执")
+            : (GuardSkill ? "雨幕铁壁" : "雷霆追缉");
+        public const int SealGuard = 4, PursuitAttack = 3;
+        // Track the temporary layer separately so breaking it cannot strip ordinary armor.
+        public int SealLeft { get; private set; }
 
         public Combat(int enemy, int seed, IEnumerable<int> deck = null, int hp = 50, int tickets = 0,
                       int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0, Journey trip=null)
@@ -110,6 +120,9 @@ namespace RainPost
             RoundPowers();
             Draw(5 + bonusDraw);
             DealParcels();
+            SealLeft = GuardSkill ? SealGuard : 0;
+            EnemyShield += SealLeft;
+            if (Phase && !GuardSkill) Attack += PursuitAttack;
             if (Equipment.inspect) Inspect(Roll(5, 3));
             if(Turn==1&&Trip?.newspaper==true)InspectExtra();
             ApplyEcho();
@@ -239,6 +252,12 @@ namespace RainPost
             if (target < 0 || target > 2) return Reject("请先选择一个包裹");
             Self = self;
             SignedIndex = target;
+            if (Countered)
+            {
+                if (GuardSkill) EnemyShield -= SealLeft;
+                else Attack -= PursuitAttack;
+                SealLeft = 0;
+            }
             int item = Revealed[target] = hidden[target];
             bool refused = self && item == Black && Protected;
             int oldHp = self ? Hp : EnemyHp;
@@ -389,6 +408,7 @@ namespace RainPost
             int before=EnemyHp;
             int absorbed = Math.Min(EnemyShield, amount);
             EnemyShield -= absorbed;
+            SealLeft = Math.Max(0, SealLeft - absorbed);
             EnemyHp = Math.Max(0, EnemyHp - (amount - absorbed));
             if(before>EnemyHp || absorbed>0)
                 EnemyHit?.Invoke(before-EnemyHp,absorbed,absorbed>0 && EnemyShield==0);

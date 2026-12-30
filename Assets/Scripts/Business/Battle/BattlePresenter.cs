@@ -6,6 +6,10 @@ namespace RainPost
         Combat fight => game.fight;
         public EnemyStrike Strike { get; private set; }
         public float LastDeal { get; private set; } = float.NegativeInfinity;
+        public const float PhaseDuration = 1.75f;
+        public float PhaseAge => game.now - phaseStart;
+        public bool ChangingPhase => PhaseAge < PhaseDuration;
+        float phaseStart = float.NegativeInfinity;
         float readyAt, nextImpact;
         Combat observed;
         public event System.Action<float,int,int,bool> EnemyHit;
@@ -21,6 +25,7 @@ namespace RainPost
             this.game = game;
             game.UI.ScreenChanged += _ => {
                 Strike = null;
+                phaseStart = float.NegativeInfinity;
                 readyAt = nextImpact = 0;
                 if(observed!=null)observed.EnemyHit-=OnHit;
                 observed=fight;
@@ -31,7 +36,7 @@ namespace RainPost
 
         public void EndTurn()
         {
-            if (Strike != null || fight.Done) return;
+            if (ChangingPhase || Strike != null || fight.Done) return;
             if (!fight.Signed) { game.Note("还差一份签收"); return; }
             ResetFight();
             Strike = new EnemyStrike(fight, System.Math.Max(game.now, readyAt));
@@ -56,8 +61,16 @@ namespace RainPost
             if (time < EnemyStrike.Duration) return;
             Strike = null;
             if (fight.Done) { game.FinishCombat(); return; }
+            bool previousPhase = fight.Phase;
             fight.DealNextTurn();
             if(fight.Done){game.DelayResult();return;}
+            if (!previousPhase && fight.Phase)
+            {
+                phaseStart = game.now;
+                LastDeal = phaseStart + PhaseDuration - .3f;
+                game.Sfx("shatter");
+                return;
+            }
             LastDeal = game.now;
             game.Sfx("turn");
         }

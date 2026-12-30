@@ -16,6 +16,7 @@ namespace RainPost {
             return key!=null&&seen.Add(key)?key:null;
         }
         public static int Location(Run r){
+            if(r.trip.stop==Stop.Game)return r.route=="Hoist"?8:r.route=="Depot"?6:r.route=="Van"?7:14;
             if(r.trip.stop==Stop.Phone)return 11;
             if(r.trip.stop==Stop.Elite&&r.trip.enemy==StoryRoute.Mirror)return 12;
             if(r.trip.mode==RunMode.Story){
@@ -32,7 +33,6 @@ namespace RainPost {
             }
             switch(r.trip.stop){
                 case Stop.Shop:return 3;
-                case Stop.Game:return r.route=="Van"?7:14;
                 case Stop.Gift:return 6;
                 case Stop.Event:return 11;
                 case Stop.Boss:return 9;
