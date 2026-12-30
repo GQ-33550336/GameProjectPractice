@@ -203,9 +203,21 @@ namespace RainPost {
             var r=MapManager.Enter(run,preview);
             Commit(r);Sfx("open");
         }
-        public void StartSide(){
-            side=MiniGameManager.Start(run.route,run.trip==null?run.seed:NightRoute.Seed(run,run.step));
-            side.OnCue=n=>Sfx(n==0?"tick":n==2?"bonus":n>0?"good":"miss");
+        public IMiniGame Practice {get;private set;}
+        public void OpenHoist(){
+            if(view==View.Home && modal==Modal.None)
+                Practice=new HoistGame(Environment.TickCount){OnCue=SideCue};
+        }
+        public void OpenPractice(){
+            if(view==View.Home && modal==Modal.None)
+                Practice=new DepotGame { OnCue=SideCue };
+        }
+        public void ClosePractice()=>Practice=null;
+        void SideCue(int n)=>Sfx(n==0?"tick":n==2?"bonus":n>0?"good":"miss");
+        public void StartSide()=>EnterSide(MiniGameManager.Start(run.route,run.trip==null?run.seed:NightRoute.Seed(run,run.step)));
+        void EnterSide(IMiniGame model){
+            side=model;
+            side.OnCue=SideCue;
             Go(View.Side);
         }
         public void PaySide(){
@@ -276,6 +288,7 @@ namespace RainPost {
             if(escape){Escape();return;}
             if(mute)ToggleMute();
             if(!clock.Advance(dt, modal!=Modal.None))return;
+            Practice?.Advance(dt,0,-1);
             if(view==View.Side){side.Advance(dt,move,button);if(side.Finished)PaySide();}
             if(view==View.Fight){
                 if(finishing){if(clock.ResultDue)FinishCombat();}
@@ -293,6 +306,7 @@ namespace RainPost {
             if(modal==Modal.Problem){if(retry==null)Home();return;}
             if(modal!=Modal.None){UI.SetOverlay(Modal.None);return;}
             if(view==View.History||view==View.End){Home();return;}
+            if(view==View.Home && Practice!=null){ClosePractice();return;}
             if(view==View.Home)Open(Modal.Settings);
             else if(Running)UI.SetOverlay(Modal.Pause);
         }

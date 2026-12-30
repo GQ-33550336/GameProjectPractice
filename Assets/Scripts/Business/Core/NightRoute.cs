@@ -124,7 +124,6 @@ namespace RainPost {
             if(j.stop==Stop.Game){
                 var games=MiniGameManager.Routes.Where(x=>x!=r.route).ToArray();
                 if(games.Length>0)r.route=games[rng.Next(games.Length)];
-                if(j.mode==RunMode.Story)r.route=r.step==2?"Sort":"Van";
             }
             r.phase="Inside";return r;
         }

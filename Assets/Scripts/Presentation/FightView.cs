@@ -51,7 +51,7 @@ namespace RainPost {
         lastFrame=game.now;
         slide=Mathf.MoveTowards(slide,expanded?1:0,dt*6);
         bool interactive=Active;
-        if(battle.Strike!=null){
+        if(battle.Strike!=null || battle.ChangingPhase){
             Active=false;
             expanded=false;
         }
@@ -66,7 +66,8 @@ namespace RainPost {
         flights.Draw(game.now);
         reaction.Draw(game.now);
         if(attackTime>=0)StrikeView.Draw(f,battle.Strike,attackTime,eyes);
-        if(NameHovered(f))DrawEnemySkill(f);
+        if(battle.ChangingPhase)DrawPhaseChange(f);
+        else if(NameHovered(f))DrawEnemySkill(f);
         Active=interactive;
     }
 
@@ -84,12 +85,35 @@ namespace RainPost {
         Txt(518,142+h-51,564,40,f.SkillStatus,19,Jade,Left,true);
     }
 
+    void DrawPhaseChange(Combat f)
+    {
+        float age=battle.PhaseAge;
+        float open=StrikeView.Progress(age,0,.26f)*(1-StrikeView.Progress(age,1.42f,BattlePresenter.PhaseDuration));
+        Color accent=Fade(f.Enemy==2?Gold:Red,open);
+        Box(0,0,1600,900,Fade(Black,.55f*open));
+        for(int i=0;i<36;i++){
+            float y=(i*173+age*(540+80*(i%5)))%1050-120;
+            float x=(i*311)%1740-y*.22f;
+            Line(x,y,x-18,y+82,2,Fade(accent,.28f*open));
+        }
+        Box(0,450-109*open,1600,218*open,Fade(Night,.92f*open));
+        for(int side=-1;side<=1;side+=2){
+            float y=450+side*105*open;
+            Line(800-540*open,y,800+540*open,y,2,accent);
+            Star(800+side*540*open,y,10,accent);
+        }
+        Txt(400,357,800,40,"第  二  阶  段",25,accent,Center,true);
+        Brush(400,397,800,86,f.Enemy==Journey.Postmaster?"零点封缄":f.Enemy==2?"终局邮戳":"终夜暴雨",66,Fade(Paper,open));
+        Txt(400,490,800,46,f.Enemy==Journey.Postmaster?"破封获得 8 盾  ·  上轮自收则追加 3 点攻击":$"攻击 +{f.PhaseAttack}   ·   {f.PhaseSkillName}   ·   "+(f.GuardSkill?"转交破印":"自收解围"),24,accent,Center,true);
+    }
+
     void DrawOpponent(Combat f)
     {
         float t=attackTime;
         Vector2 offset=StrikeView.Motion(f.Enemy,t);
         float zoom=1+.108f*(StrikeView.Progress(t,.30f,.65f)-StrikeView.Progress(t,.74f,1.13f))
             -.032f*(StrikeView.Progress(t,0,.25f)-StrikeView.Progress(t,.25f,.44f));
+        if(battle.ChangingPhase)zoom+=.12f*Mathf.Sin(Mathf.PI*battle.PhaseAge/BattlePresenter.PhaseDuration);
         offset+=reaction.Offset;
         bool machine=f.Enemy==1;
         float width=(machine?436:746)*zoom;
@@ -150,23 +174,37 @@ namespace RainPost {
         if(reaction.Trail>0)
             Box(530,77,540f*Mathf.Min(1,(f.EnemyHp+reaction.Trail)/f.EnemyMax),9,Gold,4);
         Box(530,77,540f*f.EnemyHp/f.EnemyMax,9,Red,4);
-        if(f.Enemy==Journey.Postmaster&&!f.Phase)
-            Star(530+540f*72/f.EnemyMax,81,10,Gold);
+        if(f.PhaseThreshold>0 && !f.Phase)
+            Star(530+540f*f.PhaseThreshold/f.EnemyMax,81,10,Gold);
+        if((f.PhasePending||f.Phase)&&!f.Done){
+            bool broken=f.GuardSkill && f.SealLeft==0;
+            Color accent=f.PhasePending?Gold:(f.Countered||broken)?Jade:Red;
+            Box(410,23,147,45,Fade(Night,.96f),6);
+            Txt(410,23,147,45,f.PhasePending?"即将转阶段":"第二阶段",23,accent,Center,true);
+            if(battle.Strike==null && !battle.ChangingPhase){
+                string skill=f.PhasePending?"下轮进入第二阶段  ·  攻击 +"+f.PhaseAttack:
+                    f.Enemy==Journey.Postmaster?f.SkillStatus:f.PhaseSkillName+"   ·   "+(f.Countered?"已化解":broken?"已击破":f.GuardSkill?
+                        $"技能护盾 {f.SealLeft}"+(f.Signed?"":"，转交可破除"):
+                        $"攻击 +{Combat.PursuitAttack}"+(f.Signed?"":"，自收可解除"));
+                Box(495,509,610,54,Fade(Night,.94f),6);
+                Line(495,562,1105,562,2,accent);
+                Txt(495,509,610,54,skill,24,accent,Center,true);
+            }
+        }
         Star(524,81,8,Gold);
         Star(1076,81,8,Gold);
         Icon("sword",554,101,25,Red);
         Txt(587,91,106,43,"攻击 "+f.Attack,20,Red,Left,true);
         Icon("shield",700,101,24,Jade);
         Txt(733,91,110,43,"盾 "+f.EnemyShield,20,Jade,Left,true);
-        string intent=f.NextShield>0?(f.Phase?"第二阶段 · ":"")+"下轮额外护盾 +"+f.NextShield:
-            f.PhasePending?"下一轮进入第二阶段":f.Phase?"第二阶段":"第 "+f.Turn+" 轮结束时攻击";
+        string intent=f.NextShield>0?"下轮额外护盾 +"+f.NextShield:"第 "+f.Turn+" 轮结束时攻击";
         Txt(821,91,249,43,intent,18,Paper,Right);
         if(f.Bleed+f.Ripostes+f.Thorns>0){
             Box(598,137,404,37,Fade(Black,.85f),8);
             Txt(598,137,404,37,$"流血 {f.Bleed}     反弹 {f.Ripostes}     倒刺 {f.Thorns}",18,Gold);
         }
 
-        if(battle.Strike!=null)return;
+        if(battle.Strike!=null || battle.ChangingPhase)return;
         string hint=f.Message;
         if((f.Enemy==8||f.Enemy==Journey.Postmaster)&&f.Phase)Shade(398,116,778,463,Fade(Red,.1f+.05f*Mathf.Sin(game.now*4)));
         if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
@@ -178,7 +216,7 @@ namespace RainPost {
             Box(446,511,708,86,Fade(Black,.91f),10);
             Txt(450,513,700,42,f.Forecast,22,Gold,Center,true);
             Txt(450,552,700,39,hint,18,Paper);
-        }else Txt(420,machine||f.Enemy>=3?573:531,760,72,hint,20,Paper);
+        }else Txt(420,machine||f.Enemy>=3||f.PhasePending||f.Phase?573:531,760,72,hint,20,Paper);
     }
 
     int lastPulse;

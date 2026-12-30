@@ -61,8 +61,12 @@ namespace RainPost {
                     for(int n=0;n<8&&!fight.PhasePending;n++){
                         fight.Trip.items.Add(6);fight.UseItem(0);
                     }
-                    fight.Sign(0,true);fight.EndTurn();
-                    if(!fight.Phase)throw new Exception("form two");
+                    fight.Sign(0,true);game.battle.EndTurn();
+                    while(game.battle.Strike!=null)yield return null;
+                    if(!fight.Phase||!game.battle.ChangingPhase)throw new Exception("form two");
+                    while(game.battle.PhaseAge<.5f)yield return null;
+                    yield return Snap(View.Fight,"Transition"+id);
+                    while(game.battle.ChangingPhase)yield return null;
                     for(int frame=0;frame<50;frame++)yield return null;
                     yield return Snap(View.Fight,"FormTwo"+id);
                 }
@@ -110,8 +114,15 @@ namespace RainPost {
                 if(!f.Play(f.Hand.IndexOf(id)))throw new Exception("phase setup");
             }
             f.Sign(0,false);
-            f.EndTurn();
-            if(!f.Phase)throw new Exception("second phase");
+            yield return Snap(View.Fight,"PhaseWarning");
+            game.battle.EndTurn();
+            while(game.battle.Strike!=null)yield return null;
+            if(!f.Phase || !game.battle.ChangingPhase)throw new Exception("second phase");
+            while(game.battle.PhaseAge<.45f)yield return null;
+            yield return Snap(View.Fight,"PhaseChange");
+            while(game.battle.ChangingPhase)yield return null;
+            yield return Snap(View.Fight,"PhaseSkill");
+            Debug.Log("BOSS_PHASE_OK");
         }
         if(second)f.Sign(0,false);
         string style=second?"Final":step==0?"Rain":step==3?"Rail":"Seal";
@@ -624,10 +635,69 @@ namespace RainPost {
         Application.Quit();
     }
     IEnumerator Exercise(){
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-side-preview")>=0){
+        bool merged=Array.IndexOf(Environment.GetCommandLineArgs(),"-merge-preview")>=0;
+        if(merged||Array.IndexOf(Environment.GetCommandLineArgs(),"-side-preview")>=0){
             yield return new WaitForSecondsRealtime(1);
             RegressionTests.RunAll();
-            game.StartRun(false);
+            game.Home();
+            yield return Press(940,50);
+            if(!(game.Practice is HoistGame practiceHoist))throw new Exception("hoist practice");
+            yield return Press(740,440);
+            if(practiceHoist.Mode==HoistGame.Phase.Ready)throw new Exception("hoist release");
+            game.Escape();
+            yield return Press(1024,50);
+            if(game.Practice==null)throw new Exception("practice entry");
+            yield return null;
+            yield return Snap(View.Home,"Depot");
+            yield return Press(325,562);
+            if(((DepotGame)game.Practice).Player!=38)throw new Exception("practice move");
+            yield return Press(1150,643);
+            if(((DepotGame)game.Practice).Player!=29)throw new Exception("practice undo");
+            game.Escape();
+            if(game.Practice!=null)throw new Exception("practice exit");
+            game.StartMode(RunMode.Story);
+            game.ExitIntro(true);
+            var staging=game.run.Copy();
+            staging.step=2;staging.trip.path[0]=staging.trip.path[1]=0;
+            for(staging.seed=0;staging.seed<500;staging.seed++){
+                if(NightRoute.Enter(staging,0).route=="Depot" &&
+                   ((DepotGame)MiniGameManager.Start("Depot",NightRoute.Seed(staging,2))).Stage==1)break;
+            }
+            game.ToMap(staging);
+            game.Travel(0);
+            if(ui.Reading)yield return ReadStory();
+            yield return Snap(View.SideRules,"Depot");
+            yield return Press(800,739);
+            yield return null;
+            yield return Snap(View.Side,"Depot");
+            var puzzle=(DepotGame)game.side;
+            foreach(char key in "RDLUURRRDRD"){
+                puzzle.Step(key=='R'?1:key=='L'?-1:key=='D'?9:-9);
+                puzzle.Advance(.3,0,-1);
+            }
+            yield return null;
+            yield return Snap(View.Side,"Done");
+            yield return Press(800,529);
+            yield return Snap(View.Receipt,"Depot");
+            if(game.run.route!="Depot" || game.run.grade!="S" || game.run.step!=3)throw new Exception("depot payout");
+            game.Home();game.StartRun(false);
+            var hoistRun=game.run.Copy();hoistRun.route="Hoist";hoistRun.step=2;
+            game.ToMap(hoistRun);game.StartSide();
+            var lift=(HoistGame)game.side;
+            game.Escape();
+            game.Tick(1,false,false,0,-1,false,false);
+            if(lift.Time!=0)throw new Exception("hoist pause");
+            game.Escape();
+            for(int n=0;n<HoistGame.Limit;n++){
+                if(n==5)yield return Snap(View.Side,"Tower");
+                int frames=0;
+                while(Math.Abs(lift.Hook+lift.Velocity*HoistGame.Flight-lift.Center(lift.Landed,HoistGame.Flight))>3 && frames++<3000)
+                    lift.Advance(.005,0,-1);
+                lift.Drop();lift.Advance(1.4,0,-1);
+            }
+            game.Tick(.1f,false,false,0,-1,false,false);
+            yield return Snap(View.Receipt,"Hoist");
+            if(game.run.grade!="S")throw new Exception("hoist receipt");
             foreach(var route in new[]{"Sort","Van"}){
                 var r=game.run.Copy();r.route=route;game.ToMap(r);game.StartSide();
                 game.side.Advance(4,0,-1);
@@ -643,6 +713,26 @@ namespace RainPost {
                     yield return null;
                     yield return Snap(View.Side,"Return");
                 }
+            }
+            Debug.Log("SIDE_PREVIEW_OK");
+            if(merged){
+                Debug.Log(CombatTests.Run());
+                LayerTests.RunAll();NightTests.Run();
+                game.Home();game.StartRun(false);game.ExitIntro(true);game.GoOut();
+                yield return StrikePreview(4,0,true);
+                game.Home();
+                var db=new DataManager(new PostStore(dbPath));
+                var cleared=NightRoute.Start(78,RunMode.Story,false);
+                cleared.step=7;cleared.phase="Letter";cleared.trip.stop=Stop.Boss;
+                cleared.trip.enemy=StoryRoute.MiSheng;cleared.win=true;
+                db.Start(cleared,false);db.Finish(cleared);
+                game.Home();game.StartMode(RunMode.Challenge);
+                var map=NightRoute.Start(78,RunMode.Challenge,true);
+                game.Resume(map);
+                yield return Snap(View.Map,"Merged");
+                yield return NightStrikeGallery(map);
+                game.Home();
+                Debug.Log("MERGE_PREVIEW_OK");
             }
             Application.Quit();yield break;
         }

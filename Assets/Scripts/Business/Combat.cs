@@ -63,6 +63,17 @@ namespace RainPost
         readonly List<int> draw, discard = new List<int>(12);
         int[] hidden;
         int phaseTurns;
+        public int PhaseThreshold => Opponent.threshold;
+        public int PhaseAttack => Opponent.extraAttack;
+        bool CounterPhase => Phase && (Enemy == 2 || Enemy == 8);
+        public bool GuardSkill => CounterPhase && (phaseTurns % 2 == 1) == (Enemy == 2);
+        public bool Countered => CounterPhase && Signed && Self != GuardSkill;
+        public string PhaseSkillName => Enemy == 2
+            ? (GuardSkill ? "封缄之印" : "催命回执")
+            : (GuardSkill ? "雨幕铁壁" : "雷霆追缉");
+        public const int SealGuard = 4, PursuitAttack = 3;
+        // Track the temporary layer separately so breaking it cannot strip ordinary armor.
+        public int SealLeft { get; private set; }
 
         public Combat(int enemy, int seed, IEnumerable<int> deck = null, int hp = 50, int tickets = 0,
                       int relic = 0, int bonusShield = 0, int bonusDraw = 0, int bonusAp = 0, Journey trip=null)
@@ -119,6 +130,9 @@ namespace RainPost
             if(Trip?.HasLetter(4)==true&&Turn>=3)Attack++;
             Draw(5 + bonusDraw + (Turn==2&&Trip?.mirrorStamp==true?1:0) - (Trip?.HasLetter(3)==true&&Turn==1?1:0));
             DealParcels();
+            SealLeft = GuardSkill ? SealGuard : 0;
+            EnemyShield += SealLeft;
+            if (CounterPhase && !GuardSkill) Attack += PursuitAttack;
             if (Equipment.inspect) Inspect(Roll(5, 3));
             if(Turn==1&&Trip?.newspaper==true)InspectExtra();
             ApplyEnemySkill(enteringPhase,keptShield,signedSelf);
@@ -252,6 +266,12 @@ namespace RainPost
             Self = self;
             SignedIndex = target;
             if(target==3){SpecialDelivery(self);return true;}
+            if (Countered)
+            {
+                if (GuardSkill) EnemyShield -= SealLeft;
+                else Attack -= PursuitAttack;
+                SealLeft = 0;
+            }
             int item = Revealed[target] = hidden[target];
             bool refused = self && item == Black && Protected;
             int oldHp = self ? Hp : EnemyHp;
@@ -405,6 +425,7 @@ namespace RainPost
             int before=EnemyHp;
             int absorbed = Math.Min(EnemyShield, amount);
             EnemyShield -= absorbed;
+            SealLeft = Math.Max(0, SealLeft - absorbed);
             EnemyHp = Math.Max(PhaseFloor, EnemyHp - (amount - absorbed));
             if(before>EnemyHp || absorbed>0)
                 EnemyHit?.Invoke(before-EnemyHp,absorbed,absorbed>0 && EnemyShield==0);

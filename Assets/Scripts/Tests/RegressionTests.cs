@@ -135,8 +135,8 @@ namespace RainPost
             for(int i=0;i<7;i++)Blast();
             Check(battle.EnemyHp==72&&!battle.Done&&battle.PhasePending,"phase gate");
             battle.Sign(0,true);battle.EndTurn();
-            Check(battle.Phase&&battle.EnemyShield==13&&battle.Ap==2&&battle.Attack==16,"second form");
-            battle.Sign(0,false);battle.EndTurn();
+            Check(battle.Phase&&!battle.GuardSkill&&battle.SealLeft==0&&battle.EnemyShield==13&&battle.Ap==2&&battle.Attack==16,"second form");
+            battle.Sign(0,false);Check(!battle.Countered,"postmaster has independent phase skills");battle.EndTurn();
             Check(battle.Injected==18&&battle.Attack==18,"sealed mail");
             while(!battle.Done)Blast();
             var letter=BattleManager.Resolve(test,battle);
@@ -511,6 +511,74 @@ namespace RainPost
             r.hp=50; r.tickets=3; r.ev=0;
             Check(EventManager.Resolve(r,null).step==2,"skip full event");
 
+            var crane=new HoistGame(0);
+            Check(crane.Drop() && !crane.Drop(),"one drop per hook");
+            crane.Advance(1.4,0,-1);
+            Check(crane.Landed==0 && crane.Attempts==1 && crane.Score==0,"missed parcel");
+            for(int i=1;i<HoistGame.Limit;i++){
+                // Aim a little off centre once, then land twelve perfect drops.
+                double offset=i==1?60:0;
+                int frames=0;
+                while(Math.Abs(crane.Hook+crane.Velocity*HoistGame.Flight-crane.Center(crane.Landed,HoistGame.Flight)-offset)>3 && frames++<3000)
+                    crane.Advance(.005,0,-1);
+                Check(crane.Drop(),"hook rearmed");
+                crane.Advance(1.4,0,-1);
+            }
+            Check(crane.Finished && !crane.Drop() && crane.Landed==13 && crane.Perfect==12 && crane.Score==270,"hoist scoring");
+            string[] solutions={"DRLUUR","RDLUURRRDRD","URDRRUULDRRRDDLDLUULLRDRDLUUUUR"};
+            // Challenge saves must resume the same game without losing letter progress.
+            var challengeGames=new System.Collections.Generic.HashSet<string>();
+            for(int seed=0;seed<128;seed++){
+                var run20=NightRoute.Start(seed,RunMode.Challenge,true);
+                run20.step=2;run20.trip.letters=1;
+                run20.trip.path[1]=Lane(run20,1,Stop.Booth);
+                int col=Lane(run20,2,Stop.Game);
+                if(!NightRoute.Open(run20,col))continue;
+                var entered=NightRoute.Enter(run20,col);
+                var resumedSide=JsonUtility.FromJson<Run>(JsonUtility.ToJson(entered));
+                resumedSide.Validate(resumedSide.id,resumedSide.revision);
+                Check(resumedSide.trip.Length==20&&resumedSide.trip.letters==1&&resumedSide.route==entered.route,"challenge side save");
+                challengeGames.Add(resumedSide.route);
+                run20.route=resumedSide.route;
+                Check(NightRoute.Enter(run20,col).route!=resumedSide.route,"consecutive side games");
+            }
+            Check(challengeGames.IsSupersetOf(new[]{"Sort","Van","Depot","Hoist"}),"challenge minigame coverage");
+            Debug.Log("CHALLENGE_MINIS_OK");
+            int mapsSeen=0;
+            var routesSeen=new System.Collections.Generic.HashSet<string>();
+            for(int seed=0;seed<150;seed++){
+                var trial=NightRoute.Start(seed,RunMode.Story,false);
+                trial.phase="Map";trial.step=2;trial.trip.path[1]=0;
+                var stop=NightRoute.Enter(trial,0);
+                routesSeen.Add(stop.route);
+                if(stop.route!="Depot")continue;
+                int puzzleSeed=NightRoute.Seed(stop,stop.step);
+                var single=(DepotGame)MiniGameManager.Start(stop.route,puzzleSeed);
+                int map=single.Stage;
+                mapsSeen|=1<<map;
+                single.Reset();
+                Check(single.Stage==map && ((DepotGame)MiniGameManager.Start(stop.route,puzzleSeed)).Stage==map,"stable depot map");
+                foreach(char key in solutions[map]){
+                    Check(single.Step(key=='R'?1:key=='L'?-1:key=='D'?9:-9),"single map step");
+                    single.Advance(.3,0,-1);
+                }
+                single.Next();
+                Check(single.Finished && single.Completed==1 && single.Grade=="S","single map finish");
+            }
+            Check(routesSeen.IsSupersetOf(new[]{"Van","Sort","Depot","Hoist"}) && mapsSeen==7,"random minigame coverage");
+            var depot=new DepotGame();
+            depot.Step(1);depot.Undo();
+            Check(depot.Player==29 && !depot.CanUndo,"depot undo");
+            foreach(string solution in solutions){
+                foreach(char key in solution){
+                    int d=key=='R'?1:key=='L'?-1:key=='D'?DepotGame.Width:-DepotGame.Width;
+                    Check(depot.Step(d),"depot route "+depot.Stage);
+                    depot.Advance(.25,0,-1);
+                }
+                Check(depot.Won && depot.Docked==2,"depot dock");
+                depot.Next();
+            }
+            Check(depot.Finished && depot.Grade=="S","depot finish");
             var timed = new SortingGame(21);
             timed.Advance(3,0,-1);
             for(int i=1;i<=6;i++)

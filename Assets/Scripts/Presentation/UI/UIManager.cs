@@ -51,6 +51,8 @@ namespace RainPost
             Register(View.End, new ResultPanel(pages).Draw);
             Register(View.History, new HistoryPanel(pages).Draw);
             RegisterMini<SortingGame>(model => new SortingPanel(model).Draw);
+            RegisterMini<HoistGame>(model => new HoistPanel(game,model).Draw);
+            RegisterMini<DepotGame>(model => new DepotPanel(game,model).Draw);
             RegisterMini<PostalVanGame>(model => new PostalVanPanel(model).Draw);
             game.UI.ScreenChanged += Activate;
             Activate(game.view);

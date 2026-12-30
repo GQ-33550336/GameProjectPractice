@@ -22,8 +22,14 @@ namespace RainPost {
                         for(int k=0;k<(i==2?2:4);k++){
                             f.Trip.items.Add(6);Check(f.UseItem(0),"phase damage");
                         }
-                        Next(f);Check(f.Phase&&f.EnemyShield==10,"phase start "+i);
-                        Next(f);Check(f.EnemyShield==(i==2?0:3),"phase repeat "+i);break;
+                        Next(f);
+                        Check(f.Phase&&f.EnemyShield==10+f.SealLeft&&f.GuardSkill==(i==2),"phase start "+i);
+                        Next(f);
+                        Check(f.EnemyShield==(i==2?0:3)+f.SealLeft&&f.GuardSkill==(i==8),"phase repeat "+i);
+                        int before=f.EnemyShield,attackBefore=f.Attack;
+                        Check(f.Sign(0,!f.GuardSkill)&&f.Countered&&f.SealLeft==0,"counter phase "+i);
+                        Check(i==8?f.EnemyShield<=before-Combat.SealGuard:f.Attack==attackBefore-Combat.PursuitAttack,"remove only phase bonus "+i);
+                        break;
                     case 3:Next(f);Next(f);Check(f.Injected==18&&f.EnemyShield==2,"recycle");break;
                     case 4:Check(attack==10,"dive");Next(f);Check(f.Attack==8,"dive expires");break;
                     case 5:f.Trip.items.Add(6);f.UseItem(0);Next(f);Check(f.EnemyHp==21&&f.Attack==7,"heal");break;
