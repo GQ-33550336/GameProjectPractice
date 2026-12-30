@@ -65,8 +65,15 @@ namespace RainPost {
                 if(!f.Play(f.Hand.IndexOf(id)))throw new Exception("phase setup");
             }
             f.Sign(0,false);
-            f.EndTurn();
-            if(!f.Phase)throw new Exception("second phase");
+            yield return Snap(View.Fight,"PhaseWarning");
+            game.battle.EndTurn();
+            while(game.battle.Strike!=null)yield return null;
+            if(!f.Phase || !game.battle.ChangingPhase)throw new Exception("second phase");
+            while(game.battle.PhaseAge<.45f)yield return null;
+            yield return Snap(View.Fight,"PhaseChange");
+            while(game.battle.ChangingPhase)yield return null;
+            yield return Snap(View.Fight,"PhaseSkill");
+            Debug.Log("BOSS_PHASE_OK");
         }
         if(second)f.Sign(0,false);
         string style=second?"Final":step==0?"Rain":step==3?"Rail":"Seal";

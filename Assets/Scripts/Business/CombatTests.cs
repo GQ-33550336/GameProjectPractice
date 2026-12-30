@@ -166,8 +166,25 @@ namespace RainPost
             Check(c.Sign(0, false) && c.EnemyHp == 39 && c.PhasePending, "postcard cannot undo threshold");
             Check(c.EndTurn() && c.Phase && !c.PhasePending && c.Attack == 18 &&
                   c.Contents.SequenceEqual(new[] {1,3,4}), "phase one umbrella");
-            Check(c.Sign(0, true) && c.EndTurn() && c.Attack == 13 &&
+            Check(c.Sign(0, true) && c.EndTurn() && c.Attack == 13 + Combat.PursuitAttack &&
                   c.Contents.SequenceEqual(new[] {1,1,4}), "phase two black");
+            Check(c.Sign(0,true) && c.Countered && c.Attack==13,"self cancels pursuit");
+            var night = new Combat(8,214);
+            night.HitEnemy(60);
+            night.DealNextTurn();
+            Check(!night.GuardSkill && night.Attack==8+5+Combat.PursuitAttack,"night pursuit first");
+            Check(night.Sign(0,true) && night.Attack==13 && night.EndTurn(),"night pursuit cancel");
+            Check(night.GuardSkill && night.EnemyShield==Combat.SealGuard,"night seal");
+            night.HitEnemy(2);
+            Check(night.SealLeft==2 && night.EnemyShield==2,"partial seal");
+            Check(night.Sign(0,false) && night.Countered && night.EnemyShield==0,"seal cancel");
+            var seal = new Combat(2,214);
+            seal.HitEnemy(33);
+            seal.DealNextTurn();
+            Check(seal.EnemyShield==6+Combat.SealGuard,"seal stacks with normal guard");
+            seal.HitEnemy(Combat.SealGuard);
+            Check(seal.SealLeft==0 && seal.EnemyShield==6,"seal absorbs first");
+            Check(seal.Sign(0,false) && seal.EnemyShield==6,"broken seal preserves guard");
         }
 
         // Blind, repeatable stress inputs. Re-entering the same battle with
