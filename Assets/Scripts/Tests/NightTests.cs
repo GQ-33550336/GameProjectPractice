@@ -5,7 +5,37 @@ using UnityEngine;
 namespace RainPost {
     static class NightTests {
         static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
+        static void EnemySkills(){
+            Combat Fight(int id)=>new Combat(id,17,hp:150,trip:new Journey{max=150,mode=RunMode.Challenge});
+            void Next(Combat f){Check(f.Sign(0,true)&&f.EndTurn(),"skill turn "+f.Enemy);}
+            var names=new System.Collections.Generic.HashSet<string>();
+            for(int i=0;i<Catalog.Enemies.Count;i++){
+                var f=Fight(i);
+                Check(names.Add(f.SkillName)&&f.SkillEffect.Length>0,"skill data "+i);
+                int attack=f.Attack,guard=f.EnemyShield;
+                string tooltip=f.SkillMail+f.SkillStatus;
+                Check(attack==f.Attack&&guard==f.EnemyShield&&tooltip.Length>0,"skill read");
+                switch(i){
+                    case 0:Next(f);Check(f.Attack==8,"XiaMi reply");break;
+                    case 1:Next(f);Check(f.EnemyShield==3,"inspector guard");break;
+                    case 2:case 8:
+                        for(int k=0;k<(i==2?2:4);k++){
+                            f.Trip.items.Add(6);Check(f.UseItem(0),"phase damage");
+                        }
+                        Next(f);Check(f.Phase&&f.EnemyShield==10,"phase start "+i);
+                        Next(f);Check(f.EnemyShield==(i==2?0:3),"phase repeat "+i);break;
+                    case 3:Next(f);Next(f);Check(f.Injected==18&&f.EnemyShield==2,"recycle");break;
+                    case 4:Check(attack==10,"dive");Next(f);Check(f.Attack==8,"dive expires");break;
+                    case 5:f.Trip.items.Add(6);f.UseItem(0);Next(f);Check(f.EnemyHp==21&&f.Attack==7,"heal");break;
+                    case 6:Next(f);Next(f);Check(f.Hand.Contains(20)&&f.EnemyShield==4,"seal");break;
+                    case 7:Next(f);Next(f);Check(f.Attack==21,"charge");break;
+                    case 9:Next(f);Check(f.EnemyShield==3,"silent echo");break;
+                }
+            }
+            Debug.Log("ENEMY_SKILLS_OK "+names.Count);
+        }
         public static void Run(){
+            EnemySkills();
             var a=new Combat(StoryRoute.Mirror,20,new[]{1,2});
             Check(a.EnemyHp==48&&a.Attack==6,"base mirror");
             a.Play(a.Hand.IndexOf(1));a.Play(0);a.Sign(0,true);a.EndTurn();

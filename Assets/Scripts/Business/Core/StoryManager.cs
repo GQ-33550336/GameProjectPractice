@@ -31,6 +31,14 @@ namespace RainPost {
                 }
             }
             switch(r.trip.stop){
+                case Stop.Booth:return 4;
+                case Stop.Fog:return 2;
+                case Stop.Library:return 6;
+                case Stop.Mailbox:return 7;
+                case Stop.BlackMarket:return 0;
+                case Stop.Apartment:return 2;
+                case Stop.Warehouse:return 14;
+                case Stop.Tower:return 5;
                 case Stop.Shop:return 3;
                 case Stop.Game:return r.route=="Van"?7:14;
                 case Stop.Gift:return 6;

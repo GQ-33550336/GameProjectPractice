@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace RainPost {
     public enum RunMode { Legacy, Story, Challenge }
-    public enum Stop { Battle, Elite, Friend, Game, Shop, Phone, Gift, Event, Boss }
+    public enum Stop { Battle, Elite, Friend, Game, Shop, Phone, Gift, Event, Boss, Apartment, Warehouse, Tower, Booth, Fog, Library, Mailbox, BlackMarket }
     // One entry per floor. Each column binds its icon and its combat encounter together.
     public static class StoryRoute {
         public const int XiaMi=0, Inspector=1, MiSheng=2, Bin=3, Plane=4, Mirror=9;
@@ -24,14 +24,27 @@ namespace RainPost {
     }
     [Serializable]
     public class Journey {
-        public const int Floors=16, ChallengeFloors=17;
+        public const int Floors=16, ChallengeFloors=17, ExtendedFloors=20;
+        public int mapRevision,letters;
+        public const int Postmaster=12;
+        public bool LostRoute=>Planned&&mapRevision>=4;
+        public bool Rebalanced=>Planned&&mapRevision>=5;
+        public bool Sealed=>LostRoute&&letters==31;
+        public int LetterCount {get{int n=0;for(int i=0;i<5;i++)if(HasLetter(i))n++;return n;}}
+        public bool HasLetter(int i)=>(letters&(1<<i))!=0;
+        public const int LatestMapRevision=7;
+        public bool PatrolFork=>Planned&&mapRevision>=7;
+        public bool Branching=>Planned&&mapRevision>=6;
+        public bool Planned=>Extended&&mapRevision>=1&&mapRevision<=LatestMapRevision;
+        public bool HasDetours=>Planned&&mapRevision>=2;
+        public bool Extended=>mode==RunMode.Challenge&&path?.Length==ExtendedFloors;
         public RunMode mode;
         [NonSerialized] public CollectionData collection;
         public int Length=>mode==RunMode.Story?StoryRoute.Length:path.Length;
         public int money=30,max=50,team=1,partner,enemy,revisionShop,sold,bonus,earned,variant;
         public int ownedAtRestock;
         public Stop stop;
-        public bool flowerCharm,herbsSold,oldLetter,newspaper;
+        public bool latePatrol,mirrorStamp,warehouseKey,flowerCharm,herbsSold,oldLetter,newspaper;
         // Positions distinguish copies of the same card in the permanent deck.
         public List<int> upgraded=new List<int>();
         public int[] path=new int[Floors];
@@ -45,7 +58,7 @@ namespace RainPost {
             return j;
         }
         public bool Valid()=>Enum.IsDefined(typeof(RunMode),mode) && money>=0 && max>=50 && team>=1 && team<=7 && partner>=0 && partner<3 &&
-            (team&(1<<partner))!=0 && enemy>=0 && enemy<=StoryRoute.Mirror && (path?.Length==Floors || mode==RunMode.Challenge && path?.Length==ChallengeFloors) &&
+            (team&(1<<partner))!=0 && enemy>=0 && letters>=0&&letters<=31&&(letters==0||LostRoute)&&enemy<=(Sealed&&stop==Stop.Boss?Postmaster:Extended?11:StoryRoute.Mirror) && (path?.Length==Floors || mode==RunMode.Challenge && (path?.Length==ChallengeFloors||path?.Length==ExtendedFloors)) &&
             path.All(x=>x>=0&&x<5) && items!=null && items.Count<=3 && items.All(x=>x>=0&&x<8) &&
             charms!=null && charms.All(x=>x>=8&&x<15) && Enum.IsDefined(typeof(Stop),stop);
     }
@@ -62,8 +75,20 @@ namespace RainPost {
             "首轮行动力 +1","胜利额外获得 5 星邮币","开战护盾 +8","每轮首次受伤减少 2","胜利恢复 3 生命","商品价格八五折","休息额外恢复 10 生命"};
         public static readonly string[] Art={"sunny","umbrella","star","glass","post","letter","rain","box","station","postbox","coat","van","star","city","ticket"};
         public static readonly int[] Prices={25,25,35,20,30,20,40,45,75,65,70,90,85,80,60};
-        public static readonly string[] Stops={"普通战斗","精英战斗","伙伴挑战","小游戏","深夜花店","雨夜咖啡馆","奖励关","随机事件","最终首领"};
-        public static readonly string[] Icons={"sword","broken","heart","truck","shop","plus","package","info","umbrella"};
+        public static readonly string[] Stops={"普通战斗","精英战斗","伙伴挑战","小游戏","深夜花店","雨夜咖啡馆","奖励关","随机事件","最终首领","无人公寓","遗失物仓库","午夜钟楼","废弃电话亭","迷雾十字路口","沉没的图书馆","废旧邮筒","黑市邮局"};
+        public static readonly string[] Icons={"sword","broken","heart","truck","route_flower","route_cup","route_gift","route_question","route_crown","route_apartment","route_warehouse","clock","telephone","route_junction","book","route_postbox","route_scales"};
+        // The route reveals encounter categories only.
+        public static readonly int[] ChallengeLegend={
+            (int)Stop.Battle,(int)Stop.Elite,(int)Stop.Warehouse,(int)Stop.Tower,
+            (int)Stop.Shop,(int)Stop.Phone,(int)Stop.Gift,(int)Stop.Game,(int)Stop.Event,(int)Stop.Apartment,
+            (int)Stop.Booth,(int)Stop.Fog,(int)Stop.Library,(int)Stop.Mailbox,(int)Stop.BlackMarket,(int)Stop.Boss
+        };
+        static readonly int[] PreviousLegend=ChallengeLegend.Where(i=>i<(int)Stop.Booth).ToArray();
+        static readonly int[] ShortLegend=PreviousLegend.Where(i=>i<(int)Stop.Apartment).ToArray();
+        public static int[] MapLegend(Journey j)=>j.HasDetours?ChallengeLegend:j.Extended?PreviousLegend:ShortLegend;
+
+        public static string LegendIcon(int entry)=>Icons[entry];
+        public static string LegendTitle(int entry)=>Stops[entry];
         public static IEnumerable<CardData> Mail(){
             string[] names={"淋湿的信件","错误地址","破损包裹","催收通知","墨水污染","无法寄出的信","厄运明信片","欠费通知单","午夜诅咒","沉重的包裹"};
             string[] effects={"打出后消耗","无法打出","留手受 3 伤害，打出消耗","留手失去 4 盾，打出消耗","抽到失去 1 行动力，每轮一次","无法打出","抽到失去 2 生命","抽到失去 3 星邮币，每战一次","留手失去 4 生命","本轮首次攻击伤害 -3"};
@@ -81,6 +106,9 @@ namespace RainPost {
             yield return Make("无头骑士",75,8,3,8,18);
             yield return Make("雨幕处刑者",120,10,8,10,15,60);
             yield return Make("倒影街区",48,6,6,0,6);
+            yield return Make("仓库管理员",56,7,8,5,10);
+            yield return Make("守钟人",62,6,7,4,8);
+            yield return Make("零号局长",144,10,8,5,12,72);
         }
     }
 }

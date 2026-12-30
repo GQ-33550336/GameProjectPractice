@@ -18,5 +18,7 @@
 Thumbs.db
 .DS_Store
 
-/Assets/Resources/LocalArt/
+/Assets/Resources/LocalArt/*
+!/Assets/Resources/LocalArt/Detours.meta
+!/Assets/Resources/LocalArt/Detours/
 /Assets/Resources/LocalArt.meta

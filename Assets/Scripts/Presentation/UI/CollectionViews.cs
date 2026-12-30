@@ -74,7 +74,8 @@ namespace RainPost {
                 float a=j*Mathf.PI/18+Time.unscaledTime*.025f;
                 Star(1010+337*Mathf.Cos(a),484+337*Mathf.Sin(a),j%6==0?9:2,Fade(Gold,.56f));
             }
-            Portrait(h,644,116+3*Mathf.Sin(Time.unscaledTime*1.4f),730,808,previewSuit[h]);
+            if(h==0)pages.portraits.Menu.Draw(previewSuit[h],pages,644,116,730,1,preview:true);
+            else Portrait(h,644,116+3*Mathf.Sin(Time.unscaledTime*1.4f),730,808,previewSuit[h]);
             Shade(0,754,1600,146,Fade(Night,.57f),true,true);
             Header("drama","同行伙伴");
             int level=C.levels[h],cost=CollectionRules.Cost(level);

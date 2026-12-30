@@ -8,6 +8,14 @@ namespace RainPost
         public LetterPanel(PostViews pages) : base(pages) { }
 
         public override void Draw(){
+            if(game.run.HiddenEnding){
+                Sheet(235,135,1130,642);
+                Brush(290,174,1020,96,"雨停后的邮局",65,Gold);
+                Txt(278,284,1044,55,"隐藏结局    /    晴天的明信片",26,Jade);
+                Txt(316,360,968,196,"零号局长的时钟停了。柜台上，五封没有收件人的信慢慢展开。\n信纸背面拼成了一张明信片。照片里，你站在晴天的汐见市。\n\n「明天不用等雨停了。我会在第一班车到站时，来接你。」",25,Paper);
+                if(Btn(580,620,440,78,"签收明天的来信","stamp",1))game.Queue(game.SignLetter);
+                return;
+            }
             pages.Actor(game.run.trip?.mode==RunMode.Story?1:2,105,61,656);
             Sheet(711,151,773,598);
             Obj("letter",1013,201,156);

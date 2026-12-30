@@ -58,6 +58,13 @@ namespace RainPost {
             return Click(x,23,109,50);
         }
         void Actor(int id,bool talking,StoryLine l,float center){
+            if(id==0&&(!talking||l.pose=="standard"||string.IsNullOrEmpty(l.pose))){
+                float light=ArtLight;
+                if(!talking)ArtLight*=.65f;
+                pages.portraits.Menu.Draw(game.Collection.Equipped(0),pages,center-400,62,800,1,story:true,listen:!talking);
+                ArtLight=light;
+                return;
+            }
             var tex=id==3?Tex("NightRun/Keeper"):pages.Art(id,talking?l.pose:"standard");
             if(!tex)return;
             float h=1200,w=h*tex.width/tex.height;

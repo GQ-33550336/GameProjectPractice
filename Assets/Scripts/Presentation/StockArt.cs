@@ -4,7 +4,7 @@ namespace RainPost {
     // Local coordinates use a 96-unit square. The same emblems work in a small bag slot.
     static class StockArt {
         static readonly Color Brass=Hex("ddaa63"),Pearl=Hex("fff0c9"),Shadow=Hex("11182c"),Blue=Hex("5899ba"),Wine=Hex("bd4959");
-        public const int FlowerCharm=15,Newspaper=16;
+        public const int FlowerCharm=15,Newspaper=16,WarehouseKey=17;
         public static void Draw(int id,float x,float y){
             void B(float a,float b,float w,float h,Color c,float r=4)=>Box(x+a,y+b,w,h,c,r);
             void L(float a,float b,float c,float d,float w,Color tint)=>Line(x+a,y+b,x+c,y+d,w,tint);
@@ -59,6 +59,10 @@ namespace RainPost {
                     D(48,14,10,Brass);D(48,14,6,Night);
                     L(25,49,21,22,13,Brass);L(70,49,75,22,13,Brass);
                     D(48,52,32,Brass);D(48,52,29,Shadow);D(36,49,5,Gold);D(60,49,5,Gold);S(48,60,5,Paper);break;
+                case WarehouseKey:
+                    L(58,37,23,72,10,Brass);L(32,62,42,72,7,Gold);
+                    L(24,70,34,80,7,Gold);D(62,33,20,Gold);D(62,33,12,Shadow);
+                    S(62,33,7,Pearl);break;
                 case FlowerCharm:
                     L(34,80,48,54,7,Wine);L(62,80,48,54,7,Wine);
                     D(48,18,11,Brass);D(48,18,7,Night);

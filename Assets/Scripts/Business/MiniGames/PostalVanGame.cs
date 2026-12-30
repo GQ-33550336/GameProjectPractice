@@ -5,18 +5,23 @@ namespace RainPost
     {
         public PostalVanGame(int seed) : base(seed, 180, 100, 50, 3, 5) => MakeRoad();
         public override string Stats => $"普通件 {Normal}　金件 {Gold}　碰撞 {Wrong}　最高连收 {BestCombo}";
-        public const double Travel = 1.8;
         const double LaneTime = .12;
-        static readonly double[] times =
+        public const int RowCount = 19;
+        // One unit is the distance from the top of the road to the collection line.
+        const double InitialSpeed = .36, Acceleration = .014;
+        static readonly double RowSpacing = (Distance(Duration - .5) - 1) / (RowCount - 1);
+        public static double Distance(double seconds) => seconds * (InitialSpeed + .5 * Acceleration * seconds);
+        public double SpeedRatio => 1 + Acceleration * Math.Max(0, clock) / InitialSpeed;
+        public double Progress(int row) => Distance(Math.Max(0, clock)) - row * RowSpacing;
+        // Solve the same trajectory at the line, even if a frame spans several rows.
+        public static double Arrival(int row)
         {
-            0, 2, 4, 6, 8,
-            10, 11.5, 13, 14.5, 16, 17.5, 19,
-            20, 21.2, 22.4, 23.6, 24.8, 26, 27.2
-        };
-        public static System.Collections.Generic.IReadOnlyList<double> Spawns { get; } = Array.AsReadOnly(times);
+            double distance = 1 + row * RowSpacing;
+            return 2 * distance / (Math.Sqrt(InitialSpeed * InitialSpeed + 2 * Acceleration * distance) + InitialSpeed);
+        }
         public Cell Freight(int row, int column) => road[row,column];
         public enum Cell { Empty, Boxed, Gold, Block }
-        internal readonly Cell[,] road = new Cell[Spawns.Count, 3];
+        internal readonly Cell[,] road = new Cell[RowCount, 3];
         public int lane { get; private set; } = 1;
         public int nextRow { get; private set; }
         public double movedAt { get; private set; } = -5;
@@ -25,7 +30,7 @@ namespace RainPost
 
         void MakeRoad()
         {
-            for (int i = 0; i < Spawns.Count; i++)
+            for (int i = 0; i < RowCount; i++)
             {
                 int layout = i == 0 ? 1 : rng.Next(3);
                 int left = rng.Next(2) * 2, right = 2 - left;
@@ -42,7 +47,7 @@ namespace RainPost
 
         void ResolveRow()
         {
-            double at = Spawns[nextRow] + Travel;
+            double at = Arrival(nextRow);
             lastCell = road[nextRow++, lane];
             switch (lastCell)
             {
@@ -76,10 +81,10 @@ namespace RainPost
         protected override void Process(bool accepting, int move, int button)
         {
             // Catch up old crossings first. Ties at the line go to the new lane.
-            while (nextRow < Spawns.Count && Spawns[nextRow] + Travel < clock - Epsilon)
+            while (nextRow < RowCount && Arrival(nextRow) < clock - Epsilon)
                 ResolveRow();
             if (accepting) ChangeLane(move);
-            while (nextRow < Spawns.Count && Spawns[nextRow] + Travel <= clock + Epsilon)
+            while (nextRow < RowCount && Arrival(nextRow) <= clock + Epsilon)
                 ResolveRow();
         }
     }

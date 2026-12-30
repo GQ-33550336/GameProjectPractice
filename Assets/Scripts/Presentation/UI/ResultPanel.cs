@@ -11,7 +11,7 @@ namespace RainPost
         public override void Draw(){
             Sheet(190,136,1220,621);
             Obj(game.run.win?"letter":"rain",728,165,144);
-            Brush(200,315,1200,130,game.run.win?"雨停了，信送到了":"投递中断",81,Gold);
+            Brush(200,315,1200,130,game.run.HiddenEnding?"晴天的明信片":game.run.win?"雨停了，信送到了":"投递中断",81,Gold);
             var loot=CollectionRules.Loot(game.run);
             if(loot.pages>0)Txt(250,424,1100,42,$"带回邮局     成长书页 +{loot.pages}      招募邮票 +{loot.stamps}",21,Gold);
             Txt(250,466,1100,55,Summary(game.run),23,Paper);

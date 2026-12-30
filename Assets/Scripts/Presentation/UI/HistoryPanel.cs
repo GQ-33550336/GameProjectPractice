@@ -14,7 +14,7 @@ namespace RainPost
             if(game.history.Count==0)Txt(190,350,1220,150,"还没有完成的投递。",27,Muted);
             for(int i=0;i<PagePresenter.PageSize&&i+PagePresenter.PageSize*game.UI.HistoryPage<game.history.Count;i++){
                 var r=game.history[i+PagePresenter.PageSize*game.UI.HistoryPage];float y=222+80*i;
-                Txt(126,y,144,70,r.win?"已签收":"中断",23,r.win?Jade:Red,Left,true);
+                Txt(126,y,144,70,r.win?(r.HiddenEnding?"晴天明信片":"已签收"):"中断",23,r.win?Jade:Red,Left,true);
                 Txt(270,y,250,70,r.when,20,Muted,Left);
                 Txt(530,y,946,70,Summary(r),20,Paper,Left);
             }

@@ -83,6 +83,56 @@ Shader "RainPost/EnemyStrike"
                 float rays=pow(saturate(cos(8*a-2*t)),42)*glow(r-R,29);
                 return tint*(outer+.77*ticks+star+rays*1.6+.18*glow(r-R,49));
             }
+            float3 signatureFx(float2 p,float t,float u,float style) {
+                float2 q=p-float2(800,lerp(478,672,u));
+                float r=length(q),a=angleOf(q),R=lerp(205,41,u);
+                float2 v=rotatePoint(q,t*2.3);
+                float2 d=abs(q);
+                float3 amber=float3(1,.48,.08), ice=float3(.12,.8,1);
+                if(style<4.5){ // crushed metal: interlocking gear teeth
+                    float gear=R+18*step(0,cos(14*(a+2*t)));
+                    return amber*(ring(r,gear)+ring(r,R-46)+glow(r-R+23,18)*step(.78,cos(7*(a+2*t))));
+                }
+                if(style<5.5){ // paper wings
+                    float wing=glow(q.y+d.x*.58,3)+.4*glow(q.y+d.x*.58,17)+glow(q.y+d.x*.36+54,2);
+                    return float3(1,.07,.19)*wing*saturate(1-d.x/440);
+                }
+                if(style<6.5){ // three looping delivery paths
+                    return float3(.08,1,.52)*(ring(length(v*float2(.64,1.6)),R)+ring(length(v*float2(1.6,.64)),R));
+                }
+                if(style<7.5){ // closing eye
+                    float lid=R*.56*(1-q.x*q.x/(R*R*2));
+                    return float3(.68,.12,1)*(glow(d.y-lid,3)+ring(r,.4*R)+glow(length(q*float2(3,1)),R*.13));
+                }
+                if(style<8.5){ // knight's crossing lances
+                    float lance=glow(d.x-.68*d.y,3)+.4*glow(d.x-.68*d.y,18);
+                    return amber*lance*saturate(1-r/345);
+                }
+                if(style<9.5||abs(style-14)<.25){ // umbrella ribs and downpour
+                    float rain=glow(abs(frac((p.x+p.y*.22)/49)-.5),.03)*pow(frac(p.y/220-t*4+hash(floor((p.x+p.y*.22)/49))),5);
+                    float arc=ring(r,R)*step(q.y,0)+step(q.y,0)*step(r,R)*glow(sin(a*8),.04);
+                    return (style>13?float3(1,.03,.09):ice)*(arc+rain*(style>13?2:1)+glow(d.x,3)*step(0,q.y)*step(q.y,R));
+                }
+                if(style<10.5){ // paired mirrored shards
+                    float2 shard=float2(d.x-R,d.y);
+                    return ice*(ring(abs(shard.x)*2+shard.y,R)+.42*glow(shard.x+q.y*.33,8)*step(d.y,R));
+                }
+                if(style<11.5){ // folding crate
+                    float box=max(abs(v.x),abs(v.y));
+                    return amber*(ring(box,R*.76)+ring(box,R)+glow(abs(v.x)-abs(v.y),2)*step(box,R));
+                }
+                if(style<12.5){ // concentric bell waves
+                    float waves=ring(r,R)+ring(r,R*.68)+ring(r,R+frac(t*3)*160)*(1-frac(t*3));
+                    return float3(1,.81,.2)*(waves+glow(v.x,2)*step(0,v.y)*step(v.y,R));
+                }
+                // postmaster: a clock seal fractures into chains in the second phase
+                float ticks=step(.84,cos(12*a))*step(R-32,r)*step(r,R);
+                float dial=ring(r,R)+ring(r,R+12)+ticks+glow(v.y,2)*step(0,v.x)*step(r,R);
+                if(style<14)return ice*dial+amber*ring(r,R*.64);
+                float2 chain=rotatePoint(q,.78);
+                float links=ring(length(float2(frac(chain.x/42)*42-21,chain.y*1.9)),24)+ring(length(float2(frac(chain.y/42)*42-21,chain.x*1.9)),24);
+                return float3(1,.08,.02)*(links+dial*step(.12,frac(a*2+t)))+amber*glow(r,47);
+            }
             fixed4 frag(Pixel i):SV_Target
             {
                 float2 p=i.uv;
@@ -96,7 +146,8 @@ Shader "RainPost/EnemyStrike"
                 {
                     if(phase<.5)col=tide(p,t,launch);
                     else if(phase<1.5)col=rail(p,t);
-                    else col=seal(p,t,launch,tint);
+                    else if(phase<3.5)col=seal(p,t,launch,tint);
+                    else col=signatureFx(p,t,launch,phase);
                     col*=smoothstep(0,.26,t)*(1-smoothstep(.71,.86,t));
                 }
 

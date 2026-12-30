@@ -26,6 +26,7 @@ namespace RainPost {
             (version==3 && step==5) ||
             (version==5 && trip?.mode==RunMode.Story && step==StoryRoute.Length-1 &&
              trip.stop==Stop.Boss && trip.enemy==StoryRoute.MiSheng));
+        public bool HiddenEnding=>phase=="Letter"&&trip?.Sealed==true&&trip.stop==Stop.Boss&&trip.enemy==Journey.Postmaster;
         public Run Copy()
         {
             var copy = (Run)MemberwiseClone();

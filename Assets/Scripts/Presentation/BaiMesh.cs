@@ -49,6 +49,9 @@ namespace RainPost {
                         return;
                     }
                 }
+                // The original tail cutout includes a sliver of the coat below the
+                // curls. Keep that corner on the same weights as the adjacent hem.
+                if(part==Bone.Hair&&y>=636&&x<=806)part=Bone.Hem;
                 switch(part){
                     case Bone.Chest:
                     case Bone.Hem:
@@ -152,19 +155,27 @@ namespace RainPost {
             var p=new Vector3(x,y);
             world[(int)part]=world[(int)parent]*Matrix4x4.TRS(p+Vector3.up*dy,Quaternion.Euler(0,0,angle),Vector3.one)*Matrix4x4.Translate(-p);
         }
-        static float Lift(float t)=>Weight(.08f,.56f,t)*(1-Weight(.88f,1.51f,t))
-            -.08f*Weight(0,.08f,t)*(1-Weight(.08f,.22f,t))
-            +.04f*Weight(.39f,.56f,t)*(1-Weight(.56f,.76f,t));
+        // Anticipation, presentation, wrist settle and return. Sample each chain
+        // at a small offset so the envelope trails the shoulder.
+        static readonly AnimationCurve delivery=new AnimationCurve(
+            new Keyframe(0,0),new Keyframe(.12f,-.085f),
+            new Keyframe(.38f,.62f,2.9f,2.9f),new Keyframe(.61f,1.08f),
+            new Keyframe(.83f,.96f),new Keyframe(1.02f,1),
+            new Keyframe(1.34f,.54f,-2.35f,-2.35f),new Keyframe(1.63f,-.035f),
+            new Keyframe(1.8f,0));
+        static float Lift(float t)=>t<=0||t>=1.8f?0:delivery.Evaluate(t);
         public void Pose(float t,float age,float breath,Vector4 neck){
             world[0]=Matrix4x4.identity;
-            float lean=.34f*Sin(t*.97f)+.85f*Lift(age);
-            tilt=lean+.46f*breath+(suit?.head??2.6f)*Lift(age+.06f);
-            Rotate(Bone.Chest,Bone.Root,495,558,lean,-4*breath);
+            float offer=Lift(age);
+            float glance=Sin(t*1.13f-.4f)*.92f+Sin(t*.61f)*.36f;
+            float lean=.68f*Sin(t*.97f)+1.14f*offer;
+            tilt=lean+glance+(suit?.head??3.35f)*Lift(age+.09f)-1.25f*Lift(age-.36f);
+            Rotate(Bone.Chest,Bone.Root,495,558,lean,-6.5f*breath-4*offer);
             Rotate(Bone.Neck,Bone.Chest,neck.x,neck.y,tilt-lean);
-            Rotate(Bone.Strand,Bone.Neck,411,246,1.6f*Sin(1.7f*t)-3*Lift(age-.13f));
-            Rotate(Bone.Hair,Bone.Chest,720,368,1.2f*Sin(1.36f*t-.8f)+2*Lift(age-.1f));
-            Rotate(Bone.Tip,Bone.Hair,852,406,1.8f*Sin(1.36f*t-1.5f)+2*Lift(age-.19f));
-            Rotate(Bone.Hem,Bone.Root,496,605,.47f*Sin(1.28f*t-.9f)+.5f*Lift(age-.18f));
+            Rotate(Bone.Strand,Bone.Neck,411,246,2.6f*Sin(1.7f*t)-4*Lift(age-.13f));
+            Rotate(Bone.Hair,Bone.Chest,720,368,2.1f*Sin(1.36f*t-.8f)+3*Lift(age-.1f));
+            Rotate(Bone.Tip,Bone.Hair,852,406,3.1f*Sin(1.36f*t-1.5f)+3*Lift(age-.19f));
+            Rotate(Bone.Hem,Bone.Root,496,605,.94f*Sin(1.28f*t-.9f)+.72f*Lift(age-.18f));
             if(suit!=null){
                 Rotate(Bone.Strand,Bone.Neck,neck.x-74,neck.y-18,1.1f*Sin(1.74f*t)-1.6f*Lift(age-.12f));
                 float time=age-(suit.name=="xmas"?.04f:0);
@@ -179,10 +190,10 @@ namespace RainPost {
                 }
                 return;
             }
-            Rotate(Bone.Shoulder,Bone.Chest,440,408,10*Lift(age)+.55f*breath);
-            Rotate(Bone.Elbow,Bone.Shoulder,419,461,21*Lift(age-.045f));
-            Rotate(Bone.Wrist,Bone.Elbow,408,502,-17*Lift(age-.095f));
-            Rotate(Bone.Paper,Bone.Wrist,389,560,-6*Lift(age-.15f)+.45f*Sin(1.3f*t));
+            Rotate(Bone.Shoulder,Bone.Chest,440,408,13*offer+1.4f*breath);
+            Rotate(Bone.Elbow,Bone.Shoulder,419,461,25*Lift(age-.06f)+1.6f*Sin(1.29f*t-.38f));
+            Rotate(Bone.Wrist,Bone.Elbow,408,502,-20*Lift(age-.11f)-1.4f*breath);
+            Rotate(Bone.Paper,Bone.Wrist,389,560,-7*Lift(age-.16f)+1.1f*Sin(1.3f*t-.65f));
         }
         public void Draw(Rect rect,float alpha,Vector4 neck,Vector4 left,Vector4 right,Vector4 mouth,Vector4 face){
             Ink.KeepArt(headPath);

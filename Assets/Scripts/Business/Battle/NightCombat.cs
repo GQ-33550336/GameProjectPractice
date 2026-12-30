@@ -67,10 +67,11 @@ namespace RainPost {
             if(Trip.partner==2&&Stats?.OwnsWeapon(2)==true){Shield+=6;Pulse++;}
             if(Trip.partner==0&&Stats?.OwnsWeapon(0)==true){Ap++;Pulse++;}
             if(Turn==1){
+                if(Trip.warehouseKey)Shield+=5;
                 if(Trip.charms.Contains(8))Ap++;
                 if(Trip.charms.Contains(10))Shield+=8;
             }
-            if(Enemy==5&&Turn%2==0)EnemyHp=Math.Min(EnemyMax,EnemyHp+4);
+
         }
         void OnDraw(int id){
             if(Trip==null)return;
@@ -82,16 +83,8 @@ namespace RainPost {
         void InjectMail(){
             if(Trip==null)return;
             Injected=0;
-            if(anomalies>=3||Turn%2!=0&&!(Enemy==8&&Phase))return;
-            switch(Enemy){
-                case 1:Injected=19;break;
-                case 3:Injected=18;break;
-                case 4:Injected=17;break;
-                case 5:Injected=16;break;
-                case 6:Injected=20;break;
-                case 7:Injected=18;break;
-                case 8:if(Phase)Injected=16+Roll(8,5);break;
-            }
+            if(!WillInject)return;
+            Injected=Enemy==Journey.Postmaster?18:Enemy==8?16+Roll(8,5):Skill.mail;
             if(Injected!=0){
                 anomalies++;
                 if(Enemy==3)discard.Add(Injected);else draw.Add(Injected);
@@ -115,7 +108,7 @@ namespace RainPost {
                 case 5:
                     int i=CardsInHand.FindIndex(x=>x>=16&&x<=25);
                     if(i<0)return Reject("手中没有异常邮件");
-                    enhanced.RemoveAt(i);CardsInHand.RemoveAt(i);ExileCount++;break;
+                    RemoveWetSlot(i);enhanced.RemoveAt(i);CardsInHand.RemoveAt(i);ExileCount++;break;
                 case 6:HitEnemy(18);break;
                 case 7:Heal(20);break;
                 default:return false;

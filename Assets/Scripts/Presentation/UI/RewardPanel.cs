@@ -13,7 +13,7 @@ namespace RainPost
             if(j!=null&&!gift){
                 bool joined=j.stop==Stop.Friend&&(j.mode==RunMode.Legacy||!game.ChallengeUnlocked);
                 pages.Heading(joined?NightData.Partners[j.enemy==0?1:2]+" 加入队伍":"投递成功",
-                    "星邮币 +"+j.earned+"    /    选择一张牌或跳过"+(joined?"    ·    地图中可切换同行伙伴":""));
+                    "星邮币 +"+j.earned+(NightRoute.PatrolElite(game.run)?"   ·   巡逻补给，生命 +"+game.run.gainedHp:j.stop==Stop.Warehouse?"   ·   获得仓库铜钥，每场战斗首轮护盾 +5":j.stop==Stop.Elite&&j.enemy==StoryRoute.Mirror&&j.mirrorStamp?"   ·   回声邮戳，每战第二轮多抽一张":"")+"    /    选择一张牌或跳过"+(joined?"    ·    地图中可切换同行伙伴":""));
             }else pages.Heading(gift?"末班车的赠礼":"投递成功",gift?"悬停查看遗物效果，点击选中，确认后装备":"选择一件带往下一站   /   卡牌加入本局牌组，也可以跳过");
             for(int i=0;i<3;i++){
                 float x=160+i*440;bool sel=game.choice==i;int id=gift?i+1:game.run.offers[i];

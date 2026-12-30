@@ -8,8 +8,8 @@ namespace RainPost
     {
         readonly List<(string name,string effect,int stock,string art)> inventory=new List<(string,string,int,string)>();
         int picked, relicCount;
-        internal static int RelicCount(Run run) => run.trip.charms.Count+(run.relic>0?1:0)
-            +(run.trip.flowerCharm?1:0)+(run.trip.newspaper?1:0);
+        internal static int RelicCount(Run run) => run.trip.LetterCount+run.trip.charms.Count+(run.relic>0?1:0)
+            +(run.trip.flowerCharm?1:0)+(run.trip.newspaper?1:0)+(run.trip.warehouseKey?1:0)+(run.trip.mirrorStamp?1:0);
 
         void LoadInventory(){
             var run=game.run;
@@ -23,6 +23,10 @@ namespace RainPost
             }
             if(trip.flowerCharm)inventory.Add(("勿忘我花符","每场战斗的前两轮各获得 2 点护盾。",StockArt.FlowerCharm,null));
             if(trip.newspaper)inventory.Add(("旧报纸","下一场战斗首轮额外查验一件包裹。",StockArt.Newspaper,null));
+            if(trip.mirrorStamp)inventory.Add(("回声邮戳","每场战斗的第二轮额外抽一张牌。",-1,"star"));
+            if(trip.warehouseKey)inventory.Add(("仓库铜钥","每场战斗的第一轮获得 5 点护盾。",StockArt.WarehouseKey,null));
+            for(int i=0;i<5;i++)if(trip.HasLetter(i))
+                inventory.Add((LostLetters.Titles[i],LostLetters.Effects[i],-2,"letter"));
             relicCount=inventory.Count;
             foreach(int id in trip.items)AddStock(id);
             picked=inventory.Count==0?-1:0;
@@ -48,22 +52,27 @@ namespace RainPost
             for(int i=0;i<inventory.Count;i++){
                 bool relic=i<relicCount;
                 int slot=relic?i:i-relicCount;
-                float x=230+146*(slot%5),y=(relic?257:618)+151*(slot/5);
-                bool hot=Hover(x,y,136,140);
-                if(Click(x,y,136,140)){picked=i;game.Sfx("select");}
+                int cols=relic&&relicCount>10?6:5;
+                float w=cols==6?112:136;
+                bool compact=relic&&relicCount>12;
+                int h=compact?92:140;
+                float x=230+(w+10)*(slot%cols),y=(relic?257:618)+(h+10)*(slot/cols);
+                bool hot=Hover(x,y,w,h);
+                if(Click(x,y,w,h)){picked=i;game.Sfx("select");}
                 bool chosen=picked==i;
-                var accent=relic?Gold:Jade;
-                Box(x,y,136,140,chosen?Fade(accent,.14f):hot?Hex("344770"):Fade(Night,.75f),10);
-                Border(x,y,136,140,chosen?accent:hot?Paper:Fade(Muted,.4f),10,chosen?3:1);
-                InventoryArt(i,x+20,y+4);
-                Txt(x,y+99,136,36,inventory[i].name,18,chosen?accent:Paper);
+                var accent=inventory[i].stock==-2?Red:relic?Gold:Jade;
+                Box(x,y,w,h,chosen?Fade(accent,.14f):hot?Hex("344770"):Fade(Night,.75f),10);
+                Border(x,y,w,h,chosen?accent:hot?Paper:Fade(Muted,.4f),10,chosen?3:1);
+                if(compact)Icon(inventory[i].stock==-2?"mail":"star",x+w/2-19,y+8,38,accent);
+                else InventoryArt(i,x+(w-96)/2,y+4);
+                Txt(x,y+h-41,w,36,inventory[i].name,18,chosen?accent:Paper);
             }
             Box(986,231,384,437,Fade(Night,.72f),14);
             if(picked>=0){
                 bool relic=picked<relicCount;
                 var item=inventory[picked];
-                var accent=relic?Gold:Jade;
-                Txt(1000,258,356,43,relic?"遗物  ·  自动生效":"补给  ·  战斗中使用",20,accent);
+                var accent=item.stock==-2?Red:relic?Gold:Jade;
+                Txt(1000,258,356,43,item.stock==-2?"遗失信件  ·  负面藏品":relic?"遗物  ·  自动生效":"补给  ·  战斗中使用",20,accent);
                 InventoryArt(picked,1130,322);
                 Txt(1000,432,356,55,item.name,28,Paper,TextAnchor.MiddleCenter,true);
                 Line(1050,505,1306,505,1,Fade(accent,.55f));

@@ -3,6 +3,8 @@ using UnityEngine;
 using static RainPost.Ink;
 namespace RainPost {
  public sealed class PostViews {
+    bool IllustratedStop=>game.view==View.Station&&game.run?.trip!=null&&
+        game.run.trip.stop>=Stop.Booth&&game.run.trip.stop<=Stop.BlackMarket;
     internal GameManager Game => game;
     internal PagePresenter Actions { get; }
     readonly GameManager game;
@@ -22,10 +24,10 @@ namespace RainPost {
         portraits=new PortraitDirector(game);
 
     }
-    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
+    internal Texture2D EnemyArt(int enemy) => enemy==StoryRoute.Mirror?Art(game.run.trip.partner):enemy>=3?Tex("NightRun/E"+enemy+(enemy==Journey.Postmaster&&game.fight?.Phase==true?"Phase":"")):enemy==1 ? Tex("Inspector") : Art(enemy==0?1:2);
     public void Actor(int who,float x,float y,float w,float fraction=1,float alpha=1){
         if(who<0||who>=cast.Length)return;
-        if(game.view==View.Home&&who==0&&fraction==1){
+        if(who==0&&fraction==1){
             portraits.Menu.Draw(game.Collection.Equipped(0),this,x,y,w,alpha);
             return;
         }
@@ -42,11 +44,16 @@ namespace RainPost {
     }
     public void Background(){
 
+        bool illustrated=IllustratedStop;
         bool main=game.view==View.Home||game.view==View.Intro;
         bool map=game.view==View.Map;
         bool fight=game.view==View.Fight&&game.fight!=null;
-        if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.SideRules||game.view==View.Letter)){
-            Scenery(game.view==View.Letter?0:StoryManager.Location(game.run),true);
+        if(illustrated){
+            Photo("LocalArt/Detours/"+game.run.trip.stop,0,0,1600,900,Color.white);
+        }else if(game.view==View.Side || game.view==View.SideRules){
+            Scenery(game.run.route=="Sort"?14:2,true);
+        }else if(game.run?.trip!=null&&(fight||game.view==View.Station||game.view==View.Letter)){
+            Scenery(game.view==View.Letter?(game.run.HiddenEnding?10:0):StoryManager.Location(game.run),true);
         }else{
             string scene=main?"Shop":game.view==View.Event?"Bus":game.view==View.Letter?"Stage":
                 fight?(game.fight.Enemy==0?"Shop":game.fight.Enemy==1?"Rail":"Stage"):
@@ -57,7 +64,7 @@ namespace RainPost {
             else Photo((local?"LocalArt/":"Art/")+scene,0,0,1600,900,Color.white);
             Photo("LocalArt/main_menu",0,0,1600,900,Fade(Color.white,map?.69f:main?.15f:.31f));
         }
-        Box(0,0,1600,900,Fade(Night,main?.08f:map?.15f:fight?.29f:.51f));
+        Box(0,0,1600,900,Fade(Night,illustrated?.09f:main?.08f:map?.15f:fight?.29f:.51f));
         Shade(0,0,1600,230,Fade(Black,.86f),false,true);
         if(main)Shade(0,0,970,900,Fade(Black,game.view==View.Home?.65f:1f));
         if(main||map){

@@ -24,6 +24,8 @@ namespace RainPost
             var pool=new List<int>(Catalog.Rewards);
             r.offers=new int[3];
             for(int i=0;i<3;i++){int j=random.Next(pool.Count);r.offers[i]=pool[j];pool.RemoveAt(j);}
+            if(r.trip?.stop==Stop.Warehouse&&!System.Array.Exists(r.offers,id=>id>=26&&id<=30))
+                r.offers[0]=random.Next(26,31);
             r.phase="Choose";return r;
         }
 
@@ -34,7 +36,7 @@ namespace RainPost
                 if(choice>=0)r.deck.Add(r.offers[choice]);
                 r.offers=new int[0];
                 if(r.trip!=null){
-                    if(r.trip.stop==Stop.Elite&&r.relic==0)r.phase="Relic";
+                    if((r.trip.stop==Stop.Elite||r.trip.stop==Stop.Warehouse)&&r.relic==0)r.phase="Relic";
                     else NightRoute.Advance(r);
                 }else if(r.step==0){r.step=1;r.phase="Map";}else r.phase="Relic";
             }else{r.relic=choice+1;if(r.trip!=null)NightRoute.Advance(r);else r.step=4;r.phase="Map";}

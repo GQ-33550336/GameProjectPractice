@@ -309,6 +309,14 @@ namespace RainPost {
             }
         }
         public static void Icon(string name,float x,float y,float size,Color c){
+            if(name=="telephone"){
+                float u=size/40;
+                Box(x+3*u,y+6*u,34*u,7*u,c,3*u);
+                for(int i=0;i<2;i++)Box(x+(2+27*i)*u,y+9*u,9*u,9*u,c,3*u);
+                Box(x+14*u,y+12*u,12*u,9*u,c,2*u);
+                Border(x+8*u,y+18*u,24*u,16*u,c,6*u,5*u);
+                return;
+            }
             if(!string.IsNullOrEmpty(name))Photo("Icons/"+name,x,y,size,size,c,ScaleMode.ScaleToFit);
         }
         public static void Obj(string name,float x,float y,float size,float alpha=1){

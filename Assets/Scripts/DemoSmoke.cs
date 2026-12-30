@@ -46,6 +46,51 @@ namespace RainPost {
         for(int i=0;i<samples.Length && start+i<previewAudio.Length;i++)
             previewAudio[start+i]+=samples[i];
     }
+    IEnumerator NightStrikeGallery(Run original){
+        captureStrike=true;
+        for(int id=0;id<=Journey.Postmaster;id++){
+            var sample=original.Copy();sample.phase="Inside";sample.step=19;
+            sample.trip.enemy=id;sample.trip.stop=Stop.Boss;
+            if(id==Journey.Postmaster)sample.trip.letters=31;
+            game.Resume(sample);yield return null;
+            var fight=game.fight;
+            if(id==Journey.Postmaster)yield return Snap(View.Fight,"Postmaster");
+            for(int form=0;form<2;form++){
+                if(form==1){
+                    if(id!=Journey.Postmaster&&id!=8)break;
+                    for(int n=0;n<8&&!fight.PhasePending;n++){
+                        fight.Trip.items.Add(6);fight.UseItem(0);
+                    }
+                    fight.Sign(0,true);fight.EndTurn();
+                    if(!fight.Phase)throw new Exception("form two");
+                    for(int frame=0;frame<50;frame++)yield return null;
+                    yield return Snap(View.Fight,"FormTwo"+id);
+                }
+                fight.Sign(0,false);
+                if(fight.Warehouse)fight.Sign(1,false);
+                game.battle.EndTurn();
+                int guard=0;
+                while(game.battle.Strike!=null&&game.now-game.battle.Strike.Start<.50f&&guard++<150)yield return null;
+                if(game.battle.Strike==null||guard>=150)throw new Exception("strike missing "+id);
+                yield return Snap(View.Fight,"FX"+id+"_"+form);
+                while(game.battle.Strike!=null&&guard++<250)yield return null;
+                if(guard>=250)throw new Exception("strike hung");
+            }
+            if(id==Journey.Postmaster){
+                for(int k=0;k<12&&!fight.Done;k++){fight.Trip.items.Add(6);fight.UseItem(0);}
+                if(!fight.Won)throw new Exception("hidden loss");
+                game.FinishCombat();
+                yield return Snap(View.Letter,"Secret");
+            }
+        }
+        var full=original.Copy();full.step=19;full.trip.letters=31;
+        full.trip.charms.AddRange(new[]{8,9,10,11,12,13,14});
+        full.trip.newspaper=full.trip.warehouseKey=full.trip.flowerCharm=true;
+        game.Resume(full);game.Open(Modal.Inventory);
+        yield return null;yield return Press(531,493);yield return CaptureModal(Modal.Inventory,"LostInventory");
+        game.Escape();game.Resume(original);captureStrike=false;
+        Debug.Log("NIGHT_FX_OK");
+    }
     IEnumerator StrikePreview(int step,int shield,bool second=false){
         var snapshot=game.run;
         var r=snapshot.Copy();
@@ -137,8 +182,9 @@ namespace RainPost {
         bool record=Environment.GetEnvironmentVariable("POST_RIG_VIDEO")=="1";
         string dir=Path.Combine(Application.dataPath,"..","MenuVideo");
         if(record)Directory.CreateDirectory(dir);
+        Vector2 resting=default;
         for(int i=0;i<116;i++){
-            if(i==10||i==16||i==23){Ink.TestPointer=new Vector2(1080,245);Ink.TestClick=true;}
+            if(i==62){Ink.TestPointer=new Vector2(1080,245);Ink.TestClick=true;}
             if(i==35){
                 float frozen=game.now;
                 game.Open(Modal.Settings);
@@ -148,7 +194,18 @@ namespace RainPost {
             }
             yield return new WaitForEndOfFrame();
             if(i==35)yield return new WaitForEndOfFrame();
-            bool key=i==4||i==21||i==31||i==59||i==66;
+            if(i==4||i==31||i==84){
+                // Sample the rendered letter, including skinning; first lift is automatic.
+                var image=Array.Find(UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.MaskableGraphic>(),
+                    g=>g.isActiveAndEnabled&&g.mainTexture==Ink.Tex(folder+"Letter"));
+                if(!image)throw new Exception("Letter mesh missing "+prefix);
+                var mesh=image.canvasRenderer.GetMesh();
+                Vector2 center=mesh.bounds.center;
+                if(i==4)resting=center;
+                else if(Vector2.Distance(resting,center)<7)throw new Exception($"No letter motion {prefix} frame {i}");
+                else Debug.Log($"LETTER_MOTION_OK {prefix} {i} {Vector2.Distance(resting,center):F1}");
+            }
+            bool key=i==4||i==21||i==31||i==59||i==66||i==84;
             if(!key&&!record)continue;
             var pic=ScreenCapture.CaptureScreenshotAsTexture();
             if(key)File.WriteAllBytes(Path.Combine(Application.dataPath,"..",prefix+i+".png"),pic.EncodeToPNG());
@@ -567,6 +624,28 @@ namespace RainPost {
         Application.Quit();
     }
     IEnumerator Exercise(){
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-side-preview")>=0){
+            yield return new WaitForSecondsRealtime(1);
+            RegressionTests.RunAll();
+            game.StartRun(false);
+            foreach(var route in new[]{"Sort","Van"}){
+                var r=game.run.Copy();r.route=route;game.ToMap(r);game.StartSide();
+                game.side.Advance(4,0,-1);
+                yield return null;
+                yield return Snap(View.Side);
+                if(game.side is PostalVanGame van){
+                    van.Advance(24,0,-1);
+                    yield return null;
+                    yield return Snap(View.Side,"Fast");
+                }
+                if(game.side is SortingGame sort){
+                    while(!sort.returned && !sort.Finished) sort.Advance(.7,0,sort.Target);
+                    yield return null;
+                    yield return Snap(View.Side,"Return");
+                }
+            }
+            Application.Quit();yield break;
+        }
         yield return new WaitForSecondsRealtime(4);
         Debug.Log("GUI frames "+paints);
         if(paints==0){Debug.LogError("No repaint");Application.Quit(1);yield break;}
@@ -679,6 +758,15 @@ namespace RainPost {
         game.Resume(firstMap);
         Debug.Log("INVENTORY_OK");
         game.Travel(1);yield return Snap(View.Fight,"Night");CheckMusic("Battle");
+        Ink.TestPointer=new Vector2(800,39);
+        yield return null;yield return Snap(View.Fight,"Skill");
+        ExpectEffect(game.fight.SkillName);
+        ExpectEffect(game.fight.SkillEffect);
+        Ink.TestPointer=Vector2.zero;
+        yield return null;yield return new WaitForEndOfFrame();
+        if(Array.Exists(UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshProUGUI>(),t=>t.isActiveAndEnabled&&t.text==game.fight.SkillName))
+            throw new Exception("enemy tooltip remained visible");
+        Debug.Log("SKILL_HOVER_OK");
         var demo=game.run.Copy();demo.phase="Inside";demo.trip.stop=Stop.Shop;demo.trip.money=198;
         game.Resume(demo);yield return Snap(View.Station,"Shop");CheckMusic("Florist");
         yield return Press(1009,780);
@@ -806,6 +894,91 @@ namespace RainPost {
             game.SignLetter();yield return Snap(View.End);
             yield return Press(525,665);CheckScreen(View.Map);
             if(game.run.trip.mode!=RunMode.Challenge)throw new Exception("legacy result challenge");
+            if(branch==2){
+                var before=game.run;
+                yield return NightStrikeGallery(before);
+                foreach(int index in new[]{1,6,8,9,15}){
+                    var detour=before.Copy();detour.step=index;detour.tickets=1;
+                    int lane=0;
+                    while(NightRoute.Kind(detour,index,lane)<Stop.Booth)lane++;
+                    while(!NightRoute.Edge(detour,index,detour.trip.path[index-1],lane))detour.trip.path[index-1]++;
+                    game.Resume(NightRoute.Enter(detour,lane));yield return null;
+                    yield return Snap(View.Station,game.run.trip.stop.ToString());
+                    if(index==1){
+                        yield return Press(301,798);
+                        if(game.run.trip.LetterCount!=1)throw new Exception("letter choice");
+                        yield return Press(920,528);
+                    }
+                    if(index==6){
+                        yield return Press(990,651);yield return Snap(View.Station,"Read");
+                        yield return Press(989,722);
+                        var answers=new ArchiveQuiz(NightRoute.Seed(detour,index));answers.Start();answers.Tick(12);
+                        for(int i=0;i<3;i++){
+                            yield return Press(940,360+answers.Target*109);answers.Match(answers.Target);
+                        }
+                        yield return Snap(View.Station,"ArchiveScore");yield return Press(976,652);
+                        if(game.run.trip.charms.Count!=1)throw new Exception("library reward");
+                    }
+                    if(index==8){
+                        yield return Press(859,722);
+                        if(game.run.tickets!=0)throw new Exception("fog clue");
+                        yield return Press(880,411+87*Detours.Answer(game.run));
+                    }
+                    if(index==8){
+                        CheckScreen(View.Map);
+                        yield return Snap(View.Map,"AfterFog");
+                        int box=0;
+                        while(NightRoute.Kind(game.run,9,box)!=Stop.Mailbox)box++;
+                        if(!NightRoute.Open(game.run,box))throw new Exception("missing mailbox exit");
+                    }
+                    if(index==9){yield return Press(830,294);yield return Press(1260,712);}
+                    if(index==15)yield return Press(1367,387);
+                    CheckScreen(View.Map);
+                    if(game.run.step!=index+1)throw new Exception("detour "+index);
+                }
+                Debug.Log("DETOUR_UI_OK");
+                var inspectRoute=before.Copy();inspectRoute.step=5;game.Resume(inspectRoute);
+                Ink.TestPointer=new Vector2(560,652);
+                yield return null;yield return Snap(View.Map,"RouteHover");
+                if(game.run.step!=5||game.view!=View.Map)throw new Exception("hover moved player");
+                Ink.TestPointer=Vector2.zero;
+                yield return Press(560,652);yield return Snap(View.Map,"RouteChoice");
+                yield return Press(1350,44);yield return CaptureModal(Modal.Rules,"RouteSymbols");
+                game.Escape();yield return null;
+                foreach(int level in new[]{4,12,16}){
+                    var map=before.Copy();map.step=level;
+                    var kind=level==4?Stop.Apartment:level==12?Stop.Warehouse:Stop.Tower;
+                    int lane=0;
+                    while(NightRoute.Kind(map,level,lane)!=kind)lane++;
+                    while(!NightRoute.Open(map,lane))map.trip.path[level-1]++;
+                    game.Resume(map);yield return Snap(View.Map,"New"+level);
+                    if(level==12){
+                        yield return Press(984,652);
+                        yield return Snap(View.Map,"WarehouseRoute");
+                    }
+                    game.Resume(NightRoute.Enter(map,lane));
+                    if(level==4){
+                        yield return Press(1220,708);yield return Snap(View.Station,"Apartment");
+                        var doors=new ApartmentDelivery(NightRoute.Seed(map,4));doors.Start();
+                        for(int i=0;i<4;i++){
+                            int room=doors.Target;doors.Deliver(room);
+                            yield return Press(222+253*(room%3),300+131*(3-room/3));
+                        }
+                        yield return Snap(View.Station,"ApartmentClear");
+                    }else{
+                        if(level==16){game.fight.Sign(0,true);game.fight.EndTurn();}
+                        yield return Press(1460,320);yield return new WaitForSecondsRealtime(.35f);
+                        yield return Snap(View.Fight,level==12?"Warehouse":"Tower");
+                        if(level==12){
+                            yield return Press(1300,395);yield return Press(1460,498);
+                            if(game.fight.FirstParcel!=3||game.fight.Signed)throw new Exception("warehouse first");
+                            yield return Press(1300,240);yield return Press(1270,498);
+                            if(!game.fight.Signed)throw new Exception("warehouse second");
+                        }
+                    }
+                }
+                game.Resume(before);Debug.Log("CHALLENGE_UI_OK");
+            }
             game.Home();if(game.available!=null)throw new Exception("save retained");
             game.ShowHistory();yield return Snap(View.History);
             if(game.history.Count!=branch-1)throw new Exception("history");
@@ -822,7 +995,7 @@ namespace RainPost {
             game.Home();
             game.StartRequested();yield return CaptureModal(Modal.Modes,"LegacyUnlocked");
             yield return Press(1036,597);CheckScreen(View.Map);
-            if(game.run.trip.mode!=RunMode.Challenge||game.run.trip.Length!=17||game.run.trip.team!=7)
+            if(game.run.trip.mode!=RunMode.Challenge||game.run.trip.Length!=Journey.ExtendedFloors||game.run.trip.team!=7)
                 throw new Exception("migrated challenge");
             File.Move(dbPath,dbPath+".migrated");
             Debug.Log("LEGACY_MIGRATION_OK");

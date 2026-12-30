@@ -25,17 +25,35 @@ namespace RainPost
         static readonly string[] Notes={
             "战胜对手，获得星邮币并选牌","挑战强敌，首次获胜可选遗物","挑战胜利后招募同行伙伴",
             "完成分拣或驾驶，按评级领补给","选购花符、卡牌和补给","休息、强化卡牌或阅读旧报纸",
-            "打开邮包，挑选一份奖励","作出选择，承担风险或获得收益","击败最终对手，完成投递"
+            "打开邮包，挑选一份奖励","作出选择，承担风险或获得收益","击败最终对手，完成投递",
+            "限时推理，投递到正确房间","四件选两件，胜利获得铜钥","自收钟表件，推迟第六响"
+        };
+        static readonly string[] DetourNotes={
+            "冒险接听或购买情报","核对地址，走错会遇袭","记忆并匹配三封信件","用旧牌换取强化牌","支付生命换取遗物"
         };
         void Legend(){
+            if(game.run?.trip?.mode==RunMode.Challenge){
+                var legend=NightData.MapLegend(game.run.trip);
+                for(int i=0;i<legend.Length;i++){
+                    int entry=legend[i];
+                    float x=341+i%3*313,y=212+i/3*63;
+                    Icon(NightData.LegendIcon(entry),x,y+9,39,Gold);
+                    string note=entry<Notes.Length?Notes[entry]:DetourNotes[entry-Notes.Length];
+                    Txt(x+51,y,251,30,NightData.LegendTitle(entry),20,Paper,Left,true);
+                    Txt(x+51,y+28,254,27,note,16,Muted,Left);
+                    Line(x,y+59,x+286,y+59,1,Fade(Gold,.24f));
+                }
+                Txt(335,657,930,35,"金星标记精英战斗    /    悬停查看节点详情    /    关卡中按 Tab 查看路线",18,Jade);
+                return;
+            }
             for(int i=0;i<Notes.Length;i++){
-                float x=341+i%3*313,y=231+i/3*137;
+                float x=341+i%3*313,y=224+i/3*103;
                 Box(x+4,y+6,56,56,Night,28);
                 Border(x+4,y+6,56,56,Gold,28);
                 Icon(NightData.Icons[i],x+14,y+16,36,Gold);
                 Txt(x+77,y+8,209,48,NightData.Stops[i],23,Paper,Left,true);
-                Txt(x+3,y+68,302,45,Notes[i],17,Muted,Left);
-                Line(x,y+122,x+282,y+122,1,Fade(Gold,.24f));
+                Txt(x+3,y+56,302,40,Notes[i],17,Muted,Left);
+                Line(x,y+98,x+282,y+98,1,Fade(Gold,.24f));
             }
             Txt(335,636,930,38,"滚轮或拖动浏览全图，青色为已走路线。关卡中按 Tab 查看地图，Esc 返回。",19,Jade);
         }
@@ -50,7 +68,7 @@ namespace RainPost
             Brush(345,364,438,84,"剧情模式",49,Paper);
             Brush(817,364,438,84,"挑战模式",49,open?Paper:Muted);
             Txt(345,454,438,43,"8 层    ·    两处分岔    ·    雨幕剧场",20,Jade);
-            Txt(817,454,438,43,"17 层    ·    随机路线    ·    雨幕处刑者",20,open?Jade:Muted);
+            Txt(817,454,438,43,"20 层    ·    随机路线    ·    雨幕处刑者",20,open?Jade:Muted);
             Txt(345,500,438,49,open?"与伙伴重走雨夜的投递路":"第 2 关遇见夏弥，终点迎战弥生",19,Paper);
             Txt(817,500,438,49,open?"任选一位伙伴，挑战新的雨夜":"完成剧情的最后一次签收后开启",19,Paper);
             if(Btn(393,565,342,66,"开始剧情","mail",1))game.Queue(()=>game.StartMode(RunMode.Story));

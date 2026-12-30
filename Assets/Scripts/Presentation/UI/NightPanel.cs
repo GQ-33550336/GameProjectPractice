@@ -3,25 +3,39 @@ using static RainPost.Ink;
 using static RainPost.NightData;
 using System.Linq;
 namespace RainPost {
-    public sealed class NightPanel:BasePanel {
+    public sealed partial class NightPanel:BasePanel {
         int selected,member,removePage,removeSlot=-1;
         bool removing,party,boosting,letter;
         Run R=>game.run;
+        int confirmedLane=-1;
         Journey J=>R.trip;
         public NightPanel(PostViews pages):base(pages){
             game.UI.OverlayChanged+=m=>{if(m==Modal.RouteMap)Locate();else dragging=false;};
             game.UI.ScreenChanged+=s=>{
-                party=removing=boosting=letter=false;removePage=0;removeSlot=-1;
+                confirmedLane=-1;
+                archive=null;apartment=null;party=removing=boosting=letter=false;removePage=0;removeSlot=-1;
                 if(R?.trip==null)return;
                 Locate();
                 member=J.partner;
 
                 selected=Enumerable.Range(0,NightRoute.Width(R,R.step)).FirstOrDefault(i=>NightRoute.Open(R,i));
+                if(R.phase=="Map"&&J.LostRoute&&LostLetters.Risk(R,selected)>=0){
+                    for(int i=0;i<NightRoute.Width(R,R.step);i++)
+                        if(NightRoute.Open(R,i)&&LostLetters.Risk(R,i)<0){selected=i;break;}
+                }
             };
         }
         float X(int l,int col){
             int n=NightRoute.Width(R,l);
             if(J.mode==RunMode.Story)return n==1?550+64*Mathf.Sin(l*1.6f):350+col*400;
+            if(J.LostRoute){
+                int key=NightRoute.Seed(R,310+l);
+                float Wave(int k)=>Mathf.Sin((key%997)*.13f+k*11.37f+l*5.7f);
+                if(n==1)return 554+Wave(1)*135;
+                float left=224+Wave(2)*76,right=894+Wave(3)*72;
+                if(n==4){left=185+Wave(2)*31;right=926+Wave(3)*34;}
+                return Mathf.Lerp(left,right,col/(n-1f))+(col==0||col==n-1?0:Wave(5+col)*(n==4?19:68));
+            }
             return n==1?560:153+col*814f/(n-1)+17*Mathf.Sin(l*7.3f+col*4.4f+R.seed%101);
         }
         const int Rows=5;
@@ -63,7 +77,7 @@ namespace RainPost {
                     if(slider||moved)
                         offset=target=Mathf.Clamp(startOffset+delta*(slider?-Limit/range:1/Gap),0,Limit);
                     if(!Input.GetMouseButton(0)){
-                        if(!moved&&pending>=0){selected=pending;game.Sfx("select");}
+                        if(!moved&&pending>=0){confirmedLane=-1;selected=pending;game.Sfx("select");}
                         dragging=false;target=Mathf.Round(target);
                     }
                 }
@@ -100,6 +114,8 @@ namespace RainPost {
             Scroll();
             int bottom=Mathf.FloorToInt(offset),top=Mathf.Min(J.Length,bottom+Rows+1);
             int here=Current,col=preview?Taken(here):selected;
+            bool challenge=J.mode==RunMode.Challenge;
+            int hoverLevel=-1,hoverCol=-1;
             for(int l=Mathf.Max(1,bottom);l<top;l++){
                 for(int i=0;i<NightRoute.Width(R,l-1);i++)
                 for(int k=0;k<NightRoute.Width(R,l);k++){
@@ -125,7 +141,8 @@ namespace RainPost {
                     bool visited=l<here&&Taken(l)==i;
                     float x=X(l,i);
                     Color c=chosen?Gold:visited?Jade:open?Paper:l<=here?Fade(Muted,.38f):Muted;
-                    bool hot=open&&Hover(x-48,y-48,96,96);
+                    bool hot=(open||challenge)&&Hover(x-48,y-48,96,96);
+                    if(hot&&challenge&&!dragging){hoverLevel=l;hoverCol=i;}
                     if(hot)c=Jade;
                     float radius=chosen?40:hot?38:34;
                     Box(x-radius,y-radius,2*radius,2*radius,chosen?Gold:Night,radius);
@@ -135,30 +152,69 @@ namespace RainPost {
                         Border(x-ring,y-ring,ring*2,ring*2,Fade(Gold,.65f),ring,1);
                         Star(x-ring,y,6,Gold);Star(x+ring,y,6,Gold);
                     }
-                    Icon(Icons[(int)kind],x-21,y-21,42,chosen?Night:c);
+                    Icon(NodeIcon(l,i),x-21,y-21,42,chosen?Night:c);
+                    if(challenge&&(kind==Stop.Elite||kind==Stop.Warehouse)){
+                        Box(x-39,y-39,24,24,Night,12);
+                        Star(x-27,y-27,10,l<here&&!visited?c:Gold);
+                    }
+                    if(J.LostRoute&&kind>=Stop.Booth&&!visited&&l>=here)
+                        Icon("mail",x-41,y-42,26,Gold);
                     if(visited)Icon("check",x+20,y-42,24,Jade);
+                    if(challenge&&y<=819){
+                        float labelX=Mathf.Clamp(x-85,74,859);
+                        Box(labelX,y+49,170,31,Fade(Night,.9f),7);
+                        Txt(labelX,y+49,170,31,NodeName(l,i),17,chosen?Gold:visited?Jade:open||hot?Paper:Muted,Center,chosen);
+                    }
                 }
+            }
+            if(hoverLevel>=0){
+                float tx=Mathf.Clamp(X(hoverLevel,hoverCol)-218,75,581);
+                float y=Y(hoverLevel);
+                float ty=y<260?y+85:y-139;
+                Sheet(tx,ty,436,88);
+                Txt(tx+12,ty+5,412,34,$"第 {hoverLevel+1} 层  ·  "+NodeName(hoverLevel,hoverCol),19,Gold,Center,true);
+                Txt(tx+10,ty+38,416,43,StopHint(hoverLevel,hoverCol),17,Paper);
             }
             Shade(1040,97,560,803,Fade(Black,.93f),true);
             Brush(1090,119,460,72,DisplayText.Mode(R),54,Paper);
-            Txt(1080,198,482,39,"滚轮或拖动浏览    /    青色为已走路线",19,Muted);
+            if(challenge&&Mathf.Abs(Y(here)-500)>365){
+                if(Btn(1175,193,290,47,"返回当前层","back",0,true,19))Locate();
+            }else Txt(1080,198,482,39,challenge?"悬停查看详情    /    滚轮浏览路线":"滚轮或拖动浏览    /    青色为已走路线",19,Muted);
             Txt(1090,247,460,54,$"第 {here+1} 层    /    共 {J.Length} 层",23,Jade);
             if(preview){
-                for(int i=0;i<Stops.Length;i++){
-                    float x=1128+i%2*210,y=330+i/2*66;
-                    Icon(Icons[i],x,y,37,Gold);
-                    Txt(x+53,y-5,152,46,Stops[i],21,Paper,Left);
+                var legend=MapLegend(J);
+                int count=challenge?legend.Length:12;
+                for(int i=0;i<count;i++){
+                    int entry=challenge?legend[i]:i;
+                    float x=1106+i%2*231,y=303+i/2*(challenge?35:56);
+                    Icon(LegendIcon(entry),x,y,31,Gold);
+                    Txt(x+43,y-2,181,35,LegendTitle(entry),19,Paper,Left);
                 }
-                Txt(1090,680,460,46,"金色为当前站点及下一层去向",19,Gold);
+                Txt(1090,696,460,42,challenge?"金星标记精英    /    金线指示去向":"金色为当前站点及下一层去向",19,Gold);
                 if(Shortcut(1496,14,"close","Esc")||Btn(1140,758,360,68,"返回关卡    Tab","back",1)||Active&&Input.GetKeyDown(KeyCode.Tab))game.Escape();
                 return;
             }
+            if(challenge)RouteChoice();
+            else{
             var s=NightRoute.Kind(R,R.step,selected);
             Border(1261,345,118,118,Fade(Gold,.6f),59,1);
             Icon(Icons[(int)s],1285,369,70,Gold);
             Star(1261,404,7,Gold);Star(1379,404,7,Gold);
-            if(Btn(1140,526,360,73,"出 发","arrow",1))game.Queue(()=>game.Travel(selected));
-            Line(1118,628,1522,628,1,Gold);
+            Txt(1072,457,496,37,Stops[(int)s],23,Gold,Center,true);
+            }
+            int risk=J.LostRoute?LostLetters.Risk(R,selected):-1;
+            if(risk>=0){
+                Txt(1050,498,540,36,"将错过《"+LostLetters.Titles[risk]+"》 · 隐藏结局关闭",18,Gold,Center,true);
+                if(confirmedLane==selected){
+                    if(Btn(1095,540,205,56,"重选路线","back",0,true,20))confirmedLane=-1;
+                    if(Btn(1315,540,230,56,"确认继续","arrow",1,true,20))game.Queue(()=>game.Travel(selected));
+                }else if(Btn(1140,540,360,56,"仍走这条路","arrow",1))confirmedLane=selected;
+            }else if(Btn(1140,526,360,73,"出 发","arrow",1))game.Queue(()=>game.Travel(selected));
+            if(J.LostRoute){
+                string text=J.Sealed?"五封信已集齐 · 终点已改变":LostLetters.Missed(R)?"本局已错过信件 · 普通终点":"金信标记可收集地点";
+                Txt(1060,603,520,43,$"遗失信件  {J.LetterCount} / 5    ·    "+text,18,Gold);
+            }
+            else Line(1118,628,1522,628,1,Gold);
             Photo("NightRun/P"+J.partner,1105,655,141,189,Color.white,ScaleMode.ScaleToFit);
             Txt(1250,661,295,42,"同行  /  "+Partners[J.partner],24,Gold);
             Txt(1238,709,315,40,CollectionRules.Power(game.Collection,J.partner),18,Paper);
@@ -183,6 +239,8 @@ namespace RainPost {
         void Visit(int i)=>game.Queue(()=>game.Visit(i));
         public override void Draw(){
             pages.RunBar();
+            if(J.stop==Stop.Apartment){DrawApartment();return;}
+            if(J.stop>=Stop.Booth){DrawDetour();return;}
             if(removing||boosting){EditDeck();return;}
             if(J.stop==Stop.Phone){Cafe();return;}
             if(J.stop==Stop.Shop){Shop();return;}
@@ -196,7 +254,7 @@ namespace RainPost {
                 string label=reason!=null&&reason!=choices[i]?choices[i]+"  ·  "+reason:choices[i];
                 if(Btn(723,331+104*i,681,74,label,"",0,reason==null,22))Visit(i);
             }
-            if(Btn(902,655,314,56,"继续赶路","arrow"))Visit(-1);
+            if(J.stop==Stop.Gift&&Btn(902,655,314,56,"放弃奖励","arrow"))Visit(-1);
         }
         void Counter(bool flower){
             Shade(0,94,1570,810,Fade(Black,.65f));
@@ -219,7 +277,7 @@ namespace RainPost {
                 return;
             }
             Brush(622,142,870,72,"歇一会儿吧",43,Gold,Left);
-            Txt(1120,152,355,50,"本次到访可选一项",21,Muted,Right);
+            Txt(1120,152,355,50,Market.LastCafe(R)?"免费选一项 · 下方可先加购":"本次到访可选一项",21,Muted,Right);
             string[] names={"热可可","整理邮包","翻阅报纸","和店长聊聊","寄回旧信","联系邮局"};
             string[] details={R.hp>=J.max?"休息可恢复生命":"恢复 "+Market.HealGain(R,Market.RestHp(R))+" 点生命","强化一张卡牌，持续至本局结束","下一场战斗首轮额外查验一件包裹",J.oldLetter?"已听过店长的故事":"听故事，"+letterGain,"免费移除一张牌，至少保留五张",R.tickets>=3?"最多持有 3 张查验券":"获得 "+Market.TicketGain(R)+" 张查验券，上限 3 张"};
             bool[] can={R.hp<J.max,R.deck.Where((id,k)=>Catalog.CanBoost(id)&&!J.upgraded.Contains(k)).Any(),!J.newspaper,!J.oldLetter,R.deck.Count>5,R.tickets<3};
@@ -235,7 +293,16 @@ namespace RainPost {
                 else if(i==4)removing=true;
                 else Visit(i==0?0:i==2?3:2);
             }
-            if(Btn(1110,761,370,67,"继续赶路","arrow",1))Visit(-1);
+            if(Market.LastCafe(R)){
+                int curse=Market.CurseSlot(R);
+                bool paid=J.sold!=0,canPay=!paid&&J.money>=Market.NightPrice;
+                string status=paid?"已加购 · 仍可选一项免费服务":"先加购一项 "+Market.NightPrice+" 星邮币 · 选免费服务后离店";
+                Txt(618,730,845,45,status,19,paid?Jade:Gold,Left);
+                if(Btn(618,780,190,51,"首轮护盾 +6","",0,canPay,18))Visit(Market.NightShield);
+                if(Btn(818,780,190,51,"首轮多抽 1 张","",0,canPay,18))Visit(Market.NightDraw);
+                if(Btn(1018,780,238,51,curse<0?"无诅咒牌":"移除 "+Combat.Name(R.deck[curse]),"",0,canPay&&curse>=0&&R.deck.Count>5,18))Visit(Market.NightClean);
+                if(Btn(1266,780,215,51,"继续赶路","arrow",1,true,19))Visit(-1);
+            }else if(Btn(1110,761,370,67,"继续赶路","arrow",1))Visit(-1);
         }
         void EditDeck(){
             const int perPage=6;
@@ -298,9 +365,10 @@ namespace RainPost {
                 if(!sold&&!full&&price<=J.money&&Click(x,y,211,196))Visit(i);
             }
             Txt(620,625,888,65,desc,21,Jade);
-            if(Btn(628,692,359,47,J.herbsSold?"花草药包 · 已售罄":R.hp>=J.max?"花草药包 · 生命已满":"花草药包  +"+Market.HealGain(R,10)+" 生命 · "+Market.HerbsPrice,"",0,!J.herbsSold&&R.hp<J.max&&J.money>=Market.HerbsPrice,18))Visit(Market.Herbs);
+            int herbs=Market.MedicinePrice(R,true),care=Market.MedicinePrice(R,false);
+            if(Btn(628,692,359,47,J.herbsSold?"花草药包 · 已售罄":R.hp>=J.max?"花草药包 · 生命已满":"花草药包  +"+Market.HealGain(R,10)+" 生命 · "+herbs,"",0,!J.herbsSold&&herbs>0&&J.money>=herbs,18))Visit(Market.Herbs);
             if(Btn(1003,692,480,47,J.flowerCharm?"勿忘我花符 · 已拥有":"勿忘我花符  每战前两轮各 +2 盾 · "+Market.CharmPrice,"",0,!J.flowerCharm&&J.money>=Market.CharmPrice,18))Visit(Market.FlowerCharm);
-            if(Btn(628,749,247,61,R.hp>=J.max?"生命已满":"恢复 "+Market.HealGain(R,15)+" 生命 · 35","",0,R.hp<J.max&&J.money>=35,19))Visit(9);
+            if(Btn(628,749,247,61,R.hp>=J.max?"生命已满":Market.PreferHerbs(R)?"药包即可回满":"恢复 "+Market.HealGain(R,15)+" 生命 · "+care,"",0,care>0&&!Market.PreferHerbs(R)&&J.money>=care,19))Visit(9);
             if(Btn(897,749,236,61,R.deck.Count>5?"移除卡牌":"仅剩五张","discard",0,R.deck.Count>5,20))removing=true;
             if(Btn(1170,745,313,69,"离开花店","arrow",1))Visit(-1);
         }

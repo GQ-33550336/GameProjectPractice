@@ -44,14 +44,16 @@ namespace RainPost
 
         public bool Tutorial => Trip==null?Opponent.tutorial:Trip.mode==RunMode.Story&&Enemy==StoryRoute.Bin;
         public string EnemyName => Opponent.title;
-        public int EnemyMax => Opponent.hp+(Trip?.bonus>0?(Opponent.hp+4)/5:0);
+        bool LatePatrol=>Trip?.Rebalanced==true&&Trip.stop==Stop.Battle&&Trip.latePatrol;
+        bool GuardedDepot=>Trip?.Rebalanced==true&&Warehouse;
+        public int EnemyMax => Opponent.hp+(GuardedDepot?8:LatePatrol?6:0)+(Trip?.bonus>0?(Opponent.hp+4)/5:0);
 
         public int MaxHp => Trip?.max??50;
 
         public bool Won => EnemyHp == 0;
         public bool Done => Won || Hp == 0;
 
-        public bool Signed => SignedIndex >= 0;
+        public bool Signed => SignedIndex >= 0 && (!Warehouse||SignedIndex!=FirstParcel);
 
         public int DrawCount => draw.Count;
         public int DiscardCount => discard.Count;
@@ -89,6 +91,7 @@ namespace RainPost
             // Within draw/discard only, a negative ID marks one upgraded copy.
             if(Trip!=null&&!Tutorial)
                 foreach(int slot in Trip.upgraded)draw[slot]=-draw[slot];
+            if(Trip?.HasLetter(0)==true)draw.Add(17);
             deckStream.Shuffle(draw);
             if (Tutorial)
                 for (int i = TeachingHand.Length - 1; i >= 0; i--) draw.Add(TeachingHand[i]);
@@ -99,6 +102,7 @@ namespace RainPost
         {
             Turn++;
             var intent = Opponent.Turn(Turn);
+            bool enteringPhase=PhasePending, keptShield=EnemyShield>0, signedSelf=Self;
             if (PhasePending) { Phase = true; PhasePending = false; }
             SignedIndex = -1;
             Self = Protected = Inspected = false;
@@ -107,14 +111,20 @@ namespace RainPost
             EnemyShield = intent.guard + NextShield;
             NextShield = 0;
             Attack = intent.attack + (Phase ? Opponent.extraAttack : 0);
+            if(GuardedDepot||LatePatrol)Attack++;
+            ChallengeRound();
             RoundPowers();
-            Draw(5 + bonusDraw);
+            if(Trip?.HasLetter(1)==true&&Turn==2)Ap=Math.Max(0,Ap-1);
+            if(Trip?.HasLetter(2)==true&&Turn==1)EnemyShield+=3;
+            if(Trip?.HasLetter(4)==true&&Turn>=3)Attack++;
+            Draw(5 + bonusDraw + (Turn==2&&Trip?.mirrorStamp==true?1:0) - (Trip?.HasLetter(3)==true&&Turn==1?1:0));
             DealParcels();
             if (Equipment.inspect) Inspect(Roll(5, 3));
             if(Turn==1&&Trip?.newspaper==true)InspectExtra();
+            ApplyEnemySkill(enteringPhase,keptShield,signedSelf);
             ApplyEcho();
             if(Turn>1 && Bleed>0 && !Done){
-                int loss=Math.Min(EnemyHp,Bleed);
+                int loss=Math.Min(EnemyHp-PhaseFloor,Bleed);
                 EnemyHp-=loss;
                 Bleed=Math.Max(0,Bleed-2);
                 EnemyHit?.Invoke(loss,0,false);
@@ -153,7 +163,7 @@ namespace RainPost
             if (Signed && (Targeted(id) || Card(id).Has("Protect"))) return "本轮已签收";
             if (Card(id).requiresForward && (!Signed || Self)) return "需要先转交包裹";
             if (Targeted(id) && Known.IndexOf(0) < 0) return "包裹已全部公开";
-            if (Ap < Cost(id)) return "行动力不足";
+            if (Ap < HandCost(handIndex)) return "行动力不足";
             return "";
         }
 
@@ -203,9 +213,10 @@ namespace RainPost
             // Validate the target before payment, and keep the played card
             // out of the discard pile until its draw effect is fully resolved.
             bool plus=Enhanced(handIndex);
+            Ap-=HandCost(handIndex);
+            RemoveWetSlot(handIndex);
             enhanced.RemoveAt(handIndex);
             CardsInHand.RemoveAt(handIndex);
-            Ap -= Cost(id);
             int oldHp = Hp, oldShield = Shield, oldHand = Hand.Count;
             int oldEnemy = EnemyHp + EnemyShield;
             playing=true;
@@ -236,9 +247,11 @@ namespace RainPost
         {
             if (Done) return Reject("对决已结束");
             if (Signed) return Reject("本轮已签收");
-            if (target < 0 || target > 2) return Reject("请先选择一个包裹");
+            if(target<0||target>(Warehouse?3:2)||Handled(target))return Reject("请选择未签收的包裹");
+            RecordDelivery(target,self);
             Self = self;
             SignedIndex = target;
+            if(target==3){SpecialDelivery(self);return true;}
             int item = Revealed[target] = hidden[target];
             bool refused = self && item == Black && Protected;
             int oldHp = self ? Hp : EnemyHp;
@@ -296,6 +309,7 @@ namespace RainPost
             if (Done) return Reject("对决已结束");
             if (!Signed) return Reject("还差一份签收");
             var result=EndOfRound();
+            if(Tower&&!Delayed)Bells++;
             InjectMail();
             for(int i=0;i<Hand.Count;i++)discard.Add(Enhanced(i)?-Hand[i]:Hand[i]);
             enhanced.Clear();
@@ -380,6 +394,8 @@ namespace RainPost
 
         // Emit one result per hit, including each part of a multi-hit card.
         internal event Action<int,int,bool> EnemyHit;
+        // A burst or bleed tick cannot skip the second form.
+        int PhaseFloor=>Enemy==Journey.Postmaster&&!Phase?Opponent.threshold:0;
         internal void HitEnemy(int amount)
         {
             if(playing&&!attacked){
@@ -389,7 +405,7 @@ namespace RainPost
             int before=EnemyHp;
             int absorbed = Math.Min(EnemyShield, amount);
             EnemyShield -= absorbed;
-            EnemyHp = Math.Max(0, EnemyHp - (amount - absorbed));
+            EnemyHp = Math.Max(PhaseFloor, EnemyHp - (amount - absorbed));
             if(before>EnemyHp || absorbed>0)
                 EnemyHit?.Invoke(before-EnemyHp,absorbed,absorbed>0 && EnemyShield==0);
             // Latch the first crossing even if a postcard heals her this turn.

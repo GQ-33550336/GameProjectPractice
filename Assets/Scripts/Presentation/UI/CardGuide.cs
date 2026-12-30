@@ -341,6 +341,8 @@ public sealed partial class OverlayPanel
                     }
                 }
             }
+            if (trip.mirrorStamp) parts.Add("回声邮戳");
+            if (trip.warehouseKey) parts.Add("仓库铜钥");
             if (trip.flowerCharm) parts.Add("勿忘我花符");
             if (trip.newspaper) parts.Add("旧报纸");
             if (trip.oldLetter) parts.Add("没写地址的信");

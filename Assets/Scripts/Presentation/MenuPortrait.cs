@@ -23,7 +23,9 @@ namespace RainPost {
         BaiSkeleton skeleton;
         Texture2D art;
         int outfit=int.MinValue;
-        float start,hello,blinkAt;
+        float elapsed,hello,blinkAt,nextGesture,previousTime;
+        int lastFrame=-2,location=-1;
+        bool queued;
         readonly System.Random timing=new System.Random();
         public MenuPortrait(GameManager g){game=g;}
         public void Reset(){outfit=int.MinValue;rig=null;skeleton=null;art=null;}
@@ -49,25 +51,38 @@ namespace RainPost {
         }
         static float Ease(float t,float a,float b)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
         static float Blink(float t)=>Ease(t,0,.076f)*(1-Ease(t,.11f,.226f));
-        public void Draw(int id,PostViews views,float x,float y,float width,float alpha){
-            float now=game.now;
+        public void Draw(int id,PostViews views,float x,float y,float width,float alpha,bool preview=false,bool story=false,bool listen=false){
+            int context=preview?1:story?2:0;
+            bool restart=context!=location||lastFrame<Time.frameCount-1;
+            location=context;lastFrame=Time.frameCount;
             if(id!=outfit||!art||(skeleton!=null&&!skeleton.Ready)){
                 outfit=id;rig=Bind(id);
                 skeleton=rig?.bones;
                 art=skeleton?.Head;
-                start=now;hello=-20;blinkAt=2.1f;
+                restart=true;
             }
             if(skeleton==null)art=views.Variant(0,id);
             if(!art)return;
             var rect=new Rect(x,y,width,skeleton!=null?width*1.5f:width*art.height/art.width);
-            float t=now-start;
-            if(game.modal==Modal.None&&Mouse.y>105&&Click(rect.x+180,rect.y+18,rect.width*.58f,610)&&now-hello>=1.72f){
-                hello=now;
-                // Avoid a prolonged closure when the greeting meets an idle blink.
-                if(blinkAt>=t&&blinkAt<t+.61f)blinkAt=t+2.4f;
+            // Story dialogues and the wardrobe suspend the gameplay clock.
+            if(restart){
+                elapsed=0;hello=-20;nextGesture=.26f;blinkAt=2.35f;queued=false;
+            }else if(preview||story&&game.modal==Modal.None){
+                elapsed+=Mathf.Min(Time.unscaledDeltaTime,.075f);
+            }else elapsed+=Mathf.Clamp(game.now-previousTime,0,.075f);
+            previousTime=game.now;
+            float t=elapsed;
+            bool interactive=preview||game.modal==Modal.None&&(game.view==View.Home||game.view==View.Map);
+            if(!story&&interactive&&Click(x+width*.19f,y+15,width*.55f,width*.79f)){
+                queued=true;
                 game.Sfx("select");
             }
-            float age=now-hello;
+            if(!listen&&(queued||t>=nextGesture)&&t-hello>=1.85f){
+                hello=t;queued=false;
+                nextGesture=t+(story?8.4f:5.7f);
+                if(blinkAt>=t&&blinkAt<t+.65f)blinkAt=t+2.4f;
+            }
+            float age=t-hello;
             float greet=Ease(age,.08f,.61f)*(1-Ease(age,.90f,1.64f));
             float breath=Mathf.Sin(t*1.29f+.22f*Mathf.Sin(t*.83f));
             if(skeleton==null){

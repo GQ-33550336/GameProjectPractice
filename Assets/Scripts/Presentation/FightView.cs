@@ -13,6 +13,7 @@ namespace RainPost {
     float attackTime => battle.Strike==null ? -1 : game.now-battle.Strike.Start;
     float dealTime => game.now-battle.LastDeal;
     int lastAim=-1,lastRound;
+    float unsealedAt;
     float slide, lastFrame;
 
     public FightView(GameManager game, PostViews pages)
@@ -20,6 +21,7 @@ namespace RainPost {
         this.game=game;
         this.pages=pages;
         game.UI.ScreenChanged += _ => {
+            unsealedAt=-1;
             lastPulse=0;pulseAt=-10;expanded=wasSigned=false;
             raised=lastAim=-1;
             slide=0;
@@ -64,7 +66,22 @@ namespace RainPost {
         flights.Draw(game.now);
         reaction.Draw(game.now);
         if(attackTime>=0)StrikeView.Draw(f,battle.Strike,attackTime,eyes);
+        if(NameHovered(f))DrawEnemySkill(f);
         Active=interactive;
+    }
+
+    static bool NameHovered(Combat f)=>Hover(800-f.EnemyName.Length*24-47,7,f.EnemyName.Length*48+61,66);
+    static void DrawEnemySkill(Combat f){
+        string mail=f.SkillMail;
+        float h=mail.Length>0?262:212;
+        Box(486,149,628,h,Fade(Black,.48f),14);
+        Sheet(486,142,628,h,1);
+        Icon("star",518,167,26,Gold);
+        Txt(560,151,530,54,f.SkillName,28,Gold,Left,true);
+        Line(518,206,1082,206,1,Fade(Gold,.45f));
+        Txt(518,213,564,88,f.SkillEffect,21,Paper,Left);
+        if(mail.Length>0)Txt(518,298,564,54,mail,18,Muted,Left);
+        Txt(518,142+h-51,564,40,f.SkillStatus,19,Jade,Left,true);
     }
 
     void DrawOpponent(Combat f)
@@ -79,7 +96,7 @@ namespace RainPost {
         float height=machine?width:width*pages.EnemyArt(f.Enemy).height/pages.EnemyArt(f.Enemy).width;
         if(f.Enemy>=3){
             var art=pages.EnemyArt(f.Enemy);
-            height=(f.Enemy==8?500:446)*zoom;
+            height=(f.Enemy==Journey.Postmaster?492:f.Enemy==8?500:446)*zoom;
             width=height*art.width/art.height;
             offset.y+=Mathf.Sin(game.now*2.5f)*5;
         }
@@ -94,6 +111,23 @@ namespace RainPost {
                 Color.Lerp(Hex("878bca"),Color.white,reaction.Flash.a),reaction.Tilt);
             Shade(382,427,836,211,Black,true,true);
         }else Opponent(pages.EnemyArt(f.Enemy),rect,reaction.Tilt,reaction.Flash);
+        if(f.Enemy==Journey.Postmaster&&f.Phase){
+            if(unsealedAt<0)unsealedAt=game.now;
+            float age=game.now-unsealedAt;
+            if(age<.85f){
+                float u=StrikeView.Progress(age,0,.85f);
+                for(int i=0;i<12;i++){
+                    float a=i*Mathf.PI/6+u*.75f;
+                    var dir=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                    var p=center+dir*(65+240*u);
+                    var end=p-dir*(16+45*u);
+                    Line(p.x,p.y,end.x,end.y,4,Fade(Red,1-u));
+                    Star(p.x,p.y,11,Fade(Gold,1-u));
+                }
+                Brush(565,487,470,76,"破封 · 末日追缴",40,Fade(Gold,1-u));
+            }
+        }
+        if(f.Warehouse)WarehouseParcels(f,rect);
         if(machine){
             // Lens centers in the 1254 px source, transformed with the portrait.
             Vector2 Eye(float x,float y){
@@ -108,12 +142,16 @@ namespace RainPost {
         Shade(0,465,1600,194,Fade(Black,.64f),true,true);
         Box(0,659,1600,241,Fade(Black,.64f));
         Shade(0,0,1600,164,Fade(Black,.93f),false,true);
-        Brush(530,7,540,66,f.EnemyName,47,Paper);
+        bool inspecting=NameHovered(f);
+        Brush(530,7,540,66,f.EnemyName,47,inspecting?Gold:Paper);
+        Icon("info",800-f.EnemyName.Length*24-41,29,23,inspecting?Gold:Muted);
         Txt(942,21,135,45,$"{f.EnemyHp} / {f.EnemyMax}",21,Paper,Right,true);
         Box(530,77,540,9,Night,4);
         if(reaction.Trail>0)
             Box(530,77,540f*Mathf.Min(1,(f.EnemyHp+reaction.Trail)/f.EnemyMax),9,Gold,4);
         Box(530,77,540f*f.EnemyHp/f.EnemyMax,9,Red,4);
+        if(f.Enemy==Journey.Postmaster&&!f.Phase)
+            Star(530+540f*72/f.EnemyMax,81,10,Gold);
         Star(524,81,8,Gold);
         Star(1076,81,8,Gold);
         Icon("sword",554,101,25,Red);
@@ -130,11 +168,11 @@ namespace RainPost {
 
         if(battle.Strike!=null)return;
         string hint=f.Message;
-        if(f.Enemy==8&&f.Phase)Shade(398,116,778,463,Fade(Red,.1f+.05f*Mathf.Sin(game.now*4)));
+        if((f.Enemy==8||f.Enemy==Journey.Postmaster)&&f.Phase)Shade(398,116,778,463,Fade(Red,.1f+.05f*Mathf.Sin(game.now*4)));
         if(battle.aim!=-1)hint="选择未公开的包裹进行查验  ·  右键取消";
         else if(f.Turn==1&&f.Tutorial&&f.ReadsMail&&!game.run.skip&&!f.Signed&&!f.Inspected&&f.Ap>=3)
             hint=(expanded?"":"展开右侧包裹，")+"选 2 或 3 号转交。再打两张加急投递和一张防水包装。";
-        else if(hint=="")hint="每轮选一件包裹签收。黑信交给对手，补给留给自己。";
+        else if(hint=="")hint=f.Warehouse?"从四件中选两件签收，特殊件可直接查看效果。":"每轮选一件包裹签收。黑信交给对手，补给留给自己。";
         if(f.Signed)hint+="   ·   已签收，可继续出牌或结束回合";
         if(f.Enemy==StoryRoute.Mirror){
             Box(446,511,708,86,Fade(Black,.91f),10);
@@ -199,6 +237,7 @@ namespace RainPost {
         if(Shortcut(1316,14,"book","B",KeyCode.B))game.Open(Modal.Deck);
         if(Shortcut(1406,14,"info","F1",KeyCode.F1))game.Open(Modal.Rules);
         if(battle.Strike!=null)return;
+        if(f.Tower||f.Warehouse)ChallengeInfo(f);
         if(f.Signed&&!f.Done&&slide==0){
             int loss=f.EndTurnLoss;
             bool lethal=loss>=f.Hp;
@@ -226,7 +265,7 @@ namespace RainPost {
             Line(tab,388,1600,388,1,Gold);
             Star(tab,244,7,Gold);Star(tab,388,7,Gold);
             Icon("mail",tab+22,277,54,hot?Paper:Gold);
-            Txt(tab+91,262,142,49,f.Signed?"已签收":"待签收",26,hot?Paper:Gold,Left,true);
+            Txt(tab+91,262,142,49,f.Signed?"已签收":f.Warehouse?(f.FirstParcel<0?"签收 0/2":"签收 1/2"):"待签收",26,hot?Paper:Gold,Left,true);
             Txt(tab+91,310,140,36,f.FreeCheck?"免费 "+f.ChecksLeft+" · 券 "+f.Tickets:"查验券 × "+f.Tickets,18,Paper,Left);
             Txt(tab,348,238,32,"展开包裹   ·   P",17,Paper);
         }
@@ -241,27 +280,30 @@ namespace RainPost {
 
     void DrawParcels(Combat f,float x,bool inspect,bool ready)
     {
-        Txt(x+20,115,240,47,"邮件包裹",23,Gold,Left,true);
+        Txt(x+20,115,240,47,f.Warehouse?"仓库  ·  四选二":"邮件包裹",23,Gold,Left,true);
         Txt(x+237,115,133,47,"收起  ·  P",18,Hover(x,111,390,58)?Gold:Paper,Right);
         if(f.ReadsMail){
             Txt(x+18,155,354,30,"清单   "+f.Manifest.Replace("　","  "),17,Paper,Left);
             Txt(x+18,183,354,31,"线索   "+f.Clue,17,Jade,Left);
         }else Txt(x+16,157,358,55,"清单未公开   ·   使用查验券或卡牌查验",17,Muted);
-        for(int i=0;i<3;i++){
-            int slot=i,k=f.Known[i];
-            float y=218+68*i;
-            bool selected=f.Signed?f.SignedIndex==i:battle.parcel==i;
-            bool can=ready&&!f.Signed&&(!inspect||k==0);
-            bool hot=can&&Hover(x+14,y,362,62);
-            Box(x+14,y,362,62,hot?Hex("364777"):Night,5);
-            if(selected||hot||inspect&&can)Border(x+14,y,362,62,selected?Gold:Jade,5,2);
-            Obj(packageArt[k],x+21,y+5,50);
-            Txt(x+86,y+1,172,36,(i+1)+" 号  "+f.Marks[i],17,Gold,Left);
-            Txt(x+228,y+1,139,36,Combat.ItemName(k),18,Paper,Right,true);
-            string status=f.Signed?(selected?(f.Self?"已自己签收":"已转交对手"):"未签收"):
-                k==0?(inspect?"点击查验":selected?"已选择":"点击选择"):Combat.ItemDesc(k);
-            Txt(x+84,y+29,280,30,status,15,Muted,Left);
-            if(can&&Click(x+14,y,362,62))game.Queue(()=>battle.PickParcel(slot));
+        for(int i=0;i<(f.Warehouse?4:3);i++){
+            bool special=i==3,handled=f.Handled(i);
+            int slot=i,k=special?0:f.Known[i];
+            float y=218+(f.Warehouse?51:68)*i,h=f.Warehouse?48:62;
+            bool selected=handled||battle.parcel==i;
+            bool can=ready&&!f.Signed&&!handled&&(!inspect||!special&&k==0);
+            bool hot=can&&Hover(x+14,y,362,h);
+            Box(x+14,y,362,h,hot?Hex("364777"):Night,5);
+            if(selected||hot||inspect&&can)Border(x+14,y,362,h,handled?Muted:selected?Gold:Jade,5,2);
+            if(f.SlowParcel==i)Icon("clock",x+25,y+9,42,Gold);
+            else Obj(special?"postbox":packageArt[k],x+21,y+4,h-8);
+            float tx=f.Warehouse?x+69:x+86;
+            Txt(tx,y,182,h*.54f,(i+1)+" 号  "+(special?f.SpecialName:f.Marks[i]),17,Gold,Left);
+            Txt(x+228,y,139,h*.54f,special?"特殊件":Combat.ItemName(k),17,Paper,Right,true);
+            string status=handled?((i==f.FirstParcel?f.FirstSelf:f.Self)?"已自己签收":"已转交对手"):f.Signed?"未签收":
+                special?f.SpecialText:k==0?(inspect?"点击查验":selected?"已选择":"点击选择"):Combat.ItemDesc(k);
+            Txt(tx,y+h*.48f,300,h*.5f,status,15,special?Jade:Muted,Left);
+            if(can&&Click(x+14,y,362,h))game.Queue(()=>battle.PickParcel(slot));
             if(f.Enemy==1&&i>0&&f.Marks[i]=="车站联单"&&f.Marks[i-1]==f.Marks[i])
                 Line(x+48,y-14,x+48,y+6,4,Gold);
         }
@@ -295,7 +337,7 @@ namespace RainPost {
     }
     // Keep the action cost visible in the exposed corner of the fan.
     static void CostBadge(Combat f,int index,Vector2 center,float width,float angle){
-        int id=f.Hand[index],cost=Combat.Cost(id);
+        int id=f.Hand[index],cost=f.HandCost(index);
         bool locked=id==17||id>=20&&id<=25;
         float a=angle*Mathf.Deg2Rad;
         float dx=24-width*.5f,dy=25-width*5/6;
@@ -346,7 +388,7 @@ namespace RainPost {
         Sheet(x,657,380,194);
         Border(x,657,380,194,Gold,12,2);
         Txt(x+21,666,223,48,Combat.Name(id)+(f.Enhanced(hot)?"＋":""),27,Gold,Left,true);
-        Txt(x+238,666,120,48,id>=21&&id<=25?"诅咒":id==17||id==20?"异常邮件":Combat.Cost(id)+" 行动力",20,Jade,Right);
+        Txt(x+238,666,120,48,id>=21&&id<=25?"诅咒":id==17||id==20?"异常邮件":f.HandCost(hot)+" 行动力",20,Jade,Right);
         Line(x+20,717,x+360,717,1,Gold);
         Txt(x+21,721,338,81,Combat.Desc(id)+(f.Enhanced(hot)?" · "+Combat.Bonus(id):""),19,Paper,Left);
         string prompt=battle.aim==hot?"已选中 · 点击包裹查验":Combat.Targeted(id)?"点击后选择包裹":"点击出牌";

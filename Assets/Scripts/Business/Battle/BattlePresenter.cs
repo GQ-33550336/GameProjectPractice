@@ -50,6 +50,7 @@ namespace RainPost
             if (!strike.Resolved && time >= EnemyStrike.Impact)
             {
                 strike.Resolve(fight);
+                if(fight.Tower&&!fight.Delayed)game.Sfx("bonus");
                 game.Sfx(strike.Damage == 0 ? "block" : "hit");
                 if (strike.Broken) game.Sfx("shatter");
             }
@@ -64,7 +65,7 @@ namespace RainPost
         public bool OriginalSelf {get;private set;}
         public void Sign(bool self) {
             if(Strike!=null||fight.Done||fight.Signed)return;
-            if(fight.Redirects>0&&parcel>=0&&fight.Known[parcel]==0){
+            if(fight.Redirects>0&&parcel>=0&&parcel<3&&fight.Known[parcel]==0){
                 OriginalSelf=self;game.Open(Modal.Redirect);return;
             }
             Act(fight.Sign(parcel,self),"stamp");

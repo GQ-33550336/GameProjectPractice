@@ -191,6 +191,11 @@ namespace RainPost {
             if(view!=View.Station||!Market.Act(r,slot)){Note("条件不满足，请检查余额、背包和当前状态");return;}
             string msg=r.deck.Count>run.deck.Count?"获得 "+Combat.Name(r.deck[r.deck.Count-1]):"";
             if(r.trip.charms.Count>run.trip.charms.Count)msg+="  获得 "+NightData.Names[r.trip.charms[r.trip.charms.Count-1]];
+            if(run.trip.stop==Stop.Phone&&slot< -1)msg=slot==Market.NightClean?"已移除诅咒牌":slot==Market.NightShield?"终战首轮护盾 +6":"终战首轮多抽一张";
+            if(run.trip.stop==Stop.Mailbox&&slot>=0)msg="换得 "+Combat.Name(r.deck[slot])+"＋";
+            if(run.trip.stop==Stop.Booth&&slot==1)msg="已获得情报，下场战斗首轮额外查验一件";
+            if(run.trip.stop==Stop.Fog&&slot==3)msg="已排除一个错误地址";
+            if(run.trip.stop>=Stop.Booth&&r.trip.stop==Stop.Battle)msg="遭遇伏击！";
             Commit(r);Sfx("stamp");
             if(msg!=""&&run==r)Note(msg);
         }
